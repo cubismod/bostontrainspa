@@ -93,7 +93,11 @@ const liveConnectingClasses = [
   'text-sky-200',
   'border-sky-400/40'
 ]
-const liveOffClasses = ['bg-slate-500/20', 'text-slate-200', 'border-slate-400/40']
+const liveOffClasses = [
+  'bg-slate-500/20',
+  'text-slate-200',
+  'border-slate-400/40'
+]
 const liveStatusClasses = [
   ...liveStreamingClasses,
   ...liveConnectingClasses,
@@ -147,7 +151,7 @@ function updateTrackingStatusUI(): void {
   const followGroup =
     (document
       .getElementById('follow-location')
-      ?.closest('.control-group') as HTMLElement) || null
+      ?.closest('[data-control-group]') as HTMLElement) || null
   if (!el) return
   if (trackedId()) {
     const label = getTrackedLabel()
@@ -196,7 +200,9 @@ function processVehicleData(data: any): void {
     }
     const featuresArray = getFeaturesArray(data.features)
     if (featuresArray.length === 0 && data.features) {
-      console.warn('processVehicleData: features array empty but data.features present')
+      console.warn(
+        'processVehicleData: features array empty but data.features present'
+      )
       return
     }
     updateVehicleFeatures(featuresArray)
@@ -380,7 +386,7 @@ function startVehicleSSE(): boolean {
         const data = JSON.parse(raw)
         latestFeatures = getFeaturesArray(data?.features)
         processVehicleData(data)
-    } catch (_e) {
+      } catch (_e) {
         // Ignore malformed payloads
       }
     }
@@ -460,7 +466,7 @@ if (
 
 // Loading overlay functions
 function hideMapLoading(): void {
-  const loadingOverlay = document.querySelector('.map-loading-overlay')
+  const loadingOverlay = document.getElementById('map-loading-overlay')
   if (loadingOverlay) {
     ;(loadingOverlay as HTMLElement).style.opacity = '0'
     setTimeout(() => {
@@ -491,7 +497,8 @@ window.trackVehicleById = (id: string | number): void => {
       note.textContent = 'Disabled Follow location while tracking a vehicle.'
       note.style.display = 'inline'
     }
-    const group = (followEl.closest('.control-group') as HTMLElement) || null
+    const group =
+      (followEl.closest('[data-control-group]') as HTMLElement) || null
     setFollowActiveState(group, false)
   }
   trackById(
@@ -508,7 +515,6 @@ window.untrackVehicle = (): void => {
 
 window.isTrackingVehicleId = (id: string | number): boolean =>
   isTrackingVehicleId(id)
-
 ;(async () => {
   try {
     await import('leaflet-easybutton')
@@ -757,7 +763,8 @@ if (followLocationCheckbox) {
       }
       toggleLocationWatch(true)
       setCookie('follow-location', 'true')
-      const group = (target.closest('.control-group') as HTMLElement) || null
+      const group =
+        (target.closest('[data-control-group]') as HTMLElement) || null
       setFollowActiveState(group, true)
     } else {
       toggleLocationWatch(false)
@@ -766,7 +773,8 @@ if (followLocationCheckbox) {
         note.textContent = ''
         note.style.display = 'none'
       }
-      const group = (target.closest('.control-group') as HTMLElement) || null
+      const group =
+        (target.closest('[data-control-group]') as HTMLElement) || null
       setFollowActiveState(group, false)
     }
   })

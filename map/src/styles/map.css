@@ -27,101 +27,6 @@ body {
   mix-blend-mode: normal !important;
 }
 
-/* ===== Bottom control bar ===== */
-.controls-section {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  padding: 0.5rem 0.75rem;
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-  background: rgba(17, 24, 39, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  color: #e5e7eb;
-  font-size: 0.8rem;
-}
-
-.controls-section label {
-  font-weight: 600;
-  margin-right: 0.25rem;
-  color: #d1d5db;
-}
-
-.control-group {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  position: relative;
-}
-
-/* ===== Toggle switch ===== */
-.toggle-switch {
-  position: relative;
-  display: inline-block;
-  width: 40px;
-  height: 20px;
-}
-
-.toggle-switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(107, 114, 128, 0.5);
-  transition: 0.4s;
-  border-radius: 20px;
-}
-
-.slider:before {
-  position: absolute;
-  content: '';
-  height: 14px;
-  width: 14px;
-  left: 3px;
-  bottom: 3px;
-  background-color: white;
-  transition: 0.4s;
-  border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-input:checked + .slider {
-  background-color: #4285f4;
-}
-
-input:focus + .slider {
-  box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.3);
-}
-
-input:checked + .slider:before {
-  transform: translateX(20px);
-}
-
-/* ===== Live status badges ===== */
-.live-badge {
-  display: inline-block;
-  padding: 0.1rem 0.4rem;
-  border-radius: 9999px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-
 /* ===== Third-party hooks: popup link ===== */
 .popup-link {
   color: #8b5a96;
@@ -207,71 +112,6 @@ input:checked + .slider:before {
 /* Third-party hooks: Leaflet bottom controls */
 .leaflet-bottom {
   bottom: 56px !important;
-}
-
-/* ===== Map loading overlay ===== */
-.map-loading-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(123, 56, 140, 0.9),
-    rgba(47, 93, 166, 0.9)
-  );
-  backdrop-filter: blur(10px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
-}
-
-.map-loading-spinner {
-  text-align: center;
-  color: white;
-  font-family: 'Quicksand', sans-serif;
-}
-
-.map-loading-spinner p {
-  margin-top: 1rem;
-  font-weight: 600;
-  font-size: 1.1rem;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  letter-spacing: 0.5px;
-}
-
-.map-spinner {
-  width: 50px;
-  height: 50px;
-  border: 4px solid rgba(255, 255, 255, 0.3);
-  border-top: 4px solid white;
-  border-radius: 50%;
-  animation: mapSpin 1.2s linear infinite;
-  margin: 0 auto;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-@keyframes mapSpin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-/* ===== Utility classes ===== */
-.noselect {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  -khtml-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
 }
 
 /* ===== MBTA line colors ===== */
@@ -399,57 +239,6 @@ input:checked + .slider:before {
   transform: scale(1);
 }
 
-
-/* ===== Tracking stop button ===== */
-.controls-section #tracking-stop-btn.tracking-stop-btn {
-  display: none;
-  -webkit-appearance: none;
-  appearance: none;
-  vertical-align: middle;
-  width: auto;
-  height: auto;
-  line-height: normal;
-  border-radius: 6px;
-  border: 1px solid #ef4444;
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
-  font-size: 12px;
-  padding: 2px 8px;
-  text-align: center;
-  margin-left: 4px;
-  cursor: pointer;
-  box-shadow: none;
-  outline: none;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.1s ease;
-  align-items: center;
-  justify-content: center;
-}
-
-.controls-section #tracking-stop-btn.tracking-stop-btn:hover {
-  background: #ef4444;
-  color: #fff;
-  border-color: #ef4444;
-}
-
-.controls-section #tracking-stop-btn.tracking-stop-btn:active {
-  transform: scale(0.95);
-}
-
-#follow-location:checked + .slider {
-  background: #22c55e !important;
-  box-shadow:
-    0 0 0 3px rgba(34, 197, 94, 0.2),
-    0 0 12px rgba(34, 197, 94, 0.5);
-}
-
-#follow-location:checked + .slider:before {
-  background: #ffffff;
-}
-
 /* ===== Third-party hooks: tracked vehicle overlays ===== */
 .leaflet-div-icon.tracked-info-icon {
   background: transparent;
@@ -553,43 +342,9 @@ input:checked + .slider:before {
 
 /* ===== Mobile responsive ===== */
 @media (max-width: 768px) {
-  .controls-section {
-    padding: 0.4rem 0.5rem;
-    padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
-    gap: 0.4rem;
-    font-size: 0.75rem;
-  }
-
-  .control-group {
-    gap: 0.25rem;
-  }
-
-
-  .map-loading-spinner p {
-    font-size: 1rem;
-  }
-
-  .map-spinner {
-    width: 40px;
-    height: 40px;
-  }
 }
 
 @media (max-width: 480px) {
-  .controls-section {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.35rem;
-  }
-
-  .control-group {
-    justify-content: space-between;
-  }
-
-  .toggle-switch {
-    flex-shrink: 0;
-  }
-
 }
 
 /* ===== Reduced motion ===== */

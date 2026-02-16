@@ -87,7 +87,7 @@ function offsetPositionAlongRoute(
           minDistanceToShape = distanceToShape
           bestShape = shape
         }
-  } catch (_e) {
+      } catch (_e) {
         // Skip shapes with invalid geometry
         continue
       }
