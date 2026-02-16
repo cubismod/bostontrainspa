@@ -59,13 +59,28 @@
   hidden
 >
   <div class="info-modal-content" role="document">
-    <h2 id="info-modal-title" class="info-modal-title">Info</h2>
-    <button id="info-modal-close" class="info-modal-close" aria-label="Close" type="button">Close</button>
-    <p id="info-modal-details">
-      Data from the <a href="https://www.mbta.com/developers/v3-api" target="_blank" rel="noreferrer">MBTA V3 API</a>
-      &middot; Icons from <a href="https://labs.mapbox.com/maki-icons/" target="_blank" rel="noreferrer">Mapbox Maki</a>
-      &middot; Built by <a href="https://ryanwallace.cloud" target="_blank" rel="noreferrer">ryanwallace.cloud</a>
-    </p>
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="info-modal-title" class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">Info</h2>
+      <button
+        id="info-modal-close"
+        class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+        aria-label="Close"
+        type="button"
+      >
+        Close
+      </button>
+    </div>
+    <ul id="info-modal-details" class="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-200">
+      <li>
+        Data from the <a href="https://www.mbta.com/developers/v3-api" target="_blank" rel="noreferrer">MBTA V3 API</a>
+      </li>
+      <li>
+        Icons from <a href="https://labs.mapbox.com/maki-icons/" target="_blank" rel="noreferrer">Mapbox Maki</a>
+      </li>
+      <li>
+        Built by <a href="https://ryanwallace.cloud" target="_blank" rel="noreferrer">Ryan Wallace</a>
+      </li>
+    </ul>
   </div>
 </div>
 
