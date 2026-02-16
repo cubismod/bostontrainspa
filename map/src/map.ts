@@ -596,6 +596,10 @@ rebuildOverlayControl()
 
 hookZoom(map, () => latestFeatures)
 
+if (!startVehicleSSE()) {
+  updateSSEStatusUI('offline')
+}
+
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   if (suppressOverlayEvents) return
