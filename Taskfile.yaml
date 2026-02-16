@@ -81,6 +81,33 @@ tasks:
     cmds:
       - pnpm lint
 
+  test:
+    desc: Run unit tests
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm test
+
+  test:watch:
+    desc: Run unit tests in watch mode
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm test:watch
+
+  test:coverage:
+    desc: Run unit tests with coverage
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm test:coverage
+
+  ci:
+    desc: Run all CI checks (format, lint, typecheck, test)
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm format:check
+      - pnpm lint
+      - pnpm typecheck
+      - pnpm test
+
   clean:
     desc: Clean build artifacts
     cmds:
