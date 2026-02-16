@@ -418,6 +418,81 @@ input:checked + .slider:before {
 }
 
 /* ===== Info links ===== */
+.info-button {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(17, 24, 39, 0.6);
+  color: #d1d5db;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.info-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #f3f4f6;
+}
+
+.info-button:active {
+  transform: scale(0.96);
+}
+
+.info-button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline-offset: 2px;
+}
+
+.info-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 2500;
+}
+
+.info-modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.info-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.98);
+  width: min(92vw, 420px);
+  max-height: 80vh;
+  overflow: auto;
+  padding: 0.75rem 1rem;
+  background: rgba(17, 24, 39, 0.92);
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 2600;
+}
+
+.info-modal.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+
 .info-links {
   display: inline;
   font-size: 0.7rem;
@@ -616,6 +691,18 @@ input:checked + .slider:before {
     gap: 0.25rem;
   }
 
+  .info-button {
+    width: 28px;
+    height: 28px;
+    font-size: 0.75rem;
+  }
+
+  .info-modal {
+    width: min(94vw, 380px);
+    max-height: 78vh;
+    padding: 0.65rem 0.9rem;
+  }
+
   .info-links {
     width: 100%;
     text-align: center;
@@ -645,6 +732,11 @@ input:checked + .slider:before {
 
   .toggle-switch {
     flex-shrink: 0;
+  }
+
+  .info-modal {
+    width: min(94vw, 340px);
+    max-height: 75vh;
   }
 }
 
