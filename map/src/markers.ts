@@ -1,9 +1,9 @@
 import * as L from 'leaflet'
-import { VehicleFeature } from './types'
-import { niceStatus } from './utils'
 
 import { getShapesFromLayerGroup, snapVehicleToRoute } from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
+import { VehicleFeature } from './types'
+import { niceStatus } from './utils'
 
 export function pointToLayer(
   feature: VehicleFeature,

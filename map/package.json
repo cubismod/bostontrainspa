@@ -16,13 +16,17 @@
     "@types/leaflet.markercluster": "^1.5.5",
     "leaflet": "^1.9.4",
     "leaflet-easybutton": "^2.4.0",
-    "leaflet.fullscreen": "^5.0.0",
     "leaflet.markercluster": "^1.5.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.18",
     "@types/leaflet": "1.9.21",
     "@types/node": "24.10.12",
+    "@typescript-eslint/eslint-plugin": "^8.55.0",
+    "@typescript-eslint/parser": "^8.55.0",
+    "eslint": "^9.39.2",
+    "eslint-import-resolver-typescript": "^4.4.4",
+    "eslint-plugin-import": "^2.32.0",
     "prettier": "3.8.1",
     "prettier-config-standard": "7.0.0",
     "tailwindcss": "^4.1.18",
@@ -40,6 +44,8 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
+    "lint": "eslint \"src/**/*.{ts,js}\"",
+    "lint:fix": "eslint \"src/**/*.{ts,js}\" --fix",
     "preview": "vite preview",
     "format": "prettier --write \"src/**/*.{ts,js,json,html,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,js,json,html,css}\"",

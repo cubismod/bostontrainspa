@@ -1,9 +1,9 @@
-import * as L from 'leaflet'
 import along from '@turf/along'
-import nearestPointOnLine from '@turf/nearest-point-on-line'
-import length from '@turf/length'
 import distance from '@turf/distance'
-import { point, lineString } from '@turf/helpers'
+import { lineString, point } from '@turf/helpers'
+import length from '@turf/length'
+import nearestPointOnLine from '@turf/nearest-point-on-line'
+import * as L from 'leaflet'
 
 const MAX_SNAP_DISTANCE = 100 // meters - maximum distance to snap vehicles to route
 const COMMUTER_RAIL_TRAIN_LENGTH = 200 // meters - approximate length of 6-8 car CR train
@@ -87,7 +87,7 @@ function offsetPositionAlongRoute(
           minDistanceToShape = distanceToShape
           bestShape = shape
         }
-      } catch (e) {
+  } catch (_e) {
         // Skip shapes with invalid geometry
         continue
       }

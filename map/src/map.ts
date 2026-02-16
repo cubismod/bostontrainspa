@@ -1,26 +1,25 @@
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-// Import modules
-import { setCookie, getCookie, return_colors } from './utils'
-import { pointToLayer, onEachFeature, updateVehicleFeatures } from './markers'
 import {
-  layerGroups,
-  shapesLayerGroups,
-  getShapesLayerGroupForRoute,
   enableClustering,
-  isClusteringEnabled
+  getShapesLayerGroupForRoute,
+  isClusteringEnabled,
+  layerGroups,
+  shapesLayerGroups
 } from './layer-groups'
-import { updateMarkers, currentMarkers } from './marker-manager'
+import { currentMarkers, updateMarkers } from './marker-manager'
+import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
 import {
-  trackById,
-  untrack,
-  isTracking as isTrackingVehicleId,
   getTrackedLabel,
-  updateTrackedOverlays,
   hookZoom,
-  trackedId
+  isTracking as isTrackingVehicleId,
+  trackById,
+  trackedId,
+  untrack,
+  updateTrackedOverlays
 } from './tracking'
+import { getCookie, return_colors, setCookie } from './utils'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 // Extend window to include moveMapToStop function and buildingMarkers
@@ -82,7 +81,7 @@ const bos_url: string =
 
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
-let vehicleDataCache: any = null
+let latestFeatures: any[] = []
 
 function updateTrackingStatusUI(): void {
   const el = document.getElementById('tracking-status')
@@ -97,7 +96,7 @@ function updateTrackingStatusUI(): void {
       .getElementById('follow-location')
       ?.closest('.control-group') as HTMLElement) || null
   if (!el) return
-  el.classList.remove('live-streaming', 'live-polling', 'live-connecting')
+  el.classList.remove('live-streaming', 'live-connecting', 'live-off')
   if (trackedId()) {
     const label = getTrackedLabel()
     el.textContent = label ? `Tracking: ${label}` : 'Tracking'
@@ -121,7 +120,7 @@ function updateTrackingStatusUI(): void {
     if (followGroup) followGroup.classList.remove('follow-active')
   } else {
     el.textContent = 'Off'
-    el.classList.add('live-polling')
+    el.classList.add('live-off')
     if (stopBtn) stopBtn.style.display = 'none'
     const fl = document.getElementById(
       'follow-location'
@@ -140,42 +139,144 @@ function updateTrackingStatusUI(): void {
   }
 }
 
-// SSE vehicle stream state
-let vehicleEventSource: EventSource | null = null
-let sseActive = false
-let sseReconnectTimer: number | null = null
-let sseBackoffMs = 1000 // start with 1s, max ~30s
-let sseHeartbeatTimer: number | null = null
-let lastSSEActivityMs = 0
-
-function startSSEHeartbeatMonitor(): void {
-  if (sseHeartbeatTimer) return
-  // Check every 15s; if we haven't seen activity in 60s, force reconnect
-  sseHeartbeatTimer = window.setInterval(() => {
-    if (!sseActive) return
-    const now = Date.now()
-    if (lastSSEActivityMs && now - lastSSEActivityMs > 60000) {
-      // Consider the stream stale and reconnect
-      stopVehicleSSE()
-      startUpdateInterval()
-      scheduleSSEReconnect()
+function processVehicleData(data: any): void {
+  requestAnimationFrame(() => {
+    if (!data) {
+      console.warn('processVehicleData: data is null/undefined')
+      return
     }
-  }, 15000)
+    const featuresArray = getFeaturesArray(data.features)
+    if (featuresArray.length === 0 && data.features) {
+      console.warn('processVehicleData: features array empty but data.features present')
+      return
+    }
+    updateVehicleFeatures(featuresArray)
+    if (!popupOpen) updateMarkers(featuresArray)
+    try {
+      const markerCount = currentMarkers.size
+      const CLUSTER_THRESHOLD = 120
+      if (markerCount > CLUSTER_THRESHOLD && !isClusteringEnabled()) {
+        suppressOverlayEvents = true
+        enableClustering(map)
+          .then(() => rebuildOverlayControl())
+          .catch(() => {})
+          .finally(() => {
+            suppressOverlayEvents = false
+          })
+      }
+    } catch {}
+    if (trackedId()) {
+      const id = trackedId() as string
+      const marker =
+        currentMarkers.get(String(id)) ||
+        (currentMarkers.get(id as unknown as number) as any)
+      if (marker) {
+        const latlng = marker.getLatLng()
+        if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
+        let trackedFeature: any = null
+        try {
+          trackedFeature = (data.features || []).find(
+            (f: any) => String(f.id) === String(id)
+          )
+        } catch {}
+        updateTrackedOverlays(map, marker, trackedFeature)
+      }
+      updateTrackingStatusUI()
+    }
+    if (!buildingMarkers) {
+      buildingMarkers = L.geoJSON(data, {
+        pointToLayer: pointToLayer as any,
+        onEachFeature: onEachFeature as any,
+        filter: (feature) => feature.properties['marker-symbol'] === 'building'
+      }).addTo(map)
+      window.buildingMarkers = buildingMarkers
+    }
+    if (mapLoading) {
+      mapLoading = false
+      hideMapLoading()
+    }
+    scheduleShapesLoad()
+  })
 }
 
-function stopSSEHeartbeatMonitor(): void {
-  if (sseHeartbeatTimer) {
-    window.clearInterval(sseHeartbeatTimer)
-    sseHeartbeatTimer = null
+function loadShapesOnce(): void {
+  if (!baseLayerLoaded) {
+    Object.values(shapesLayerGroups).forEach((group) => {
+      group.clearLayers()
+    })
+    fetch(`${vehicles_url}/shapes`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
+      .then((data: any) => {
+        map.eachLayer(() => {})
+        L.geoJSON(data, {
+          style: (feature) => {
+            if (feature && feature.geometry.type === 'LineString') {
+              let weight = 4
+              if (
+                feature.properties.route?.startsWith('CR') ||
+                feature.properties.route?.startsWith('SL')
+              )
+                weight = 3
+              if (
+                parseInt(feature.properties.route || '') ==
+                parseInt(feature.properties.route || '')
+              )
+                weight = 2
+              return {
+                color: return_colors(feature.properties.route || ''),
+                weight
+              }
+            }
+            return {}
+          },
+          onEachFeature: (feature, layer) => {
+            if (feature.properties.route) {
+              const shapesGroup = getShapesLayerGroupForRoute(
+                feature.properties.route
+              )
+              shapesGroup.addLayer(layer)
+            }
+            onEachFeature(feature as any, layer)
+          }
+        })
+      })
+      .catch((e: any) => {
+        console.warn('Failed to load shapes data:', e?.message || e)
+      })
+    baseLayerLoaded = true
   }
 }
 
+let shapesLoadScheduled = false
+function scheduleShapesLoad(): void {
+  if (baseLayerLoaded || shapesLoadScheduled) return
+  shapesLoadScheduled = true
+  const cb = () => {
+    try {
+      loadShapesOnce()
+    } catch (_e) {
+      shapesLoadScheduled = false
+    }
+  }
+  if ((window as any).requestIdleCallback)
+    (window as any).requestIdleCallback(cb, { timeout: 3000 })
+  else window.setTimeout(cb, 1200)
+}
+
+// SSE vehicle stream state
+let vehicleEventSource: EventSource | null = null
+let sseReconnectTimer: number | null = null
+let sseBackoffMs = 1000 // start with 1s, max ~30s
+
 function updateSSEStatusUI(
-  state: 'streaming' | 'polling' | 'connecting'
+  state: 'streaming' | 'connecting' | 'offline'
 ): void {
   const el = document.getElementById('sse-status')
   if (!el) return
-  el.classList.remove('live-streaming', 'live-polling', 'live-connecting')
+  el.classList.remove('live-streaming', 'live-connecting', 'live-offline')
   if (state === 'streaming') {
     el.textContent = 'Streaming'
     el.classList.add('live-streaming')
@@ -183,8 +284,8 @@ function updateSSEStatusUI(
     el.textContent = 'Connecting\u2026'
     el.classList.add('live-connecting')
   } else {
-    el.textContent = 'Polling'
-    el.classList.add('live-polling')
+    el.textContent = 'Offline'
+    el.classList.add('live-offline')
   }
 }
 
@@ -197,9 +298,7 @@ function stopVehicleSSE(): void {
     window.clearTimeout(sseReconnectTimer)
     sseReconnectTimer = null
   }
-  stopSSEHeartbeatMonitor()
-  sseActive = false
-  updateSSEStatusUI('polling')
+  updateSSEStatusUI('offline')
 }
 
 function scheduleSSEReconnect(): void {
@@ -222,35 +321,18 @@ function startVehicleSSE(): boolean {
     vehicleEventSource = new EventSource(url)
 
     vehicleEventSource.onopen = () => {
-      sseActive = true
       sseBackoffMs = 1000
-      // Determine if user wants immediate updates (refresh-rate = 0)
-      sseImmediateMode = isImmediateModeSelected()
-      lastSSEActivityMs = Date.now()
-      startSSEHeartbeatMonitor()
-      // If immediate mode, prefer push-only; otherwise keep interval for throttled UI updates
-      if (sseImmediateMode) {
-        stopUpdateInterval()
-      } else if (!intervalID && isTabVisible) {
-        startUpdateInterval()
-      }
       updateSSEStatusUI('streaming')
     }
 
     // Common handler to process SSE JSON payloads
     const handleSSEPayload = (raw: string) => {
       if (!raw) return
-      lastSSEActivityMs = Date.now()
       try {
         const data = JSON.parse(raw)
-        // Always update cache timestamp
-        vehicleDataCache = data
-        lastVehicleUpdate = Date.now()
-        // Apply immediately only when in immediate mode; otherwise, let interval drive UI updates
-        if (sseImmediateMode) {
-          processVehicleData(data)
-        }
-      } catch (_e) {
+        latestFeatures = getFeaturesArray(data?.features)
+        processVehicleData(data)
+    } catch (_e) {
         // Ignore malformed payloads
       }
     }
@@ -269,17 +351,14 @@ function startVehicleSSE(): boolean {
     })
 
     vehicleEventSource.onerror = () => {
-      // Drop SSE and fall back to polling, then try to reconnect
+      // Drop SSE and try to reconnect
       stopVehicleSSE()
-      // Kick a one-off poll to avoid stale UI
-      annotate_map()
-      startUpdateInterval()
       scheduleSSEReconnect()
     }
 
     return true
   } catch (_e) {
-    // If EventSource failed to construct, use polling
+    // If EventSource failed to construct, stay offline
     stopVehicleSSE()
     return false
   }
@@ -287,7 +366,6 @@ function startVehicleSSE(): boolean {
 
 // Loading state management
 let mapLoading = true
-let mapInitialized = false
 
 // Check if MapTiler key is available and use MapTiler if possible, otherwise fall back to OpenStreetMap
 const effectiveType = (navigator as any).connection?.effectiveType || ''
@@ -333,21 +411,6 @@ if (
 }
 
 // Loading overlay functions
-function showMapLoading(): void {
-  const mapElement = document.getElementById('map')
-  if (mapElement && !mapElement.querySelector('.map-loading-overlay')) {
-    const loadingOverlay = document.createElement('div')
-    loadingOverlay.className = 'map-loading-overlay'
-    loadingOverlay.innerHTML = `
-      <div class="map-loading-spinner">
-        <div class="map-spinner"></div>
-      </div>
-    `
-    ;(mapElement as HTMLElement).style.position = 'relative'
-    mapElement.appendChild(loadingOverlay)
-  }
-}
-
 function hideMapLoading(): void {
   const loadingOverlay = document.querySelector('.map-loading-overlay')
   if (loadingOverlay) {
@@ -386,7 +449,7 @@ window.trackVehicleById = (id: string | number): void => {
   trackById(
     id,
     map,
-    () => (vehicleDataCache ? getFeaturesArray(vehicleDataCache.features) : []),
+    () => latestFeatures,
     () => updateTrackingStatusUI()
   )
 }
@@ -402,23 +465,6 @@ window.isTrackingVehicleId = (id: string | number): boolean =>
   try {
     await import('leaflet-easybutton')
   } catch {}
-
-  // Refresh button
-  ;(L as any)
-    .easyButton({
-      position: 'topright',
-      states: [
-        {
-          stateName: 'refresh',
-          title: 'Refresh',
-          onClick: (_btn: any, _map: any) => {
-            annotate_map()
-          },
-          icon: "<span class='refresh'>&olarr;</span>"
-        }
-      ]
-    })
-    .addTo(map)
 
   // Locate button
   ;(L as any)
@@ -547,6 +593,12 @@ function rebuildOverlayControl() {
 
 rebuildOverlayControl()
 
+hookZoom(map, () => latestFeatures)
+
+if (!startVehicleSSE()) {
+  updateSSEStatusUI('offline')
+}
+
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   if (suppressOverlayEvents) return
@@ -587,37 +639,6 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
     scheduleShapesLoad()
   }
 })
-
-if (refreshRateElement) {
-  refreshRateElement.addEventListener('change', (event: Event) => {
-    const target = event.target as HTMLInputElement | HTMLSelectElement
-    const raw = target.value.trim()
-    const parsed = parseInt(raw)
-
-    // Save selection (allow 0 for Immediate)
-    setCookie('refresh-rate', raw)
-
-    // Clear cache when refresh rate changes to force an update cycle
-    vehicleDataCache = null
-    lastVehicleUpdate = 0
-
-    // Update immediate mode if SSE is active
-    sseImmediateMode = isImmediateModeSelected()
-
-    // Reset polling interval appropriately
-    stopUpdateInterval()
-    if (sseActive) {
-      if (!sseImmediateMode && isTabVisible) {
-        startUpdateInterval()
-      }
-      // In immediate mode, SSE onmessage will push updates directly
-    } else {
-      // Polling path: use at least 1s when Immediate is selected
-      adaptiveRefreshRate = parsed > 0 ? parsed : getAdaptiveRefreshRate()
-      if (isTabVisible) startUpdateInterval()
-    }
-  })
-}
 
 // Function to start/stop location watching
 function toggleLocationWatch(enabled: boolean): void {

@@ -1,6 +1,7 @@
 import * as L from 'leaflet'
-import { return_colors } from './utils'
+
 import { currentMarkers } from './marker-manager'
+import { return_colors } from './utils'
 
 export type GetFeaturesFn = () => any[]
 

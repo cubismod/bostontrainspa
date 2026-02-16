@@ -63,6 +63,24 @@ tasks:
     cmds:
       - pnpm format:check
 
+  lint:
+    desc: Lint TypeScript/JavaScript with ESLint
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm lint
+
+  lint:fix:
+    desc: Fix lint issues with ESLint
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm lint:fix
+
+  lint:ci:
+    desc: Run lint checks for CI
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm lint
+
   clean:
     desc: Clean build artifacts
     cmds:

@@ -133,22 +133,11 @@ input:checked + .slider:before {
   border-color: rgba(59, 130, 246, 0.4);
 }
 
-.live-polling {
+.live-off,
+.live-offline {
   background-color: rgba(107, 114, 128, 0.2);
   color: #d1d5db;
   border-color: rgba(107, 114, 128, 0.4);
-}
-
-.live-sse {
-  background-color: rgba(16, 185, 129, 0.2);
-  color: #6ee7b7;
-  border-color: rgba(16, 185, 129, 0.4);
-}
-
-.live-error {
-  background-color: rgba(239, 68, 68, 0.2);
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.4);
 }
 
 /* ===== Popup link ===== */
@@ -449,16 +438,6 @@ input:checked + .slider:before {
 .info-links a:hover {
   color: #e5e7eb;
   text-decoration: underline;
-}
-
-/* ===== Refresh rate select ===== */
-#refresh-rate {
-  padding: 0.2rem 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  background-color: rgba(17, 24, 39, 0.6);
-  color: #e5e7eb;
-  font-size: 0.8rem;
 }
 
 /* ===== Tracking stop button ===== */

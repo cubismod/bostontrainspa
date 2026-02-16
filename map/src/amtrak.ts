@@ -1,7 +1,8 @@
 import * as L from 'leaflet'
-import { VehicleFeature } from './types'
-import { pointToLayer, onEachFeature } from './markers'
+
 import { layerGroups } from './layer-groups'
+import { onEachFeature, pointToLayer } from './markers'
+import { VehicleFeature } from './types'
 
 export function fetchAmtrakData(bos_url: string): void {
   const url = window.__CONFIG__?.bosUrl || import.meta.env.BOS_URL || bos_url
