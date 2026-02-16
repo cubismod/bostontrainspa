@@ -140,6 +140,134 @@ function updateTrackingStatusUI(): void {
   }
 }
 
+function processVehicleData(data: any): void {
+  requestAnimationFrame(() => {
+    if (!data) {
+      console.warn('processVehicleData: data is null/undefined')
+      return
+    }
+    const featuresArray = getFeaturesArray(data.features)
+    if (featuresArray.length === 0 && data.features) {
+      console.warn('processVehicleData: features array empty but data.features present')
+      return
+    }
+    updateVehicleFeatures(featuresArray)
+    if (!popupOpen) updateMarkers(featuresArray)
+    try {
+      const markerCount = currentMarkers.size
+      const CLUSTER_THRESHOLD = 120
+      if (markerCount > CLUSTER_THRESHOLD && !isClusteringEnabled()) {
+        suppressOverlayEvents = true
+        enableClustering(map)
+          .then(() => rebuildOverlayControl())
+          .catch(() => {})
+          .finally(() => {
+            suppressOverlayEvents = false
+          })
+      }
+    } catch {}
+    if (trackedId()) {
+      const id = trackedId() as string
+      const marker =
+        currentMarkers.get(String(id)) ||
+        (currentMarkers.get(id as unknown as number) as any)
+      if (marker) {
+        const latlng = marker.getLatLng()
+        if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
+        let trackedFeature: any = null
+        try {
+          trackedFeature = (data.features || []).find(
+            (f: any) => String(f.id) === String(id)
+          )
+        } catch {}
+        updateTrackedOverlays(map, marker, trackedFeature)
+      }
+      updateTrackingStatusUI()
+    }
+    if (!buildingMarkers) {
+      buildingMarkers = L.geoJSON(data, {
+        pointToLayer: pointToLayer as any,
+        onEachFeature: onEachFeature as any,
+        filter: (feature) => feature.properties['marker-symbol'] === 'building'
+      }).addTo(map)
+      window.buildingMarkers = buildingMarkers
+    }
+    if (mapLoading) {
+      mapLoading = false
+      mapInitialized = true
+      hideMapLoading()
+    }
+    scheduleShapesLoad()
+  })
+}
+
+function loadShapesOnce(): void {
+  if (!baseLayerLoaded) {
+    Object.values(shapesLayerGroups).forEach((group) => {
+      group.clearLayers()
+    })
+    fetch(`${vehicles_url}/shapes`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
+      .then((data: any) => {
+        map.eachLayer(() => {})
+        L.geoJSON(data, {
+          style: (feature) => {
+            if (feature && feature.geometry.type === 'LineString') {
+              let weight = 4
+              if (
+                feature.properties.route?.startsWith('CR') ||
+                feature.properties.route?.startsWith('SL')
+              )
+                weight = 3
+              if (
+                parseInt(feature.properties.route || '') ==
+                parseInt(feature.properties.route || '')
+              )
+                weight = 2
+              return {
+                color: return_colors(feature.properties.route || ''),
+                weight
+              }
+            }
+            return {}
+          },
+          onEachFeature: (feature, layer) => {
+            if (feature.properties.route) {
+              const shapesGroup = getShapesLayerGroupForRoute(
+                feature.properties.route
+              )
+              shapesGroup.addLayer(layer)
+            }
+            onEachFeature(feature as any, layer)
+          }
+        })
+      })
+      .catch((e: any) => {
+        console.warn('Failed to load shapes data:', e?.message || e)
+      })
+    baseLayerLoaded = true
+  }
+}
+
+let shapesLoadScheduled = false
+function scheduleShapesLoad(): void {
+  if (baseLayerLoaded || shapesLoadScheduled) return
+  shapesLoadScheduled = true
+  const cb = () => {
+    try {
+      loadShapesOnce()
+    } catch (e) {
+      shapesLoadScheduled = false
+    }
+  }
+  if ((window as any).requestIdleCallback)
+    (window as any).requestIdleCallback(cb, { timeout: 3000 })
+  else window.setTimeout(cb, 1200)
+}
+
 // SSE vehicle stream state
 let vehicleEventSource: EventSource | null = null
 let sseActive = false
@@ -486,6 +614,10 @@ function rebuildOverlayControl() {
 }
 
 rebuildOverlayControl()
+
+hookZoom(map, () =>
+  vehicleDataCache ? getFeaturesArray(vehicleDataCache.features) : []
+)
 
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
