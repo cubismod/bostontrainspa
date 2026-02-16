@@ -1,12 +1,12 @@
 #!/bin/sh
 
 # Build the frontend (Vite + pnpm) inside the `map` directory
-pushd map
+cd map
 npm install --global corepack@latest
 corepack enable pnpm
 pnpm install
 pnpm build
-popd
+cd ..
 
 # Build the Hugo site into `public/`
 if command -v hugo >/dev/null 2>&1; then
