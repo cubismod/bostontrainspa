@@ -1,5 +1,4 @@
 #!/bin/sh
-set -eo pipefail
 
 # Build the frontend (Vite + pnpm) inside the `map` directory
 pushd map
