@@ -44,6 +44,8 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
+    "lint": "eslint \"src/**/*.{ts,js}\"",
+    "lint:fix": "eslint \"src/**/*.{ts,js}\" --fix",
     "preview": "vite preview",
     "format": "prettier --write \"src/**/*.{ts,js,json,html,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,js,json,html,css}\"",
