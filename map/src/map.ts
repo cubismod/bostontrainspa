@@ -157,7 +157,6 @@ function startSSEHeartbeatMonitor(): void {
     if (lastSSEActivityMs && now - lastSSEActivityMs > 60000) {
       // Consider the stream stale and reconnect
       stopVehicleSSE()
-      startUpdateInterval()
       scheduleSSEReconnect()
     }
   }, 15000)
@@ -224,16 +223,8 @@ function startVehicleSSE(): boolean {
     vehicleEventSource.onopen = () => {
       sseActive = true
       sseBackoffMs = 1000
-      // Determine if user wants immediate updates (refresh-rate = 0)
-      sseImmediateMode = isImmediateModeSelected()
       lastSSEActivityMs = Date.now()
       startSSEHeartbeatMonitor()
-      // If immediate mode, prefer push-only; otherwise keep interval for throttled UI updates
-      if (sseImmediateMode) {
-        stopUpdateInterval()
-      } else if (!intervalID && isTabVisible) {
-        startUpdateInterval()
-      }
       updateSSEStatusUI('streaming')
     }
 
@@ -243,13 +234,9 @@ function startVehicleSSE(): boolean {
       lastSSEActivityMs = Date.now()
       try {
         const data = JSON.parse(raw)
-        // Always update cache timestamp
+        // Always update cache
         vehicleDataCache = data
-        lastVehicleUpdate = Date.now()
-        // Apply immediately only when in immediate mode; otherwise, let interval drive UI updates
-        if (sseImmediateMode) {
-          processVehicleData(data)
-        }
+        processVehicleData(data)
       } catch (_e) {
         // Ignore malformed payloads
       }
@@ -269,11 +256,8 @@ function startVehicleSSE(): boolean {
     })
 
     vehicleEventSource.onerror = () => {
-      // Drop SSE and fall back to polling, then try to reconnect
+      // Drop SSE and try to reconnect
       stopVehicleSSE()
-      // Kick a one-off poll to avoid stale UI
-      annotate_map()
-      startUpdateInterval()
       scheduleSSEReconnect()
     }
 
@@ -402,23 +386,6 @@ window.isTrackingVehicleId = (id: string | number): boolean =>
   try {
     await import('leaflet-easybutton')
   } catch {}
-
-  // Refresh button
-  ;(L as any)
-    .easyButton({
-      position: 'topright',
-      states: [
-        {
-          stateName: 'refresh',
-          title: 'Refresh',
-          onClick: (_btn: any, _map: any) => {
-            annotate_map()
-          },
-          icon: "<span class='refresh'>&olarr;</span>"
-        }
-      ]
-    })
-    .addTo(map)
 
   // Locate button
   ;(L as any)
@@ -587,37 +554,6 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
     scheduleShapesLoad()
   }
 })
-
-if (refreshRateElement) {
-  refreshRateElement.addEventListener('change', (event: Event) => {
-    const target = event.target as HTMLInputElement | HTMLSelectElement
-    const raw = target.value.trim()
-    const parsed = parseInt(raw)
-
-    // Save selection (allow 0 for Immediate)
-    setCookie('refresh-rate', raw)
-
-    // Clear cache when refresh rate changes to force an update cycle
-    vehicleDataCache = null
-    lastVehicleUpdate = 0
-
-    // Update immediate mode if SSE is active
-    sseImmediateMode = isImmediateModeSelected()
-
-    // Reset polling interval appropriately
-    stopUpdateInterval()
-    if (sseActive) {
-      if (!sseImmediateMode && isTabVisible) {
-        startUpdateInterval()
-      }
-      // In immediate mode, SSE onmessage will push updates directly
-    } else {
-      // Polling path: use at least 1s when Immediate is selected
-      adaptiveRefreshRate = parsed > 0 ? parsed : getAdaptiveRefreshRate()
-      if (isTabVisible) startUpdateInterval()
-    }
-  })
-}
 
 // Function to start/stop location watching
 function toggleLocationWatch(enabled: boolean): void {
