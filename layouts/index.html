@@ -30,6 +30,23 @@
   <div class="control-group">
     <span id="mode-conflict" class="mode-note" style="display: none; color: #6b7280; font-size: 12px"></span>
   </div>
+
+  <div class="control-group">
+    <button id="info-button" aria-label="Info" type="button">Info</button>
+  </div>
+</div>
+
+<div id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title" aria-describedby="info-modal-details" hidden>
+  <div id="info-modal-backdrop"></div>
+  <div class="info-modal-content" role="document">
+    <button id="info-modal-close" aria-label="Close" type="button">Close</button>
+    <h2 id="info-modal-title">About</h2>
+    <p id="info-modal-details">
+      Data from the <a href="https://www.mbta.com/developers/v3-api" target="_blank" rel="noreferrer">MBTA V3 API</a>
+      &middot; Icons from <a href="https://labs.mapbox.com/maki-icons/" target="_blank" rel="noreferrer">Mapbox Maki</a>
+      &middot; Built by <a href="https://ryanwallace.cloud" target="_blank" rel="noreferrer">ryanwallace.cloud</a>
+    </p>
+  </div>
 </div>
 
 <div class="info-links">
