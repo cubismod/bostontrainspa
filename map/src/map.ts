@@ -82,7 +82,7 @@ const bos_url: string =
 
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
-let vehicleDataCache: any = null
+let latestFeatures: any[] = []
 
 function updateTrackingStatusUI(): void {
   const el = document.getElementById('tracking-status')
@@ -335,8 +335,7 @@ function startVehicleSSE(): boolean {
       if (!raw) return
       try {
         const data = JSON.parse(raw)
-        // Always update cache
-        vehicleDataCache = data
+        latestFeatures = getFeaturesArray(data?.features)
         processVehicleData(data)
       } catch (_e) {
         // Ignore malformed payloads
@@ -471,7 +470,7 @@ window.trackVehicleById = (id: string | number): void => {
   trackById(
     id,
     map,
-    () => (vehicleDataCache ? getFeaturesArray(vehicleDataCache.features) : []),
+    () => latestFeatures,
     () => updateTrackingStatusUI()
   )
 }
@@ -615,9 +614,7 @@ function rebuildOverlayControl() {
 
 rebuildOverlayControl()
 
-hookZoom(map, () =>
-  vehicleDataCache ? getFeaturesArray(vehicleDataCache.features) : []
-)
+hookZoom(map, () => latestFeatures)
 
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
