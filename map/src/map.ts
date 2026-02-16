@@ -97,7 +97,7 @@ function updateTrackingStatusUI(): void {
       .getElementById('follow-location')
       ?.closest('.control-group') as HTMLElement) || null
   if (!el) return
-  el.classList.remove('live-streaming', 'live-polling', 'live-connecting')
+  el.classList.remove('live-streaming', 'live-connecting')
   if (trackedId()) {
     const label = getTrackedLabel()
     el.textContent = label ? `Tracking: ${label}` : 'Tracking'
@@ -121,7 +121,6 @@ function updateTrackingStatusUI(): void {
     if (followGroup) followGroup.classList.remove('follow-active')
   } else {
     el.textContent = 'Off'
-    el.classList.add('live-polling')
     if (stopBtn) stopBtn.style.display = 'none'
     const fl = document.getElementById(
       'follow-location'
@@ -170,11 +169,11 @@ function stopSSEHeartbeatMonitor(): void {
 }
 
 function updateSSEStatusUI(
-  state: 'streaming' | 'polling' | 'connecting'
+  state: 'streaming' | 'connecting' | 'offline'
 ): void {
   const el = document.getElementById('sse-status')
   if (!el) return
-  el.classList.remove('live-streaming', 'live-polling', 'live-connecting')
+  el.classList.remove('live-streaming', 'live-connecting')
   if (state === 'streaming') {
     el.textContent = 'Streaming'
     el.classList.add('live-streaming')
@@ -182,8 +181,7 @@ function updateSSEStatusUI(
     el.textContent = 'Connecting\u2026'
     el.classList.add('live-connecting')
   } else {
-    el.textContent = 'Polling'
-    el.classList.add('live-polling')
+    el.textContent = 'Offline'
   }
 }
 
@@ -198,7 +196,7 @@ function stopVehicleSSE(): void {
   }
   stopSSEHeartbeatMonitor()
   sseActive = false
-  updateSSEStatusUI('polling')
+  updateSSEStatusUI('offline')
 }
 
 function scheduleSSEReconnect(): void {
@@ -263,7 +261,7 @@ function startVehicleSSE(): boolean {
 
     return true
   } catch (_e) {
-    // If EventSource failed to construct, use polling
+    // If EventSource failed to construct, stay offline
     stopVehicleSSE()
     return false
   }
