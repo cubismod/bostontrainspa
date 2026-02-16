@@ -32,19 +32,38 @@
   </div>
 
   <div class="control-group">
-    <button id="info-button" class="info-button" aria-label="Info" type="button">Info</button>
+    <button
+      id="info-button"
+      class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-slate-900/60 text-[11px] font-semibold text-slate-200 transition hover:border-white/40 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 active:scale-95"
+      aria-label="Info"
+      type="button"
+    >
+      i
+    </button>
   </div>
 </div>
 
-<div id="info-modal-backdrop" class="info-modal-backdrop" aria-hidden="true" hidden></div>
-<div id="info-modal" class="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title" aria-describedby="info-modal-details" hidden>
+<div
+  id="info-modal-backdrop"
+  class="fixed inset-0 z-[2500] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
+  aria-hidden="true"
+  hidden
+></div>
+<div
+  id="info-modal"
+  class="fixed left-1/2 top-1/2 z-[2600] hidden w-[min(92vw,420px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="info-modal-title"
+  aria-describedby="info-modal-details"
+  hidden
+>
   <div class="info-modal-content" role="document">
     <button id="info-modal-close" class="info-modal-close" aria-label="Close" type="button">Close</button>
-    <h2 id="info-modal-title">About</h2>
     <p id="info-modal-details">
       Data from the <a href="https://www.mbta.com/developers/v3-api" target="_blank" rel="noreferrer">MBTA V3 API</a>
       &middot; Icons from <a href="https://labs.mapbox.com/maki-icons/" target="_blank" rel="noreferrer">Mapbox Maki</a>
-      &middot; Built by <a href="https://ryanwallace.cloud" target="_blank" rel="noreferrer">ryanwallace.cloud</a>
+      &middot; Built by <a href="https://ryanwallace.cloud" target="_blank" rel="noreferrer">Ryan Wallace</a>
     </p>
   </div>
 </div>
