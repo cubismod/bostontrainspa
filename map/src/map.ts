@@ -1,26 +1,25 @@
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-// Import modules
-import { setCookie, getCookie, return_colors } from './utils'
-import { pointToLayer, onEachFeature, updateVehicleFeatures } from './markers'
 import {
-  layerGroups,
-  shapesLayerGroups,
-  getShapesLayerGroupForRoute,
   enableClustering,
-  isClusteringEnabled
+  getShapesLayerGroupForRoute,
+  isClusteringEnabled,
+  layerGroups,
+  shapesLayerGroups
 } from './layer-groups'
-import { updateMarkers, currentMarkers } from './marker-manager'
+import { currentMarkers, updateMarkers } from './marker-manager'
+import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
 import {
-  trackById,
-  untrack,
-  isTracking as isTrackingVehicleId,
   getTrackedLabel,
-  updateTrackedOverlays,
   hookZoom,
-  trackedId
+  isTracking as isTrackingVehicleId,
+  trackById,
+  trackedId,
+  untrack,
+  updateTrackedOverlays
 } from './tracking'
+import { getCookie, return_colors, setCookie } from './utils'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 // Extend window to include moveMapToStop function and buildingMarkers
@@ -258,7 +257,7 @@ function scheduleShapesLoad(): void {
   const cb = () => {
     try {
       loadShapesOnce()
-    } catch (e) {
+    } catch (_e) {
       shapesLoadScheduled = false
     }
   }
@@ -333,7 +332,7 @@ function startVehicleSSE(): boolean {
         const data = JSON.parse(raw)
         latestFeatures = getFeaturesArray(data?.features)
         processVehicleData(data)
-      } catch (_e) {
+    } catch (_e) {
         // Ignore malformed payloads
       }
     }

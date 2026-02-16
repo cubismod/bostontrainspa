@@ -1,8 +1,9 @@
 import * as L from 'leaflet'
+
+import { getLayerGroupForRoute, layerGroups } from './layer-groups'
+import { createIconForFeature, onEachFeature, pointToLayer } from './markers'
 import { VehicleFeature } from './types'
 import { niceStatus } from './utils'
-import { pointToLayer, onEachFeature, createIconForFeature } from './markers'
-import { getLayerGroupForRoute, layerGroups } from './layer-groups'
 
 export let currentMarkers: Map<string | number, L.Marker> = new Map()
 
