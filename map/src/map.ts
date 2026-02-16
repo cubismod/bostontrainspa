@@ -144,29 +144,6 @@ let vehicleEventSource: EventSource | null = null
 let sseActive = false
 let sseReconnectTimer: number | null = null
 let sseBackoffMs = 1000 // start with 1s, max ~30s
-let sseHeartbeatTimer: number | null = null
-let lastSSEActivityMs = 0
-
-function startSSEHeartbeatMonitor(): void {
-  if (sseHeartbeatTimer) return
-  // Check every 15s; if we haven't seen activity in 60s, force reconnect
-  sseHeartbeatTimer = window.setInterval(() => {
-    if (!sseActive) return
-    const now = Date.now()
-    if (lastSSEActivityMs && now - lastSSEActivityMs > 60000) {
-      // Consider the stream stale and reconnect
-      stopVehicleSSE()
-      scheduleSSEReconnect()
-    }
-  }, 15000)
-}
-
-function stopSSEHeartbeatMonitor(): void {
-  if (sseHeartbeatTimer) {
-    window.clearInterval(sseHeartbeatTimer)
-    sseHeartbeatTimer = null
-  }
-}
 
 function updateSSEStatusUI(
   state: 'streaming' | 'connecting' | 'offline'
@@ -194,7 +171,6 @@ function stopVehicleSSE(): void {
     window.clearTimeout(sseReconnectTimer)
     sseReconnectTimer = null
   }
-  stopSSEHeartbeatMonitor()
   sseActive = false
   updateSSEStatusUI('offline')
 }
@@ -221,15 +197,12 @@ function startVehicleSSE(): boolean {
     vehicleEventSource.onopen = () => {
       sseActive = true
       sseBackoffMs = 1000
-      lastSSEActivityMs = Date.now()
-      startSSEHeartbeatMonitor()
       updateSSEStatusUI('streaming')
     }
 
     // Common handler to process SSE JSON payloads
     const handleSSEPayload = (raw: string) => {
       if (!raw) return
-      lastSSEActivityMs = Date.now()
       try {
         const data = JSON.parse(raw)
         // Always update cache
