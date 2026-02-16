@@ -83,6 +83,59 @@ let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: any[] = []
 
+const liveStreamingClasses = [
+  'bg-emerald-500/20',
+  'text-emerald-200',
+  'border-emerald-400/40'
+]
+const liveConnectingClasses = [
+  'bg-sky-500/20',
+  'text-sky-200',
+  'border-sky-400/40'
+]
+const liveOffClasses = ['bg-slate-500/20', 'text-slate-200', 'border-slate-400/40']
+const liveStatusClasses = [
+  ...liveStreamingClasses,
+  ...liveConnectingClasses,
+  ...liveOffClasses
+]
+
+const followActiveGroupClasses = [
+  'rounded-md',
+  'border',
+  'border-emerald-400/40',
+  'bg-emerald-500/10',
+  'px-1.5',
+  'py-1'
+]
+const followActiveLabelClasses = ['text-emerald-200', 'font-semibold']
+
+const setLiveStatusClasses = (
+  el: HTMLElement | null,
+  stateClasses: string[]
+): void => {
+  if (!el) return
+  el.classList.remove(...liveStatusClasses)
+  el.classList.add(...stateClasses)
+}
+
+const setFollowActiveState = (
+  group: HTMLElement | null,
+  isActive: boolean
+): void => {
+  if (!group) return
+  const label = group.querySelector(
+    "label[for='follow-location']"
+  ) as HTMLLabelElement | null
+  if (isActive) {
+    group.classList.add(...followActiveGroupClasses)
+    label?.classList.add(...followActiveLabelClasses)
+  } else {
+    group.classList.remove(...followActiveGroupClasses)
+    label?.classList.remove(...followActiveLabelClasses)
+  }
+}
+
 function updateTrackingStatusUI(): void {
   const el = document.getElementById('tracking-status')
   const stopBtn = document.getElementById(
@@ -96,11 +149,10 @@ function updateTrackingStatusUI(): void {
       .getElementById('follow-location')
       ?.closest('.control-group') as HTMLElement) || null
   if (!el) return
-  el.classList.remove('live-streaming', 'live-connecting', 'live-off')
   if (trackedId()) {
     const label = getTrackedLabel()
     el.textContent = label ? `Tracking: ${label}` : 'Tracking'
-    el.classList.add('live-streaming')
+    setLiveStatusClasses(el, liveStreamingClasses)
     if (stopBtn) stopBtn.style.display = 'inline-flex'
     // When tracking is on, warn if follow-location is also checked
     const fl = document.getElementById(
@@ -117,10 +169,10 @@ function updateTrackingStatusUI(): void {
         if (!note.textContent) note.style.display = 'none'
       }
     }
-    if (followGroup) followGroup.classList.remove('follow-active')
+    setFollowActiveState(followGroup, false)
   } else {
     el.textContent = 'Off'
-    el.classList.add('live-off')
+    setLiveStatusClasses(el, liveOffClasses)
     if (stopBtn) stopBtn.style.display = 'none'
     const fl = document.getElementById(
       'follow-location'
@@ -132,10 +184,7 @@ function updateTrackingStatusUI(): void {
       note.textContent = ''
       note.style.display = 'none'
     }
-    if (followGroup) {
-      if (fl?.checked) followGroup.classList.add('follow-active')
-      else followGroup.classList.remove('follow-active')
-    }
+    setFollowActiveState(followGroup, !!fl?.checked)
   }
 }
 
@@ -276,16 +325,15 @@ function updateSSEStatusUI(
 ): void {
   const el = document.getElementById('sse-status')
   if (!el) return
-  el.classList.remove('live-streaming', 'live-connecting', 'live-offline')
   if (state === 'streaming') {
     el.textContent = 'Streaming'
-    el.classList.add('live-streaming')
+    setLiveStatusClasses(el, liveStreamingClasses)
   } else if (state === 'connecting') {
     el.textContent = 'Connecting\u2026'
-    el.classList.add('live-connecting')
+    setLiveStatusClasses(el, liveConnectingClasses)
   } else {
     el.textContent = 'Offline'
-    el.classList.add('live-offline')
+    setLiveStatusClasses(el, liveOffClasses)
   }
 }
 
@@ -444,7 +492,7 @@ window.trackVehicleById = (id: string | number): void => {
       note.style.display = 'inline'
     }
     const group = (followEl.closest('.control-group') as HTMLElement) || null
-    if (group) group.classList.remove('follow-active')
+    setFollowActiveState(group, false)
   }
   trackById(
     id,
@@ -710,7 +758,7 @@ if (followLocationCheckbox) {
       toggleLocationWatch(true)
       setCookie('follow-location', 'true')
       const group = (target.closest('.control-group') as HTMLElement) || null
-      if (group) group.classList.add('follow-active')
+      setFollowActiveState(group, true)
     } else {
       toggleLocationWatch(false)
       setCookie('follow-location', 'false')
@@ -719,7 +767,7 @@ if (followLocationCheckbox) {
         note.style.display = 'none'
       }
       const group = (target.closest('.control-group') as HTMLElement) || null
-      if (group) group.classList.remove('follow-active')
+      setFollowActiveState(group, false)
     }
   })
 }
