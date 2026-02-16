@@ -194,7 +194,6 @@ function processVehicleData(data: any): void {
     }
     if (mapLoading) {
       mapLoading = false
-      mapInitialized = true
       hideMapLoading()
     }
     scheduleShapesLoad()
@@ -270,7 +269,6 @@ function scheduleShapesLoad(): void {
 
 // SSE vehicle stream state
 let vehicleEventSource: EventSource | null = null
-let sseActive = false
 let sseReconnectTimer: number | null = null
 let sseBackoffMs = 1000 // start with 1s, max ~30s
 
@@ -301,7 +299,6 @@ function stopVehicleSSE(): void {
     window.clearTimeout(sseReconnectTimer)
     sseReconnectTimer = null
   }
-  sseActive = false
   updateSSEStatusUI('offline')
 }
 
@@ -325,7 +322,6 @@ function startVehicleSSE(): boolean {
     vehicleEventSource = new EventSource(url)
 
     vehicleEventSource.onopen = () => {
-      sseActive = true
       sseBackoffMs = 1000
       updateSSEStatusUI('streaming')
     }
@@ -371,7 +367,6 @@ function startVehicleSSE(): boolean {
 
 // Loading state management
 let mapLoading = true
-let mapInitialized = false
 
 // Check if MapTiler key is available and use MapTiler if possible, otherwise fall back to OpenStreetMap
 const effectiveType = (navigator as any).connection?.effectiveType || ''
@@ -417,21 +412,6 @@ if (
 }
 
 // Loading overlay functions
-function showMapLoading(): void {
-  const mapElement = document.getElementById('map')
-  if (mapElement && !mapElement.querySelector('.map-loading-overlay')) {
-    const loadingOverlay = document.createElement('div')
-    loadingOverlay.className = 'map-loading-overlay'
-    loadingOverlay.innerHTML = `
-      <div class="map-loading-spinner">
-        <div class="map-spinner"></div>
-      </div>
-    `
-    ;(mapElement as HTMLElement).style.position = 'relative'
-    mapElement.appendChild(loadingOverlay)
-  }
-}
-
 function hideMapLoading(): void {
   const loadingOverlay = document.querySelector('.map-loading-overlay')
   if (loadingOverlay) {
