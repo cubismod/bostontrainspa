@@ -723,3 +723,37 @@ if (followLocationCheckbox) {
     }
   })
 }
+
+const infoButton = document.getElementById(
+  'info-button'
+) as HTMLButtonElement | null
+const infoModal = document.getElementById('info-modal') as HTMLElement | null
+const infoBackdrop = document.getElementById(
+  'info-modal-backdrop'
+) as HTMLElement | null
+const infoCloseButton = document.getElementById(
+  'info-modal-close'
+) as HTMLButtonElement | null
+
+const setInfoModalOpen = (isOpen: boolean): void => {
+  if (!infoModal || !infoBackdrop) return
+  infoModal.classList.toggle('is-open', isOpen)
+  infoBackdrop.classList.toggle('is-open', isOpen)
+  infoModal.setAttribute('aria-hidden', (!isOpen).toString())
+  infoBackdrop.setAttribute('aria-hidden', (!isOpen).toString())
+  infoModal.hidden = !isOpen
+  infoBackdrop.hidden = !isOpen
+}
+
+if (infoButton && infoModal && infoBackdrop && infoCloseButton) {
+  infoButton.addEventListener('click', () => {
+    setInfoModalOpen(!infoModal.classList.contains('is-open'))
+  })
+  infoCloseButton.addEventListener('click', () => setInfoModalOpen(false))
+  infoBackdrop.addEventListener('click', () => setInfoModalOpen(false))
+  document.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && infoModal.classList.contains('is-open')) {
+      setInfoModalOpen(false)
+    }
+  })
+}
