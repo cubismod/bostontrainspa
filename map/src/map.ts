@@ -97,7 +97,7 @@ function updateTrackingStatusUI(): void {
       .getElementById('follow-location')
       ?.closest('.control-group') as HTMLElement) || null
   if (!el) return
-  el.classList.remove('live-streaming', 'live-connecting')
+  el.classList.remove('live-streaming', 'live-connecting', 'live-off')
   if (trackedId()) {
     const label = getTrackedLabel()
     el.textContent = label ? `Tracking: ${label}` : 'Tracking'
@@ -121,6 +121,7 @@ function updateTrackingStatusUI(): void {
     if (followGroup) followGroup.classList.remove('follow-active')
   } else {
     el.textContent = 'Off'
+    el.classList.add('live-off')
     if (stopBtn) stopBtn.style.display = 'none'
     const fl = document.getElementById(
       'follow-location'
@@ -150,7 +151,7 @@ function updateSSEStatusUI(
 ): void {
   const el = document.getElementById('sse-status')
   if (!el) return
-  el.classList.remove('live-streaming', 'live-connecting')
+  el.classList.remove('live-streaming', 'live-connecting', 'live-offline')
   if (state === 'streaming') {
     el.textContent = 'Streaming'
     el.classList.add('live-streaming')
@@ -159,6 +160,7 @@ function updateSSEStatusUI(
     el.classList.add('live-connecting')
   } else {
     el.textContent = 'Offline'
+    el.classList.add('live-offline')
   }
 }
 
