@@ -16,7 +16,6 @@
     "@types/leaflet.markercluster": "^1.5.5",
     "leaflet": "^1.9.4",
     "leaflet-easybutton": "^2.4.0",
-    "leaflet.fullscreen": "^5.0.0",
     "leaflet.markercluster": "^1.5.3"
   },
   "devDependencies": {

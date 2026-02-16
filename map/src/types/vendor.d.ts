@@ -32,31 +32,6 @@ declare module 'leaflet-easybutton' {
   export default EasyButton
 }
 
-declare module 'leaflet.fullscreen' {
-  import * as L from 'leaflet'
-
-  interface FullscreenOptions {
-    position?: L.ControlPosition
-    title?: string
-    titleCancel?: string
-    content?: string
-    forceSeparateButton?: boolean
-    forcePseudoFullscreen?: boolean
-    fullscreenElement?: HTMLElement | false
-  }
-
-  module 'leaflet' {
-    interface MapOptions {
-      fullscreenControl?: boolean | FullscreenOptions
-    }
-
-    interface Map {
-      isFullscreen(): boolean
-      toggleFullscreen(options?: FullscreenOptions): void
-    }
-  }
-}
-
 declare module '@petoc/leaflet-double-touch-drag-zoom' {
   import * as L from 'leaflet'
 
