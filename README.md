@@ -1,0 +1,117 @@
+# Boston Train Tracker
+
+Real-time MBTA transit map as a single-page Hugo site. Shows live vehicle positions for subway, commuter rail, bus, ferry, and Amtrak on a Leaflet map with SSE streaming updates.
+
+## Prerequisites
+
+- [Go](https://go.dev/dl/) (for Hugo)
+- [Hugo](https://gohugo.io/installation/) (extended edition)
+- [Node.js](https://nodejs.org/) 20+
+- [pnpm](https://pnpm.io/installation) 10+
+- [Task](https://taskfile.dev/installation/) (task runner)
+
+## Quick Start
+
+```sh
+# Install JS dependencies
+task install
+
+# Build everything (Vite + Hugo)
+task build
+
+# Start dev server at http://localhost:1313
+task dev
+```
+
+## Available Tasks
+
+| Task | Description |
+|------|-------------|
+| `task install` | Install pnpm dependencies |
+| `task dev` | Build Vite app, then start Hugo dev server with live reload |
+| `task dev:vite` | Start Vite dev server only (port 3000, no Hugo templates) |
+| `task dev:watch` | Run Vite in watch mode (rebuilds `static/` on file changes) |
+| `task build` | Full production build (Vite + Hugo) |
+| `task build:vite` | Build TypeScript/CSS into `static/` |
+| `task build:hugo` | Build Hugo site into `public/` |
+| `task typecheck` | Run TypeScript type checking |
+| `task format` | Format code with Prettier |
+| `task format:check` | Check formatting without writing |
+| `task clean` | Remove all build artifacts |
+| `task serve` | Serve an already-built site |
+
+## Development Workflow
+
+The build has two stages:
+
+1. **Vite** compiles TypeScript + Tailwind CSS from `map/src/` into `static/` (produces `app.js`, `app.css`, and lazy-loaded chunks)
+2. **Hugo** assembles the final site in `public/`, combining `static/` assets with HTML templates from `layouts/`
+
+For iterative development, two approaches:
+
+**Option A** - Full stack with Hugo live reload:
+```sh
+# Terminal 1: watch for TS/CSS changes and rebuild static/
+task dev:watch
+
+# Terminal 2: Hugo dev server with live reload
+task serve
+```
+
+**Option B** - Vite dev server only (faster HMR, but no Hugo templates):
+```sh
+task dev:vite
+```
+This serves the Vite app directly at `http://localhost:3000`. The map works but you won't see Hugo's `baseof.html` template wrapping.
+
+## Configuration
+
+API endpoints are configured in `hugo.toml` and injected into the page as `window.__CONFIG__`:
+
+```toml
+[params]
+  vehicles_url = "https://imt.ryanwallace.cloud"
+  bos_url = "https://bos.ryanwallace.cloud"
+  mt_key = ""  # MapTiler API key (optional, falls back to OSM tiles)
+```
+
+For Vite dev server, set environment variables instead:
+
+```sh
+VEHICLES_URL=https://imt.ryanwallace.cloud BOS_URL=https://bos.ryanwallace.cloud task dev:vite
+```
+
+## Project Structure
+
+```
+bostontraintrackerspa/
+├── hugo.toml              # Hugo config + API params
+├── Taskfile.yaml          # Task runner commands
+├── content/_index.md      # Homepage content
+├── layouts/
+│   ├── _default/baseof.html  # Base HTML template (config injection)
+│   └── index.html             # Homepage (map + controls)
+├── map/                   # Vite + TypeScript project
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   └── src/
+│       ├── main.ts            # Entry point
+│       ├── map.ts             # Map orchestrator
+│       ├── markers.ts         # Marker creation & popups
+│       ├── marker-manager.ts  # Marker lifecycle management
+│       ├── layer-groups.ts    # Overlay layer definitions
+│       ├── geometry-utils.ts  # Vehicle snapping with Turf.js
+│       ├── tracking.ts        # Vehicle tracking overlays
+│       ├── amtrak.ts          # Amtrak data fetching
+│       ├── utils.ts           # Cookie/color utilities
+│       ├── types.ts           # TypeScript interfaces
+│       └── styles/map.css     # Consolidated CSS
+├── static/
+│   └── images/icons/      # SVG transit icons
+└── public/                # Built site (gitignored)
+```
+
+## Deployment
+
+Run `task build` and deploy the `public/` directory to any static hosting.

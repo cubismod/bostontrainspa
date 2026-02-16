@@ -1,0 +1,12 @@
+baseURL = '/'
+languageCode = 'en-us'
+title = 'Boston Train Tracker'
+
+[params]
+  vehicles_url = "https://imt.ryanwallace.cloud"
+  bos_url = "https://bos.ryanwallace.cloud"
+  mt_key = ""
+
+[build]
+  [build.buildStats]
+    enable = true

@@ -1,0 +1,43 @@
+{{ define "head" }}
+<link rel="stylesheet" href="/app.css" />
+{{ end }}
+
+{{ define "main" }}
+<div id="map" class="noselect"></div>
+
+<div class="controls-section">
+  <div class="control-group">
+    <label>Live updates:</label>
+    <span id="sse-status" class="live-badge live-connecting">Connecting...</span>
+  </div>
+
+  <div class="control-group">
+    <label>Tracking:</label>
+    <span id="tracking-status" class="live-badge">Off</span>
+    <button id="tracking-stop-btn" class="tracking-stop-btn" aria-label="Stop tracking" title="Stop tracking">
+      Stop
+    </button>
+  </div>
+
+  <div class="control-group">
+    <label for="follow-location">Follow location:</label>
+    <label class="toggle-switch">
+      <input type="checkbox" id="follow-location" name="follow-location" />
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="control-group">
+    <span id="mode-conflict" class="mode-note" style="display: none; color: #6b7280; font-size: 12px"></span>
+  </div>
+</div>
+
+<div class="info-links">
+  <p>
+    Data from the <a href="https://www.mbta.com/developers/v3-api" target="_blank">MBTA V3 API</a>
+    &middot; Icons from <a href="https://labs.mapbox.com/maki-icons/" target="_blank">Mapbox Maki</a>
+  </p>
+</div>
+
+<script type="module" src="/app.js"></script>
+{{ end }}

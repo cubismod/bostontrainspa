@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>{{ .Title | default site.Title }}</title>
+  <meta name="description" content="Real-time MBTA transit map for Boston" />
+  <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin />
+  <link rel="preconnect" href="{{ site.Params.vehicles_url }}" crossorigin />
+  <link rel="preconnect" href="{{ site.Params.bos_url }}" crossorigin />
+  <script>
+    window.__CONFIG__ = {
+      vehiclesUrl: "{{ site.Params.vehicles_url }}",
+      bosUrl: "{{ site.Params.bos_url }}",
+      mtKey: "{{ site.Params.mt_key }}"
+    };
+  </script>
+  {{ block "head" . }}{{ end }}
+</head>
+<body class="bg-gray-950 text-gray-100">
+  {{ block "main" . }}{{ end }}
+</body>
+</html>

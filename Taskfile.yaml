@@ -1,0 +1,77 @@
+version: '3'
+
+vars:
+  MAP_DIR: map
+
+tasks:
+  install:
+    desc: Install dependencies
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm install
+
+  dev:
+    desc: Build Vite app then start Hugo dev server with live reload
+    cmds:
+      - task: build:vite
+      - hugo server --disableFastRender --bind 0.0.0.0
+
+  dev:vite:
+    desc: Start Vite dev server (TS/CSS only, no Hugo templates)
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm dev
+
+  dev:watch:
+    desc: Run Vite in watch mode (rebuilds static/ on changes)
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm build --watch
+
+  build:
+    desc: Build TypeScript app and Hugo site
+    cmds:
+      - task: build:vite
+      - task: build:hugo
+
+  build:vite:
+    desc: Build Vite TypeScript app into static/
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm build
+
+  build:hugo:
+    desc: Build Hugo static site into public/
+    cmds:
+      - hugo
+
+  typecheck:
+    desc: Run TypeScript type checking
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm typecheck
+
+  format:
+    desc: Format TypeScript code with Prettier
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm format
+
+  format:check:
+    desc: Check formatting without writing
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm format:check
+
+  clean:
+    desc: Clean build artifacts
+    cmds:
+      - rm -rf public/
+      - rm -f static/app.js static/app.css
+      - rm -f static/*.js static/*.css
+      - rm -rf '{{ .MAP_DIR }}/dist'
+
+  serve:
+    desc: Serve the built site (run 'task build' first)
+    cmds:
+      - hugo server --bind 0.0.0.0
