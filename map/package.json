@@ -24,19 +24,19 @@
     "@types/node": "24.10.13",
     "@typescript-eslint/eslint-plugin": "8.55.0",
     "@typescript-eslint/parser": "8.55.0",
-    "@vitest/ui": "^4.0.18",
+    "@vitest/ui": "4.0.18",
     "eslint": "9.39.2",
     "eslint-import-resolver-typescript": "4.4.4",
     "eslint-plugin-import": "2.32.0",
-    "happy-dom": "^20.6.1",
-    "jsdom": "^28.1.0",
+    "happy-dom": "20.6.1",
+    "jsdom": "28.1.0",
     "prettier": "3.8.1",
     "prettier-config-standard": "7.0.0",
     "tailwindcss": "4.1.18",
     "terser": "5.46.0",
     "typescript": "5.9.3",
     "vite": "7.3.1",
-    "vitest": "^4.0.18"
+    "vitest": "4.0.18"
   },
   "prettier": "prettier-config-standard",
   "sideEffects": [
