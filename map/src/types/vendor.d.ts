@@ -122,5 +122,4 @@ interface Window {
     bosUrl: string
     mtKey: string
   }
-  Sentry?: typeof import('@sentry/browser')
 }

@@ -39,10 +39,6 @@ if (sentryDsn) {
   })
 }
 
-if (import.meta.env.MODE !== 'production') {
-  ;(window as typeof window & { Sentry?: typeof Sentry }).Sentry = Sentry
-}
-
 // Extend window to include moveMapToStop function and buildingMarkers
 declare global {
   interface Window {
