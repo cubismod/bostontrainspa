@@ -10,6 +10,7 @@ import {
 } from './layer-groups'
 import { currentMarkers, updateMarkers } from './marker-manager'
 import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
+import { retryAsync } from './retry'
 import {
   getTrackedLabel,
   hookZoom,
@@ -82,6 +83,7 @@ const bos_url: string =
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: any[] = []
+let shapesLoadInFlight: Promise<void> | null = null
 
 const liveStreamingClasses = [
   'bg-emerald-500/20',
@@ -254,60 +256,79 @@ function processVehicleData(data: any): void {
   })
 }
 
-function loadShapesOnce(): void {
-  if (!baseLayerLoaded) {
-    Object.values(shapesLayerGroups).forEach((group) => {
-      group.clearLayers()
-    })
-    fetch(`${vehicles_url}/shapes`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then((data: any) => {
-        map.eachLayer(() => {})
-        L.geoJSON(data, {
-          style: (feature) => {
-            if (feature && feature.geometry.type === 'LineString') {
-              let weight = 4
-              if (
-                feature.properties.route?.startsWith('CR') ||
-                feature.properties.route?.startsWith('SL')
-              )
-                weight = 3
-              if (
-                parseInt(feature.properties.route || '') ==
-                parseInt(feature.properties.route || '')
-              )
-                weight = 2
-              return {
-                color: return_colors(feature.properties.route || ''),
-                weight
-              }
-            }
-            return {}
-          },
-          onEachFeature: (feature, layer) => {
-            if (feature.properties.route) {
-              const shapesGroup = getShapesLayerGroupForRoute(
-                feature.properties.route
-              )
-              shapesGroup.addLayer(layer)
-            }
-            onEachFeature(feature as any, layer)
+function loadShapesOnce(): Promise<void> {
+  if (baseLayerLoaded) return Promise.resolve()
+  if (shapesLoadInFlight) return shapesLoadInFlight
+
+  Object.values(shapesLayerGroups).forEach((group) => {
+    group.clearLayers()
+  })
+
+  const fetchShapes = async (): Promise<void> => {
+    const res = await fetch(`${vehicles_url}/shapes`)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    map.eachLayer(() => {})
+    L.geoJSON(data, {
+      style: (feature) => {
+        if (feature && feature.geometry.type === 'LineString') {
+          let weight = 4
+          if (
+            feature.properties.route?.startsWith('CR') ||
+            feature.properties.route?.startsWith('SL')
+          )
+            weight = 3
+          if (
+            parseInt(feature.properties.route || '') ==
+            parseInt(feature.properties.route || '')
+          )
+            weight = 2
+          return {
+            color: return_colors(feature.properties.route || ''),
+            weight
           }
-        })
-      })
-      .catch((e: any) => {
-        console.warn('Failed to load shapes data:', e?.message || e)
-      })
-    baseLayerLoaded = true
+        }
+        return {}
+      },
+      onEachFeature: (feature, layer) => {
+        if (feature.properties.route) {
+          const shapesGroup = getShapesLayerGroupForRoute(
+            feature.properties.route
+          )
+          shapesGroup.addLayer(layer)
+        }
+        onEachFeature(feature as any, layer)
+      }
+    })
   }
+
+  shapesLoadInFlight = retryAsync(fetchShapes, {
+    maxRetries: 3,
+    baseDelayMs: 800,
+    maxDelayMs: 5000,
+    onRetry: (attempt, delayMs, error) => {
+      console.warn(
+        `Failed to load shapes data (attempt ${attempt}), retrying in ${delayMs}ms:`,
+        (error as any)?.message || error
+      )
+    }
+  })
+    .then(() => {
+      baseLayerLoaded = true
+    })
+    .catch((e: any) => {
+      console.warn('Failed to load shapes data:', e?.message || e)
+    })
+    .finally(() => {
+      shapesLoadInFlight = null
+    })
+
+  return shapesLoadInFlight
 }
 
 let shapesLoadScheduled = false
 function scheduleShapesLoad(): void {
-  if (baseLayerLoaded || shapesLoadScheduled) return
+  if (baseLayerLoaded || shapesLoadScheduled || shapesLoadInFlight) return
   shapesLoadScheduled = true
   const cb = () => {
     try {
