@@ -1,5 +1,6 @@
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import * as Sentry from '@sentry/browser'
 
 import {
   enableClustering,
@@ -22,6 +23,25 @@ import {
 } from './tracking'
 import { getCookie, return_colors, setCookie } from './utils'
 // Amtrak helpers are lazy-loaded when the layer is enabled
+
+const sentryDsn = import.meta.env.VITE_SENTRY_DSN
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    environment: import.meta.env.MODE,
+    integrations: [
+      Sentry.browserTracingIntegration(),
+      Sentry.replayIntegration()
+    ],
+    tracesSampleRate: 0.1,
+    replaysSessionSampleRate: 0.05,
+    replaysOnErrorSampleRate: 1.0
+  })
+}
+
+if (import.meta.env.MODE !== 'production') {
+  ;(window as typeof window & { Sentry?: typeof Sentry }).Sentry = Sentry
+}
 
 // Extend window to include moveMapToStop function and buildingMarkers
 declare global {

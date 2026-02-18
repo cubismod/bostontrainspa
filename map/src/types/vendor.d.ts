@@ -109,6 +109,7 @@ interface ImportMetaEnv {
   readonly MT_KEY: string
   readonly VEHICLES_URL: string
   readonly BOS_URL: string
+  readonly VITE_SENTRY_DSN: string
 }
 
 interface ImportMeta {
@@ -121,4 +122,5 @@ interface Window {
     bosUrl: string
     mtKey: string
   }
+  Sentry?: typeof import('@sentry/browser')
 }
