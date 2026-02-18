@@ -109,7 +109,7 @@ interface ImportMetaEnv {
   readonly MT_KEY: string
   readonly VEHICLES_URL: string
   readonly BOS_URL: string
-  readonly VITE_SENTRY_DSN: string
+  readonly VITE_SENTRY_DSN?: string
 }
 
 interface ImportMeta {
