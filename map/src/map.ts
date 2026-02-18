@@ -10,6 +10,7 @@ import {
 } from './layer-groups'
 import { currentMarkers, updateMarkers } from './marker-manager'
 import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
+import { retryAsync } from './retry'
 import {
   getTrackedLabel,
   hookZoom,
@@ -19,7 +20,6 @@ import {
   untrack,
   updateTrackedOverlays
 } from './tracking'
-import { retryAsync } from './retry'
 import { getCookie, return_colors, setCookie } from './utils'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
