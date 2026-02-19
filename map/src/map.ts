@@ -20,7 +20,9 @@ import {
   untrack,
   updateTrackedOverlays
 } from './tracking'
+import type { VehicleFeature } from './types'
 import { getCookie, return_colors, setCookie } from './utils'
+import { applyDelta, isDeltaResponse } from './vehicle-delta'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 // Extend window to include moveMapToStop function and buildingMarkers
@@ -346,6 +348,8 @@ function scheduleShapesLoad(): void {
 let vehicleEventSource: EventSource | null = null
 let sseReconnectTimer: number | null = null
 let sseBackoffMs = 1000 // start with 1s, max ~30s
+// Local accumulator for delta mode: keyed by vehicle ID
+let vehicleStateMap: Map<string, VehicleFeature> = new Map()
 
 function updateSSEStatusUI(
   state: 'streaming' | 'connecting' | 'offline'
@@ -373,6 +377,7 @@ function stopVehicleSSE(): void {
     window.clearTimeout(sseReconnectTimer)
     sseReconnectTimer = null
   }
+  vehicleStateMap.clear()
   updateSSEStatusUI('offline')
 }
 
@@ -392,7 +397,7 @@ function startVehicleSSE(): boolean {
 
   try {
     updateSSEStatusUI('connecting')
-    const url = `${vehicles_url}/vehicles/stream`
+    const url = `${vehicles_url}/vehicles/stream?delta=true`
     vehicleEventSource = new EventSource(url)
 
     vehicleEventSource.onopen = () => {
@@ -405,8 +410,15 @@ function startVehicleSSE(): boolean {
       if (!raw) return
       try {
         const data = JSON.parse(raw)
-        latestFeatures = getFeaturesArray(data?.features)
-        processVehicleData(data)
+        if (isDeltaResponse(data)) {
+          const features = applyDelta(vehicleStateMap, data)
+          latestFeatures = features
+          processVehicleData({ type: 'FeatureCollection', features })
+        } else {
+          // Fallback: full snapshot (should not occur in delta mode except on first connect)
+          latestFeatures = getFeaturesArray(data?.features)
+          processVehicleData(data)
+        }
       } catch (_e) {
         // Ignore malformed payloads
       }

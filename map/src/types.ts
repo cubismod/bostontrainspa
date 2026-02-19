@@ -30,4 +30,9 @@ export interface RouteMapping {
   alt: string
 }
 
+export interface DiffApiResponse {
+  updated: Record<string, VehicleFeature>
+  removed: string[]
+}
+
 // jQuery typings removed; project uses fetch() now.
