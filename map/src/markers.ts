@@ -200,6 +200,15 @@ export function updateVehicleFeatures(features: VehicleFeature[]): void {
   }
 }
 
+export function isAmtrakRoute(route: string | undefined): boolean {
+  if (!route) return false
+  return (
+    route === 'Amtrak' ||
+    route.startsWith('Acela') ||
+    route.includes('Northeast Regional')
+  )
+}
+
 // Function to get incoming vehicles for a stop
 function getIncomingVehicles(stopName: string): VehicleFeature[] {
   if (!stopName) return []
@@ -299,12 +308,15 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         const trackAction = isTracking
           ? `window.untrackVehicle()`
           : `window.trackVehicleById(${JSON.stringify(idStr)})`
+        const trackLink = isAmtrakRoute(feature.properties.route)
+          ? ''
+          : `<br /><a href="#" class="popup-link" onclick='${trackAction}; return false;'>${trackLabel}</a>`
         return `<b>${feature.properties.route}/<i>${feature.properties.headsign || feature.properties.stop}</i></b>
         <br />Stop: ${stopDisplay}
         <br />Status: ${niceStatus(feature.properties.status || '')}
         ${eta}${speed}${occupancy}${platform_prediction}
         <br /><small>Update Time: ${update_time.toLocaleTimeString()}</small>
-        <br /><a href="#" class="popup-link" onclick='${trackAction}; return false;'>${trackLabel}</a>`
+        ${trackLink}`
       }
       const popup = L.popup({ autoPan: true, closeOnEscapeKey: true })
       popup.setContent(buildContent())

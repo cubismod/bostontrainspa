@@ -1,7 +1,12 @@
 import * as L from 'leaflet'
 
 import { getLayerGroupForRoute, layerGroups } from './layer-groups'
-import { createIconForFeature, onEachFeature, pointToLayer } from './markers'
+import {
+  createIconForFeature,
+  isAmtrakRoute,
+  onEachFeature,
+  pointToLayer
+} from './markers'
 import { VehicleFeature } from './types'
 import { niceStatus } from './utils'
 
@@ -68,13 +73,16 @@ export function updateMarkers(features: VehicleFeature[]): void {
         const trackAction = isTracking
           ? `window.untrackVehicle()`
           : `window.trackVehicleById(${JSON.stringify(idStr)})`
+        const trackLink = isAmtrakRoute(feature.properties.route)
+          ? ''
+          : `<br /><a href="#" class="popup-link" onclick='${trackAction}; return false;'>${trackLabel}</a>`
 
         return `<b>${feature.properties.route}/<i>${feature.properties.headsign || feature.properties.stop}</i></b>
         <br />Stop: ${feature.properties.stop || ''}
         <br />Status: ${niceStatus(feature.properties.status || '')}
         ${eta}${speed}${occupancy}${platform_prediction}
         <br /><small>Update Time: ${update_time.toLocaleTimeString()}</small>
-        <br /><a href="#" class="popup-link" onclick='${trackAction}; return false;'>${trackLabel}</a>`
+        ${trackLink}`
       }
 
       existingMarker.setPopupContent(createPopupContent())

@@ -546,6 +546,13 @@ window.untrackVehicle = (): void => {
   untrack(map, () => updateTrackingStatusUI())
 }
 
+const trackingStopBtn = document.getElementById(
+  'tracking-stop-btn'
+) as HTMLButtonElement | null
+trackingStopBtn?.addEventListener('click', () => {
+  untrack(map, () => updateTrackingStatusUI())
+})
+
 window.isTrackingVehicleId = (id: string | number): boolean =>
   isTrackingVehicleId(id)
 ;(async () => {
