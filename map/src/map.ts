@@ -1,6 +1,6 @@
+import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import * as Sentry from '@sentry/browser'
 
 import {
   enableClustering,
@@ -29,13 +29,17 @@ if (sentryDsn) {
   Sentry.init({
     dsn: sentryDsn,
     environment: import.meta.env.MODE,
+    release: __APP_RELEASE__,
     integrations: [
       Sentry.browserTracingIntegration(),
+      Sentry.consoleLoggingIntegration(),
+      Sentry.httpClientIntegration(),
       Sentry.replayIntegration()
     ],
-    tracesSampleRate: 0.1,
-    replaysSessionSampleRate: 0.05,
-    replaysOnErrorSampleRate: 1.0
+    tracesSampleRate: 0.6,
+    replaysSessionSampleRate: 0.6,
+    enableLogs: true,
+    sampleRate: 0.8
   })
 }
 

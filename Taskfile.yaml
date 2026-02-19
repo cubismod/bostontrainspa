@@ -2,6 +2,8 @@ version: '3'
 
 vars:
   MAP_DIR: map
+  dotenv:
+    - .env
 
 tasks:
   install:
@@ -13,14 +15,8 @@ tasks:
   dev:
     desc: Build Vite app then start Hugo dev server with live reload
     cmds:
-      - task: build:vite
+      - task: build:vite:dev
       - hugo server --disableFastRender --bind 0.0.0.0
-
-  dev:vite:
-    desc: Start Vite dev server (TS/CSS only, no Hugo templates)
-    dir: '{{ .MAP_DIR }}'
-    cmds:
-      - pnpm dev
 
   dev:watch:
     desc: Run Vite in watch mode (rebuilds static/ on changes)
@@ -33,6 +29,12 @@ tasks:
     cmds:
       - task: build:vite
       - task: build:hugo
+
+  build:vite:dev:
+    desc: Build Vite app in development mode (no minification)
+    dir: '{{ .MAP_DIR }}'
+    cmds:
+      - pnpm build:dev
 
   build:vite:
     desc: Build Vite TypeScript app into static/

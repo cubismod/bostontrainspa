@@ -8,6 +8,7 @@
   "dependencies": {
     "@maptiler/leaflet-maptilersdk": "^4.0.2",
     "@petoc/leaflet-double-touch-drag-zoom": "^1.0.3",
+    "@sentry/browser": "^10.39.0",
     "@turf/along": "^7.2.0",
     "@turf/distance": "^7.2.0",
     "@turf/helpers": "^7.2.0",
@@ -47,6 +48,7 @@
   "packageManager": "pnpm@10.29.3",
   "scripts": {
     "build": "vite build",
+    "build:dev": "vite build --mode development",
     "dev": "vite",
     "lint": "eslint \"src/**/*.{ts,js}\"",
     "lint:fix": "eslint \"src/**/*.{ts,js}\" --fix",

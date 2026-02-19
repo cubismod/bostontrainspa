@@ -104,6 +104,8 @@ declare module 'leaflet.markercluster/dist/MarkerCluster.Default.css' {
   export default content
 }
 
+declare const __APP_RELEASE__: string
+
 interface ImportMetaEnv {
   readonly MODE: string
   readonly MT_KEY: string
