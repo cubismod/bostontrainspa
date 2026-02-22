@@ -16,7 +16,11 @@ const mockAlerts: Alert[] = [
       effect: 'SERVICE_CHANGE',
       severity: 8,
       informed_entity: [
-        { route_type: 2, route: 'CR-Needham', activities: ['BOARD', 'EXIT', 'RIDE'] }
+        {
+          route_type: 2,
+          route: 'CR-Needham',
+          activities: ['BOARD', 'EXIT', 'RIDE']
+        }
       ]
     }
   },
@@ -38,7 +42,11 @@ const mockAlerts: Alert[] = [
       effect: 'SERVICE_CHANGE',
       severity: 9,
       informed_entity: [
-        { route_type: 2, route: 'CR-Newburyport', activities: ['BOARD', 'EXIT', 'RIDE'] }
+        {
+          route_type: 2,
+          route: 'CR-Newburyport',
+          activities: ['BOARD', 'EXIT', 'RIDE']
+        }
       ]
     }
   }
@@ -115,7 +123,9 @@ describe('alerts', () => {
       const alert = mockAlerts[1]
       const result = formatAlertForPopup(alert)
 
-      expect(result).toContain('Red Line shuttle buses between Broadway and Ashmont')
+      expect(result).toContain(
+        'Red Line shuttle buses between Broadway and Ashmont'
+      )
       expect(result).toContain('bg-orange-200')
     })
   })
