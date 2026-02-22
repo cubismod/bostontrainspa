@@ -1,5 +1,6 @@
 import * as L from 'leaflet'
 
+import { getAlertsForRoute, formatAlertForPopup } from './alerts'
 import { getLayerGroupForRoute, layerGroups } from './layer-groups'
 import {
   createIconForFeature,
@@ -65,6 +66,16 @@ export function updateMarkers(features: VehicleFeature[]): void {
       }
 
       const createPopupContent = () => {
+        const routeAlerts = getAlertsForRoute(
+          (window as any).cachedAlerts || [],
+          feature.properties.route || ''
+        )
+        const alertsHtml =
+          routeAlerts.length > 0
+            ? `<br /><div class="alerts-section"><b>Service Alerts:</b>${routeAlerts
+                .map((a) => formatAlertForPopup(a))
+                .join('')}</div>`
+            : ''
         const idStr = String(feature.id ?? '')
         const isTracking = (window as any).isTrackingVehicleId
           ? (window as any).isTrackingVehicleId(feature.id as any)
@@ -80,7 +91,7 @@ export function updateMarkers(features: VehicleFeature[]): void {
         return `<b>${feature.properties.route}/<i>${feature.properties.headsign || feature.properties.stop}</i></b>
         <br />Stop: ${feature.properties.stop || ''}
         <br />Status: ${niceStatus(feature.properties.status || '')}
-        ${eta}${speed}${occupancy}${platform_prediction}
+        ${eta}${speed}${occupancy}${platform_prediction}${alertsHtml}
         <br /><small>Update Time: ${update_time.toLocaleTimeString()}</small>
         ${trackLink}`
       }

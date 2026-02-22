@@ -1,9 +1,21 @@
 import * as L from 'leaflet'
 
+import { Alert, fetchAlerts, getAlertsForRoute, formatAlertForPopup } from './alerts'
 import { getShapesFromLayerGroup, snapVehicleToRoute } from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { VehicleFeature } from './types'
 import { niceStatus } from './utils'
+
+const vehicles_url: string =
+  window.__CONFIG__?.vehiclesUrl ||
+  'https://imt.ryanwallace.cloud'
+
+let cachedAlerts: Alert[] = []
+
+fetchAlerts(vehicles_url).then((alerts) => {
+  cachedAlerts = alerts
+  ;(window as any).cachedAlerts = alerts
+})
 
 export function pointToLayer(
   feature: VehicleFeature,
@@ -300,6 +312,10 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
       }
 
       const buildContent = () => {
+        const routeAlerts = getAlertsForRoute(cachedAlerts, feature.properties.route || '')
+        const alertsHtml = routeAlerts.length > 0
+          ? `<br /><div class="alerts-section"><b>Service Alerts:</b>${routeAlerts.map(a => formatAlertForPopup(a)).join('')}</div>`
+          : ''
         const idStr = String(feature.id ?? '')
         const isTracking = (window as any).isTrackingVehicleId
           ? (window as any).isTrackingVehicleId(feature.id as any)
@@ -314,7 +330,7 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         return `<b>${feature.properties.route}/<i>${feature.properties.headsign || feature.properties.stop}</i></b>
         <br />Stop: ${stopDisplay}
         <br />Status: ${niceStatus(feature.properties.status || '')}
-        ${eta}${speed}${occupancy}${platform_prediction}
+        ${eta}${speed}${occupancy}${platform_prediction}${alertsHtml}
         <br /><small>Update Time: ${update_time.toLocaleTimeString()}</small>
         ${trackLink}`
       }
