@@ -358,6 +358,41 @@ let sseBackoffMs = 1000 // start with 1s, max ~30s
 // Local accumulator for delta mode: keyed by vehicle ID
 let vehicleStateMap: Map<string, VehicleFeature> = new Map()
 
+// Throttled processing: batch SSE updates to max 4 times per second
+const pendingSSEQueue: string[] = []
+let sseThrottleTimer: number | null = null
+const SSE_THROTTLE_MS = 250
+
+function throttleSSEProcess(raw: string): void {
+  pendingSSEQueue.push(raw)
+  if (sseThrottleTimer === null) {
+    sseThrottleTimer = window.setTimeout(() => {
+      for (const data of pendingSSEQueue) {
+        processSSEData(data)
+      }
+      pendingSSEQueue.length = 0
+      sseThrottleTimer = null
+    }, SSE_THROTTLE_MS)
+  }
+}
+
+function processSSEData(raw: string): void {
+  if (!raw) return
+  try {
+    const data = JSON.parse(raw)
+    if (isDeltaResponse(data)) {
+      const features = applyDelta(vehicleStateMap, data)
+      latestFeatures = features
+      processVehicleData({ type: 'FeatureCollection', features })
+    } else {
+      latestFeatures = getFeaturesArray(data?.features)
+      processVehicleData(data)
+    }
+  } catch (_e) {
+    // Ignore malformed payloads
+  }
+}
+
 function updateSSEStatusUI(
   state: 'streaming' | 'connecting' | 'offline'
 ): void {
@@ -384,6 +419,11 @@ function stopVehicleSSE(): void {
     window.clearTimeout(sseReconnectTimer)
     sseReconnectTimer = null
   }
+  if (sseThrottleTimer) {
+    window.clearTimeout(sseThrottleTimer)
+    sseThrottleTimer = null
+  }
+  pendingSSEQueue.length = 0
   vehicleStateMap.clear()
   updateSSEStatusUI('offline')
 }
@@ -412,36 +452,17 @@ function startVehicleSSE(): boolean {
       updateSSEStatusUI('streaming')
     }
 
-    // Common handler to process SSE JSON payloads
-    const handleSSEPayload = (raw: string) => {
-      if (!raw) return
-      try {
-        const data = JSON.parse(raw)
-        if (isDeltaResponse(data)) {
-          const features = applyDelta(vehicleStateMap, data)
-          latestFeatures = features
-          processVehicleData({ type: 'FeatureCollection', features })
-        } else {
-          // Fallback: full snapshot (should not occur in delta mode except on first connect)
-          latestFeatures = getFeaturesArray(data?.features)
-          processVehicleData(data)
-        }
-      } catch (_e) {
-        // Ignore malformed payloads
-      }
-    }
-
     // Default message events
     vehicleEventSource.onmessage = (evt: MessageEvent) => {
-      handleSSEPayload(evt.data)
+      throttleSSEProcess(evt.data)
     }
 
     // Support named events commonly used by SSE backends
     vehicleEventSource.addEventListener('snapshot', (evt: MessageEvent) => {
-      handleSSEPayload((evt as MessageEvent).data)
+      throttleSSEProcess((evt as MessageEvent).data)
     })
     vehicleEventSource.addEventListener('vehicles', (evt: MessageEvent) => {
-      handleSSEPayload((evt as MessageEvent).data)
+      throttleSSEProcess((evt as MessageEvent).data)
     })
 
     vehicleEventSource.onerror = () => {
