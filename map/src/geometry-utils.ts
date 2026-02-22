@@ -12,7 +12,12 @@ const snapCache = new Map<string, { result: L.LatLng; timestamp: number }>()
 const SNAP_CACHE_TTL = 5000
 const SNAP_CACHE_MAX_SIZE = 200
 
-function getSnapCacheKey(lat: number, lng: number, route: string, direction?: number): string {
+function getSnapCacheKey(
+  lat: number,
+  lng: number,
+  route: string,
+  direction?: number
+): string {
   const latRounded = Math.round(lat * 1000)
   const lngRounded = Math.round(lng * 1000)
   return `${latRounded},${lngRounded},${route},${direction ?? 'x'}`

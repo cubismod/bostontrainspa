@@ -8,7 +8,11 @@ import {
   layerGroups,
   shapesLayerGroups
 } from './layer-groups'
-import { currentMarkers, updateMarkers } from './marker-manager'
+import {
+  currentMarkers,
+  handleMarkerPopupOpen,
+  updateMarkers
+} from './marker-manager'
 import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
 import { retryAsync } from './retry'
 import {
@@ -61,8 +65,12 @@ if (isTouchDevice) {
 
 // Track popup open state
 let popupOpen = false
-map.on('popupopen', () => {
+map.on('popupopen', (e) => {
   popupOpen = true
+  const layer = (e as any).layer
+  if (layer && typeof layer.getLatLng === 'function') {
+    handleMarkerPopupOpen(layer)
+  }
 })
 map.on('popupclose', () => {
   popupOpen = false
@@ -362,8 +370,15 @@ let vehicleStateMap: Map<string, VehicleFeature> = new Map()
 const pendingSSEQueue: string[] = []
 let sseThrottleTimer: number | null = null
 const SSE_THROTTLE_MS = 250
+let tabHidden = false
 
 function throttleSSEProcess(raw: string): void {
+  if (tabHidden) {
+    pendingSSEQueue.length = 0
+    pendingSSEQueue.push(raw)
+    return
+  }
+
   pendingSSEQueue.push(raw)
   if (sseThrottleTimer === null) {
     sseThrottleTimer = window.setTimeout(() => {
@@ -373,6 +388,19 @@ function throttleSSEProcess(raw: string): void {
       pendingSSEQueue.length = 0
       sseThrottleTimer = null
     }, SSE_THROTTLE_MS)
+  }
+}
+
+function handleVisibilityChange(): void {
+  tabHidden = document.hidden
+
+  if (!tabHidden && pendingSSEQueue.length > 0) {
+    if (sseThrottleTimer) {
+      clearTimeout(sseThrottleTimer)
+    }
+    const lastData = pendingSSEQueue[pendingSSEQueue.length - 1]
+    pendingSSEQueue.length = 0
+    processSSEData(lastData)
   }
 }
 
@@ -699,6 +727,8 @@ hookZoom(map, () => latestFeatures)
 if (!startVehicleSSE()) {
   updateSSEStatusUI('offline')
 }
+
+document.addEventListener('visibilitychange', handleVisibilityChange)
 
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {

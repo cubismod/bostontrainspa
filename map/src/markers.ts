@@ -15,8 +15,14 @@ const vehicles_url: string =
   window.__CONFIG__?.vehiclesUrl || 'https://imt.ryanwallace.cloud'
 
 let cachedAlerts: Alert[] = []
+let alertsLoaded = false
 
 const iconCache = new Map<string, L.Icon>()
+
+export function clearIconCache(): void {
+  iconCache.clear()
+}
+
 function getIconCacheKey(
   markerSymbol?: string,
   markerColor?: string,
@@ -26,10 +32,23 @@ function getIconCacheKey(
   return `${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}`
 }
 
-fetchAlerts(vehicles_url).then((alerts) => {
-  cachedAlerts = alerts
-  ;(window as any).cachedAlerts = alerts
-})
+export function ensureAlertsLoaded(): void {
+  if (alertsLoaded) return
+  alertsLoaded = true
+  fetchAlerts(vehicles_url).then((alerts) => {
+    cachedAlerts = alerts
+    ;(window as any).cachedAlerts = alerts
+  })
+}
+
+if (
+  typeof window !== 'undefined' &&
+  typeof requestIdleCallback === 'function'
+) {
+  requestIdleCallback(() => ensureAlertsLoaded(), { timeout: 3000 })
+} else if (typeof window !== 'undefined') {
+  window.setTimeout(() => ensureAlertsLoaded(), 3000)
+}
 
 export function pointToLayer(
   feature: VehicleFeature,
