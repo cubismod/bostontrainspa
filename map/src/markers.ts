@@ -48,7 +48,7 @@ export function pointToLayer(
       adjustedLatLng = latlng
     }
   }
-  let icon_size = 28
+  let icon_size = 30
   let icon = 'bus-yellow.svg'
   let opacity = 1.0
   let zIndex = 0
@@ -97,7 +97,6 @@ export function pointToLayer(
     }
     if (feature.properties.route && feature.properties.route.startsWith('SL')) {
       icon = 'bus-silver'
-      opacity = 0.9
     }
   }
 
