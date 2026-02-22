@@ -1,0 +1,137 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+import {
+  Alert,
+  fetchAlerts,
+  getAlertsForRoute,
+  formatAlertForPopup,
+  alertSeverityToClass
+} from '../alerts'
+
+const mockAlerts: Alert[] = [
+  {
+    id: '698618',
+    attributes: {
+      header: 'Needham Line shuttle this weekend',
+      effect: 'SERVICE_CHANGE',
+      severity: 8,
+      informed_entity: [
+        { route_type: 2, route: 'CR-Needham', activities: ['BOARD', 'EXIT', 'RIDE'] }
+      ]
+    }
+  },
+  {
+    id: '695321',
+    attributes: {
+      header: 'Red Line shuttle buses between Broadway and Ashmont',
+      effect: 'SHUTTLE',
+      severity: 7,
+      informed_entity: [
+        { route_type: 1, route: 'Red', activities: ['BOARD', 'RIDE'] }
+      ]
+    }
+  },
+  {
+    id: '698343',
+    attributes: {
+      header: 'Newburyport/Rockport shuttle buses this weekend',
+      effect: 'SERVICE_CHANGE',
+      severity: 9,
+      informed_entity: [
+        { route_type: 2, route: 'CR-Newburyport', activities: ['BOARD', 'EXIT', 'RIDE'] }
+      ]
+    }
+  }
+]
+
+describe('alerts', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  describe('fetchAlerts', () => {
+    it('should fetch and parse alerts from the API', async () => {
+      const mockResponse = {
+        data: mockAlerts
+      }
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(mockResponse)
+      })
+
+      const alerts = await fetchAlerts('https://imt.ryanwallace.cloud')
+
+      expect(fetch).toHaveBeenCalledWith('https://imt.ryanwallace.cloud/alerts')
+      expect(alerts).toEqual(mockAlerts)
+    })
+
+    it('should return empty array on fetch error', async () => {
+      global.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
+
+      const alerts = await fetchAlerts('https://imt.ryanwallace.cloud')
+
+      expect(alerts).toEqual([])
+    })
+  })
+
+  describe('getAlertsForRoute', () => {
+    it('should return alerts for matching CR route', () => {
+      const result = getAlertsForRoute(mockAlerts, 'CR-Needham')
+
+      expect(result).toHaveLength(1)
+      expect(result[0].id).toBe('698618')
+    })
+
+    it('should return alerts for matching Red route', () => {
+      const result = getAlertsForRoute(mockAlerts, 'Red')
+
+      expect(result).toHaveLength(1)
+      expect(result[0].id).toBe('695321')
+    })
+
+    it('should return empty array for route with no alerts', () => {
+      const result = getAlertsForRoute(mockAlerts, 'CR-Worcester')
+
+      expect(result).toHaveLength(0)
+    })
+
+    it('should return empty array for empty alerts', () => {
+      const result = getAlertsForRoute([], 'CR-Needham')
+
+      expect(result).toHaveLength(0)
+    })
+  })
+
+  describe('formatAlertForPopup', () => {
+    it('should format alert header with severity styling', () => {
+      const alert = mockAlerts[0]
+      const result = formatAlertForPopup(alert)
+
+      expect(result).toContain('Needham Line shuttle this weekend')
+      expect(result).toContain('bg-red-100')
+    })
+
+    it('should include header text in formatted alert', () => {
+      const alert = mockAlerts[1]
+      const result = formatAlertForPopup(alert)
+
+      expect(result).toContain('Red Line shuttle buses between Broadway and Ashmont')
+      expect(result).toContain('bg-orange-200')
+    })
+  })
+
+  describe('alertSeverityToClass', () => {
+    it('should return severity-7 for severity 7', () => {
+      expect(alertSeverityToClass(7)).toBe('severity-7')
+    })
+
+    it('should return severity-9 for severity 9', () => {
+      expect(alertSeverityToClass(9)).toBe('severity-9')
+    })
+
+    it('should return severity-default for unknown severity', () => {
+      expect(alertSeverityToClass(0)).toBe('severity-default')
+      expect(alertSeverityToClass(15)).toBe('severity-default')
+    })
+  })
+})
