@@ -39,8 +39,15 @@ declare global {
 var map = L.map('map', {
   doubleTouchDragZoom: true,
   preferCanvas: true,
-  maxZoom: 50
+  maxZoom: 50,
+  zoomControl: false
 }).setView([42.36565, -71.05236], 13)
+
+L.control
+  .zoom({
+    position: 'bottomleft'
+  })
+  .addTo(map)
 
 // Load double-touch drag/zoom enhancement only on touch devices
 const isTouchDevice =

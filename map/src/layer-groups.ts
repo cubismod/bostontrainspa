@@ -5,7 +5,8 @@ function createClusterIcon(cluster: any, lineType: string): L.DivIcon {
   return new L.DivIcon({
     html: `<div><span>${childCount}</span></div>`,
     className: `marker-cluster-icon marker-cluster-${lineType}`,
-    iconSize: new L.Point(40, 40)
+    iconSize: new L.Point(40, 40),
+    iconAnchor: new L.Point(20, 20)
   })
 }
 
