@@ -1,6 +1,9 @@
 {
-  "name": "Your Website",
-  "short_name": "Website",
+  "name": "Boston Train Tracker",
+  "short_name": "Train Tracker",
+  "description": "Real-time MBTA transit map for Boston",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -13,7 +16,9 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
-  "display": "standalone"
+  "theme_color": "#020617",
+  "background_color": "#020617",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "categories": "navigation,travel"
 }
