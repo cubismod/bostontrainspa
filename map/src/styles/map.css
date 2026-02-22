@@ -105,10 +105,6 @@ body {
   line-height: 40px !important;
 }
 
-.easy-button-button {
-  font-size: large;
-}
-
 /* Third-party hooks: Leaflet bottom controls */
 .leaflet-bottom {
   bottom: 56px !important;

@@ -555,28 +555,7 @@ trackingStopBtn?.addEventListener('click', () => {
 
 window.isTrackingVehicleId = (id: string | number): boolean =>
   isTrackingVehicleId(id)
-;(async () => {
-  try {
-    await import('leaflet-easybutton')
-  } catch {}
-
-  // Locate button
-  ;(L as any)
-    .easyButton({
-      position: 'topright',
-      states: [
-        {
-          stateName: 'locate',
-          title: 'Locate',
-          onClick: (_btn: any, mapRef: L.Map) => {
-            mapRef.locate({ setView: true })
-          },
-          icon: "<span class='odot'>&odot;</span>"
-        }
-      ]
-    })
-    .addTo(map)
-})()
+;(async () => {})()
 
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null

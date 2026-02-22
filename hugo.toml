@@ -10,3 +10,5 @@ title = 'Boston Train Tracker'
 [build]
   [build.buildStats]
     enable = true
+
+[taxonomies]
