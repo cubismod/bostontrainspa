@@ -2,6 +2,14 @@ import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
+const isTouchDevice =
+  'ontouchstart' in window || (navigator as any).maxTouchPoints > 0
+
+if (isTouchDevice) {
+  import('@petoc/leaflet-double-touch-drag-zoom')
+  import('@petoc/leaflet-double-touch-drag-zoom/src/leaflet-double-touch-drag-zoom.css')
+}
+
 import {
   enableClustering,
   getShapesLayerGroupForRoute,
@@ -9,7 +17,11 @@ import {
   layerGroups,
   shapesLayerGroups
 } from './layer-groups'
-import { currentMarkers, updateMarkers } from './marker-manager'
+import {
+  currentMarkers,
+  handleMarkerPopupOpen,
+  updateMarkers
+} from './marker-manager'
 import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
 import { retryAsync } from './retry'
 import {
@@ -57,32 +69,28 @@ declare global {
 }
 
 var map = L.map('map', {
-  doubleTouchDragZoom: true,
+  doubleTouchDragZoom: isTouchDevice,
   preferCanvas: true,
   maxZoom: 50,
   zoomControl: false
 }).setView([42.36565, -71.05236], 13)
 
-L.control
-  .zoom({
-    position: 'bottomleft'
-  })
-  .addTo(map)
-
-// Load double-touch drag/zoom enhancement only on touch devices
-const isTouchDevice =
-  'ontouchstart' in window || (navigator as any).maxTouchPoints > 0
-if (isTouchDevice) {
-  Promise.all([
-    import('@petoc/leaflet-double-touch-drag-zoom'),
-    import('@petoc/leaflet-double-touch-drag-zoom/src/leaflet-double-touch-drag-zoom.css')
-  ]).catch(() => {})
+if (!isTouchDevice) {
+  L.control
+    .zoom({
+      position: 'topleft'
+    })
+    .addTo(map)
 }
 
 // Track popup open state
 let popupOpen = false
-map.on('popupopen', () => {
+map.on('popupopen', (e) => {
   popupOpen = true
+  const layer = (e as any).layer
+  if (layer && typeof layer.getLatLng === 'function') {
+    handleMarkerPopupOpen(layer)
+  }
 })
 map.on('popupclose', () => {
   popupOpen = false
@@ -378,6 +386,61 @@ let sseBackoffMs = 1000 // start with 1s, max ~30s
 // Local accumulator for delta mode: keyed by vehicle ID
 let vehicleStateMap: Map<string, VehicleFeature> = new Map()
 
+// Throttled processing: batch SSE updates to max 4 times per second
+const pendingSSEQueue: string[] = []
+let sseThrottleTimer: number | null = null
+const SSE_THROTTLE_MS = 250
+let tabHidden = false
+
+function throttleSSEProcess(raw: string): void {
+  if (tabHidden) {
+    pendingSSEQueue.length = 0
+    pendingSSEQueue.push(raw)
+    return
+  }
+
+  pendingSSEQueue.push(raw)
+  if (sseThrottleTimer === null) {
+    sseThrottleTimer = window.setTimeout(() => {
+      for (const data of pendingSSEQueue) {
+        processSSEData(data)
+      }
+      pendingSSEQueue.length = 0
+      sseThrottleTimer = null
+    }, SSE_THROTTLE_MS)
+  }
+}
+
+function handleVisibilityChange(): void {
+  tabHidden = document.hidden
+
+  if (!tabHidden && pendingSSEQueue.length > 0) {
+    if (sseThrottleTimer) {
+      clearTimeout(sseThrottleTimer)
+    }
+    const lastData = pendingSSEQueue[pendingSSEQueue.length - 1]
+    pendingSSEQueue.length = 0
+    processSSEData(lastData)
+  }
+}
+
+function processSSEData(raw: string): void {
+  if (!raw) return
+  try {
+    const data = JSON.parse(raw)
+    if (isDeltaResponse(data)) {
+      const features = applyDelta(vehicleStateMap, data)
+      latestFeatures = features
+      processVehicleData({ type: 'FeatureCollection', features })
+    } else {
+      latestFeatures = getFeaturesArray(data?.features)
+      processVehicleData(data)
+    }
+  } catch (_e) {
+    // Ignore malformed payloads
+  }
+}
+
 function updateSSEStatusUI(
   state: 'streaming' | 'connecting' | 'offline'
 ): void {
@@ -404,6 +467,11 @@ function stopVehicleSSE(): void {
     window.clearTimeout(sseReconnectTimer)
     sseReconnectTimer = null
   }
+  if (sseThrottleTimer) {
+    window.clearTimeout(sseThrottleTimer)
+    sseThrottleTimer = null
+  }
+  pendingSSEQueue.length = 0
   vehicleStateMap.clear()
   updateSSEStatusUI('offline')
 }
@@ -432,36 +500,17 @@ function startVehicleSSE(): boolean {
       updateSSEStatusUI('streaming')
     }
 
-    // Common handler to process SSE JSON payloads
-    const handleSSEPayload = (raw: string) => {
-      if (!raw) return
-      try {
-        const data = JSON.parse(raw)
-        if (isDeltaResponse(data)) {
-          const features = applyDelta(vehicleStateMap, data)
-          latestFeatures = features
-          processVehicleData({ type: 'FeatureCollection', features })
-        } else {
-          // Fallback: full snapshot (should not occur in delta mode except on first connect)
-          latestFeatures = getFeaturesArray(data?.features)
-          processVehicleData(data)
-        }
-      } catch (_e) {
-        // Ignore malformed payloads
-      }
-    }
-
     // Default message events
     vehicleEventSource.onmessage = (evt: MessageEvent) => {
-      handleSSEPayload(evt.data)
+      throttleSSEProcess(evt.data)
     }
 
     // Support named events commonly used by SSE backends
     vehicleEventSource.addEventListener('snapshot', (evt: MessageEvent) => {
-      handleSSEPayload((evt as MessageEvent).data)
+      throttleSSEProcess((evt as MessageEvent).data)
     })
     vehicleEventSource.addEventListener('vehicles', (evt: MessageEvent) => {
-      handleSSEPayload((evt as MessageEvent).data)
+      throttleSSEProcess((evt as MessageEvent).data)
     })
 
     vehicleEventSource.onerror = () => {
@@ -693,11 +742,46 @@ function rebuildOverlayControl() {
 
 rebuildOverlayControl()
 
+function checkAllLayersHidden(): boolean {
+  const vehicleLayerKeys = [
+    'vehicles-red',
+    'vehicles-blue',
+    'vehicles-green',
+    'vehicles-orange',
+    'vehicles-silver',
+    'vehicles-commuter',
+    'vehicles-amtrak'
+  ]
+  const anyVisible = vehicleLayerKeys.some((key) => layerStates[key] !== false)
+  return !anyVisible
+}
+
+function updateLayersWarning(): void {
+  let warning = document.getElementById('layers-hidden-warning')
+  if (checkAllLayersHidden()) {
+    if (!warning) {
+      warning = document.createElement('div')
+      warning.id = 'layers-hidden-warning'
+      warning.className =
+        'absolute left-1/2 -translate-x-1/2 z-[700] bg-amber-500/90 text-white px-4 py-2 rounded-md shadow-lg text-sm font-medium'
+      warning.textContent =
+        '⚠️ All vehicle layers are hidden. Open the layers control (top right) to display transit vehicles.'
+      document.getElementById('map')?.appendChild(warning)
+    }
+  } else {
+    warning?.remove()
+  }
+}
+
+updateLayersWarning()
+
 hookZoom(map, () => latestFeatures)
 
 if (!startVehicleSSE()) {
   updateSSEStatusUI('offline')
 }
+
+document.addEventListener('visibilitychange', handleVisibilityChange)
 
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
@@ -738,6 +822,8 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   if (isVisible && /Routes$/.test(layerName)) {
     scheduleShapesLoad()
   }
+
+  updateLayersWarning()
 })
 
 // Function to start/stop location watching

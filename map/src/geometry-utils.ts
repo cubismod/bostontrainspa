@@ -5,8 +5,23 @@ import length from '@turf/length'
 import nearestPointOnLine from '@turf/nearest-point-on-line'
 import * as L from 'leaflet'
 
-const MAX_SNAP_DISTANCE = 100 // meters - maximum distance to snap vehicles to route
-const COMMUTER_RAIL_TRAIN_LENGTH = 200 // meters - approximate length of 6-8 car CR train
+const MAX_SNAP_DISTANCE = 100
+const COMMUTER_RAIL_TRAIN_LENGTH = 200
+
+const snapCache = new Map<string, { result: L.LatLng; timestamp: number }>()
+const SNAP_CACHE_TTL = 5000
+const SNAP_CACHE_MAX_SIZE = 200
+
+function getSnapCacheKey(
+  lat: number,
+  lng: number,
+  route: string,
+  direction?: number
+): string {
+  const latRounded = Math.round(lat * 1000)
+  const lngRounded = Math.round(lng * 1000)
+  return `${latRounded},${lngRounded},${route},${direction ?? 'x'}`
+}
 
 function filterShapesByDirection(
   shapes: L.Polyline[],
@@ -184,13 +199,46 @@ export function snapVehicleToRoute(
   route?: string,
   direction?: number
 ): L.LatLng {
-  return snapVehicleToRouteInternal(
+  if (!route || vehicleStatus === 'STOPPED_AT' || routeShapes.length === 0) {
+    return vehicleLatLng
+  }
+
+  if (
+    route.includes('Amtrak') ||
+    route.startsWith('Acela') ||
+    route.includes('Northeast Regional') ||
+    route.includes('Downeaster') ||
+    route.startsWith('SL')
+  ) {
+    return vehicleLatLng
+  }
+
+  const cacheKey = getSnapCacheKey(
+    vehicleLatLng.lat,
+    vehicleLatLng.lng,
+    route,
+    direction
+  )
+  const cached = snapCache.get(cacheKey)
+  if (cached && Date.now() - cached.timestamp < SNAP_CACHE_TTL) {
+    return cached.result
+  }
+
+  const result = snapVehicleToRouteInternal(
     vehicleLatLng,
     routeShapes,
     vehicleStatus,
     route,
     direction
   )
+
+  if (snapCache.size >= SNAP_CACHE_MAX_SIZE) {
+    const oldestKey = snapCache.keys().next().value
+    if (oldestKey) snapCache.delete(oldestKey)
+  }
+  snapCache.set(cacheKey, { result, timestamp: Date.now() })
+
+  return result
 }
 
 function snapVehicleToRouteInternal(

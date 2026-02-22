@@ -199,3 +199,136 @@ describe('snapVehicleToRoute', () => {
     expect(distToPolyline1Start).toBeLessThan(distToPolyline2Start)
   })
 })
+
+describe('snapVehicleToRoute caching', () => {
+  const createTestPolyline = () => {
+    return L.polyline([
+      [42.3601, -71.0589],
+      [42.3611, -71.0599],
+      [42.3621, -71.0609],
+      [42.3631, -71.0619]
+    ])
+  }
+
+  it('should cache results and return cached value on subsequent calls with same parameters', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const polyline = createTestPolyline()
+
+    const result1 = snapVehicleToRoute(
+      vehicleLatLng,
+      [polyline],
+      'IN_TRANSIT_TO',
+      'Red',
+      0
+    )
+    const result2 = snapVehicleToRoute(
+      vehicleLatLng,
+      [polyline],
+      'IN_TRANSIT_TO',
+      'Red',
+      0
+    )
+
+    expect(result1.lat).toBe(result2.lat)
+    expect(result1.lng).toBe(result2.lng)
+  })
+
+  it('should skip snapping for Amtrak routes without attempting calculation', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const polyline = createTestPolyline()
+
+    const result = snapVehicleToRoute(
+      vehicleLatLng,
+      [polyline],
+      'IN_TRANSIT_TO',
+      'Amtrak'
+    )
+
+    expect(result.lat).toBe(vehicleLatLng.lat)
+    expect(result.lng).toBe(vehicleLatLng.lng)
+  })
+
+  it('should skip snapping for Acela routes', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const polyline = createTestPolyline()
+
+    const result = snapVehicleToRoute(
+      vehicleLatLng,
+      [polyline],
+      'IN_TRANSIT_TO',
+      'Acela Express'
+    )
+
+    expect(result.lat).toBe(vehicleLatLng.lat)
+    expect(result.lng).toBe(vehicleLatLng.lng)
+  })
+
+  it('should skip snapping for Northeast Regional routes', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const polyline = createTestPolyline()
+
+    const result = snapVehicleToRoute(
+      vehicleLatLng,
+      [polyline],
+      'IN_TRANSIT_TO',
+      'Northeast Regional'
+    )
+
+    expect(result.lat).toBe(vehicleLatLng.lat)
+    expect(result.lng).toBe(vehicleLatLng.lng)
+  })
+
+  it('should skip snapping for Downeaster routes', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const polyline = createTestPolyline()
+
+    const result = snapVehicleToRoute(
+      vehicleLatLng,
+      [polyline],
+      'IN_TRANSIT_TO',
+      'Downeaster'
+    )
+
+    expect(result.lat).toBe(vehicleLatLng.lat)
+    expect(result.lng).toBe(vehicleLatLng.lng)
+  })
+
+  it('should skip snapping for Silver Line routes', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const polyline = createTestPolyline()
+
+    const result = snapVehicleToRoute(
+      vehicleLatLng,
+      [polyline],
+      'IN_TRANSIT_TO',
+      'SL1'
+    )
+
+    expect(result.lat).toBe(vehicleLatLng.lat)
+    expect(result.lng).toBe(vehicleLatLng.lng)
+  })
+
+  it('should return original position when route shapes is empty array', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+
+    const result = snapVehicleToRoute(vehicleLatLng, [], 'IN_TRANSIT_TO', 'Red')
+
+    expect(result.lat).toBe(vehicleLatLng.lat)
+    expect(result.lng).toBe(vehicleLatLng.lng)
+  })
+
+  it('should return original position when route is undefined', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const polyline = createTestPolyline()
+
+    const result = snapVehicleToRoute(
+      vehicleLatLng,
+      [polyline],
+      'IN_TRANSIT_TO',
+      undefined
+    )
+
+    expect(result.lat).toBe(vehicleLatLng.lat)
+    expect(result.lng).toBe(vehicleLatLng.lng)
+  })
+})

@@ -24,6 +24,7 @@ export default defineConfig({
     outDir: '../../static',
     emptyOutDir: false,
     rollupOptions: {
+      external: [/^.*\.test\.ts$/],
       input: resolve(
         fileURLToPath(new URL('.', import.meta.url)),
         'src/main.ts'

@@ -15,11 +15,40 @@ const vehicles_url: string =
   window.__CONFIG__?.vehiclesUrl || 'https://imt.ryanwallace.cloud'
 
 let cachedAlerts: Alert[] = []
+let alertsLoaded = false
 
-fetchAlerts(vehicles_url).then((alerts) => {
-  cachedAlerts = alerts
-  ;(window as any).cachedAlerts = alerts
-})
+const iconCache = new Map<string, L.Icon>()
+
+export function clearIconCache(): void {
+  iconCache.clear()
+}
+
+function getIconCacheKey(
+  markerSymbol?: string,
+  markerColor?: string,
+  markerSize?: string,
+  route?: string
+): string {
+  return `${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}`
+}
+
+export function ensureAlertsLoaded(): void {
+  if (alertsLoaded) return
+  alertsLoaded = true
+  fetchAlerts(vehicles_url).then((alerts) => {
+    cachedAlerts = alerts
+    ;(window as any).cachedAlerts = alerts
+  })
+}
+
+if (
+  typeof window !== 'undefined' &&
+  typeof requestIdleCallback === 'function'
+) {
+  requestIdleCallback(() => ensureAlertsLoaded(), { timeout: 3000 })
+} else if (typeof window !== 'undefined') {
+  window.setTimeout(() => ensureAlertsLoaded(), 3000)
+}
 
 export function pointToLayer(
   feature: VehicleFeature,
@@ -124,13 +153,24 @@ export function pointToLayer(
 }
 
 export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
-  let icon_size = 28
-  let icon = 'bus-yellow.svg'
-  let stopOrGo = ''
-
   if (feature.properties['marker-symbol'] === 'building') {
     return null
   }
+
+  const cacheKey = getIconCacheKey(
+    feature.properties['marker-symbol'],
+    feature.properties['marker-color'],
+    feature.properties['marker-size'],
+    feature.properties.route
+  )
+
+  const cached = iconCache.get(cacheKey)
+  if (cached) {
+    return cached
+  }
+
+  let icon_size = 28
+  let icon = 'bus-yellow.svg'
 
   if (feature.properties['marker-symbol'] === 'bus') {
     icon_size = 25
@@ -165,10 +205,18 @@ export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
     icon = 'bus-silver'
   }
 
-  return L.icon({
-    iconUrl: `/images/icons/${icon}${stopOrGo}.svg`,
+  const newIcon = L.icon({
+    iconUrl: `/images/icons/${icon}.svg`,
     iconSize: L.point(icon_size, icon_size)
-  })
+  }) as L.Icon
+
+  if (iconCache.size > 100) {
+    const firstKey = iconCache.keys().next().value
+    if (firstKey) iconCache.delete(firstKey)
+  }
+  iconCache.set(cacheKey, newIcon)
+
+  return newIcon
 }
 
 // Global variable to store all vehicle features for stop predictions

@@ -1,0 +1,140 @@
+import { describe, expect, it, beforeEach } from 'vitest'
+
+import { createIconForFeature, clearIconCache } from '../markers'
+import type { VehicleFeature } from '../types'
+
+beforeEach(() => {
+  clearIconCache()
+})
+
+describe('createIconForFeature caching', () => {
+  const createTestFeature = (
+    overrides: Partial<VehicleFeature['properties']> = {}
+  ): VehicleFeature => ({
+    id: 'test-1',
+    geometry: {
+      type: 'Point',
+      coordinates: [-71.0599, 42.3601]
+    },
+    properties: {
+      route: 'Red',
+      'marker-symbol': 'default',
+      'marker-color': '#FA2D27',
+      status: 'IN_TRANSIT_TO',
+      stop: 'Park Street',
+      ...overrides
+    }
+  })
+
+  it('should return cached icon for same feature parameters', () => {
+    const feature1 = createTestFeature()
+    const feature2 = createTestFeature()
+
+    const icon1 = createIconForFeature(feature1)
+    const icon2 = createIconForFeature(feature2)
+
+    expect(icon1).toBe(icon2)
+  })
+
+  it('should return different icons for different marker colors', () => {
+    const redFeature = createTestFeature({
+      'marker-color': '#FA2D27',
+      route: 'Red'
+    })
+    const blueFeature = createTestFeature({
+      'marker-color': '#2F5DA6',
+      route: 'Blue'
+    })
+
+    const redIcon = createIconForFeature(redFeature)
+    const blueIcon = createIconForFeature(blueFeature)
+
+    expect(redIcon).not.toBe(blueIcon)
+  })
+
+  it('should return different icons for different marker symbols', () => {
+    const busFeature = createTestFeature({ 'marker-symbol': 'bus' })
+    const defaultFeature = createTestFeature({ 'marker-symbol': 'default' })
+
+    const busIcon = createIconForFeature(busFeature)
+    const defaultIcon = createIconForFeature(defaultFeature)
+
+    expect(busIcon).not.toBe(defaultIcon)
+  })
+
+  it('should return null for building markers', () => {
+    const buildingFeature = createTestFeature({ 'marker-symbol': 'building' })
+
+    const icon = createIconForFeature(buildingFeature)
+
+    expect(icon).toBeNull()
+  })
+
+  it('should return different icons for different routes', () => {
+    const redFeature = createTestFeature({
+      route: 'Red',
+      'marker-color': '#FA2D27'
+    })
+    const greenFeature = createTestFeature({
+      route: 'Green',
+      'marker-color': '#008150'
+    })
+
+    const redIcon = createIconForFeature(redFeature)
+    const greenIcon = createIconForFeature(greenFeature)
+
+    expect(redIcon).not.toBe(greenIcon)
+  })
+
+  it('should return different icons for Amtrak routes', () => {
+    const amtrakFeature = createTestFeature({ route: 'Amtrak' })
+    const redFeature = createTestFeature({
+      route: 'Red',
+      'marker-color': '#FA2D27'
+    })
+
+    const amtrakIcon = createIconForFeature(amtrakFeature)
+    const redIcon = createIconForFeature(redFeature)
+
+    expect(amtrakIcon).not.toBe(redIcon)
+  })
+
+  it('should return different icons for Acela routes', () => {
+    const aceaFeature = createTestFeature({ route: 'Acela Express' })
+    const redFeature = createTestFeature({
+      route: 'Red',
+      'marker-color': '#FA2D27'
+    })
+
+    const aceaIcon = createIconForFeature(aceaFeature)
+    const redIcon = createIconForFeature(redFeature)
+
+    expect(aceaIcon).not.toBe(redIcon)
+  })
+
+  it('should return different icons for Northeast Regional routes', () => {
+    const neFeature = createTestFeature({ route: 'Northeast Regional' })
+    const redFeature = createTestFeature({
+      route: 'Red',
+      'marker-color': '#FA2D27'
+    })
+
+    const neIcon = createIconForFeature(neFeature)
+    const redIcon = createIconForFeature(redFeature)
+
+    expect(neIcon).not.toBe(redIcon)
+  })
+
+  it('should return different icons for Silver Line routes', () => {
+    const slFeature = createTestFeature({ route: 'SL1' })
+    const redFeature = createTestFeature({
+      route: 'Red',
+      'marker-color': '#FA2D27'
+    })
+
+    const slIcon = createIconForFeature(slFeature)
+    const redIcon = createIconForFeature(redFeature)
+
+    expect(slIcon).not.toBe(redIcon)
+  })
+})
