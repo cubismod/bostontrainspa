@@ -213,7 +213,7 @@ function processVehicleData(data: any): void {
     if (!popupOpen) updateMarkers(featuresArray)
     try {
       const markerCount = currentMarkers.size
-      const CLUSTER_THRESHOLD = 120
+      const CLUSTER_THRESHOLD = 20
       if (markerCount > CLUSTER_THRESHOLD && !isClusteringEnabled()) {
         suppressOverlayEvents = true
         enableClustering(map)
