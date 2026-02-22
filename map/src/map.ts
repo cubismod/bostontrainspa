@@ -1,6 +1,14 @@
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
+const isTouchDevice =
+  'ontouchstart' in window || (navigator as any).maxTouchPoints > 0
+
+if (isTouchDevice) {
+  import('@petoc/leaflet-double-touch-drag-zoom')
+  import('@petoc/leaflet-double-touch-drag-zoom/src/leaflet-double-touch-drag-zoom.css')
+}
+
 import {
   enableClustering,
   getShapesLayerGroupForRoute,
@@ -41,26 +49,18 @@ declare global {
 }
 
 var map = L.map('map', {
-  doubleTouchDragZoom: true,
+  doubleTouchDragZoom: isTouchDevice,
   preferCanvas: true,
   maxZoom: 50,
   zoomControl: false
 }).setView([42.36565, -71.05236], 13)
 
-L.control
-  .zoom({
-    position: 'bottomleft'
-  })
-  .addTo(map)
-
-// Load double-touch drag/zoom enhancement only on touch devices
-const isTouchDevice =
-  'ontouchstart' in window || (navigator as any).maxTouchPoints > 0
-if (isTouchDevice) {
-  Promise.all([
-    import('@petoc/leaflet-double-touch-drag-zoom'),
-    import('@petoc/leaflet-double-touch-drag-zoom/src/leaflet-double-touch-drag-zoom.css')
-  ]).catch(() => {})
+if (!isTouchDevice) {
+  L.control
+    .zoom({
+      position: 'topleft'
+    })
+    .addTo(map)
 }
 
 // Track popup open state
@@ -722,6 +722,39 @@ function rebuildOverlayControl() {
 
 rebuildOverlayControl()
 
+function checkAllLayersHidden(): boolean {
+  const vehicleLayerKeys = [
+    'vehicles-red',
+    'vehicles-blue',
+    'vehicles-green',
+    'vehicles-orange',
+    'vehicles-silver',
+    'vehicles-commuter',
+    'vehicles-amtrak'
+  ]
+  const anyVisible = vehicleLayerKeys.some((key) => layerStates[key] !== false)
+  return !anyVisible
+}
+
+function updateLayersWarning(): void {
+  let warning = document.getElementById('layers-hidden-warning')
+  if (checkAllLayersHidden()) {
+    if (!warning) {
+      warning = document.createElement('div')
+      warning.id = 'layers-hidden-warning'
+      warning.className =
+        'absolute left-1/2 -translate-x-1/2 z-[700] bg-amber-500/90 text-white px-4 py-2 rounded-md shadow-lg text-sm font-medium'
+      warning.textContent =
+        '⚠️ All vehicle layers are hidden. Open the layers control (top right) to display transit vehicles.'
+      document.getElementById('map')?.appendChild(warning)
+    }
+  } else {
+    warning?.remove()
+  }
+}
+
+updateLayersWarning()
+
 hookZoom(map, () => latestFeatures)
 
 if (!startVehicleSSE()) {
@@ -769,6 +802,8 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   if (isVisible && /Routes$/.test(layerName)) {
     scheduleShapesLoad()
   }
+
+  updateLayersWarning()
 })
 
 // Function to start/stop location watching

@@ -3,7 +3,14 @@
 {{ end }}
 
 {{ define "main" }}
-<div id="map" class="select-none"></div>
+<div class="fixed inset-0">
+  <div class="absolute left-0 right-0 top-0 z-[600] flex items-center justify-center bg-gradient-to-b from-slate-900/80 to-transparent px-4 pt-2 pb-2">
+    <img src="/images/icons/mbta-button.svg" alt="MBTA Tracker" class="h-7 w-auto md:h-7 drop-shadow-lg" />
+  </div>
+  <div class="absolute inset-0" style="top: 3rem;">
+    <div id="map" class="select-none" style="width: 100%; height: 100%;"></div>
+  </div>
+</div>
 <div class="fixed left-0 right-0 top-0 h-[env(safe-area-inset-top)] pointer-events-none z-[500] bg-gradient-to-b from-slate-950/60 to-transparent"></div>
 
 <div
