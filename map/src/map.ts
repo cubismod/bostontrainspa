@@ -535,16 +535,22 @@ const effectiveType = (navigator as any).connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
 const mtKey = window.__CONFIG__?.mtKey || import.meta.env.MT_KEY || ''
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
-const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
-const mapTilerStyle = isDarkMode ? 'basic-v2-dark' : 'basic-v2'
+let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+let manualDarkMode: boolean | null = null
+const getEffectiveDarkMode = () => manualDarkMode ?? isDarkMode
+const getCurrentStyle = () => {
+  const dark = getEffectiveDarkMode()
+  return dark ? 'basic-v2-dark' : 'basic-v2'
+}
+let mapTilerLayer: any = null
 
 if (hasMapTilerKey && !slowConnection) {
   // Use MapTiler when key is available
   import('@maptiler/leaflet-maptilersdk')
     .then(({ MaptilerLayer }) => {
-      new MaptilerLayer({
+      mapTilerLayer = new MaptilerLayer({
         apiKey: mtKey,
-        style: mapTilerStyle
+        style: getCurrentStyle()
       }).addTo(map)
       // Fallback hide if tiles don't trigger load quickly
       setTimeout(() => hideMapLoading(), 800)
@@ -940,6 +946,53 @@ if (infoButton && infoModal && infoBackdrop && infoCloseButton) {
   document.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape' && infoModal.classList.contains('is-open')) {
       setInfoModalOpen(false)
+    }
+  })
+}
+
+const toggleMapStyleButton = document.getElementById(
+  'toggle-map-style'
+) as HTMLButtonElement | null
+if (toggleMapStyleButton) {
+  let useStreets = false
+  toggleMapStyleButton.addEventListener('click', async () => {
+    if (!mapTilerLayer) return
+    useStreets = !useStreets
+    const dark = getEffectiveDarkMode()
+    const newStyle = useStreets
+      ? dark
+        ? 'streets-v2-dark'
+        : 'streets-v2'
+      : dark
+        ? 'basic-v2-dark'
+        : 'basic-v2'
+    toggleMapStyleButton.textContent = useStreets
+      ? 'Switch to Basic'
+      : 'Switch to Streets'
+
+    mapTilerLayer.setStyle(newStyle)
+  })
+}
+
+const toggleDarkModeButton = document.getElementById(
+  'toggle-dark-mode'
+) as HTMLButtonElement | null
+if (toggleDarkModeButton) {
+  toggleDarkModeButton.addEventListener('click', () => {
+    const current = getEffectiveDarkMode()
+    manualDarkMode = !current
+    const dark = !current
+
+    if (mapTilerLayer) {
+      const isStreets = toggleMapStyleButton?.textContent === 'Switch to Basic'
+      const newStyle = isStreets
+        ? dark
+          ? 'streets-v2-dark'
+          : 'streets-v2'
+        : dark
+          ? 'basic-v2-dark'
+          : 'basic-v2'
+      mapTilerLayer.setStyle(newStyle)
     }
   })
 }
