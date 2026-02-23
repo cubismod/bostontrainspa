@@ -535,18 +535,16 @@ const effectiveType = (navigator as any).connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
 const mtKey = window.__CONFIG__?.mtKey || import.meta.env.MT_KEY || ''
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
+const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+const mapTilerStyle = isDarkMode ? 'basic-v2-dark' : 'basic-v2'
 
-if (
-  hasMapTilerKey &&
-  import.meta.env.MODE === 'production' &&
-  !slowConnection
-) {
+if (hasMapTilerKey && !slowConnection) {
   // Use MapTiler when key is available
   import('@maptiler/leaflet-maptilersdk')
     .then(({ MaptilerLayer }) => {
       new MaptilerLayer({
         apiKey: mtKey,
-        style: 'streets-v2'
+        style: mapTilerStyle
       }).addTo(map)
       // Fallback hide if tiles don't trigger load quickly
       setTimeout(() => hideMapLoading(), 800)

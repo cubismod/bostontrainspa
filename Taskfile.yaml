@@ -2,8 +2,6 @@ version: '3'
 
 vars:
   MAP_DIR: map
-  dotenv:
-    - .env
 
 tasks:
   install:
