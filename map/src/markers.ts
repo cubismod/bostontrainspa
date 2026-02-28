@@ -369,7 +369,7 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         )
         const alertsHtml =
           routeAlerts.length > 0
-            ? `<br /><div class="alerts-section"><b>Service Alerts:</b>${routeAlerts.map((a) => formatAlertForPopup(a)).join('')}</div>`
+            ? `<br /><div class="alerts-section">Service Alerts:${routeAlerts.map((a) => formatAlertForPopup(a)).join('')}</div>`
             : ''
         const idStr = String(feature.id ?? '')
         const isTracking = (window as any).isTrackingVehicleId
@@ -382,9 +382,11 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         const trackLink = isAmtrakRoute(feature.properties.route)
           ? ''
           : `<br /><a href="#" class="popup-link" onclick='${trackAction}; return false;'>${trackLabel}</a>`
-        return `<b>${feature.properties.route}/<i>${feature.properties.headsign || feature.properties.stop}</i></b>
-        <br />Stop: ${stopDisplay}
+        return `<h4 class="text-lg font-bold">${feature.properties.route}</h4>
+        <b>Stop</b>: ${stopDisplay}
+        <br /><b>Destination</b>: ${feature.properties.headsign || feature.properties.stop}
         <br />Status: ${niceStatus(feature.properties.status || '')}
+        <br />Vehicle ID: ${feature.id}
         ${eta}${speed}${occupancy}${platform_prediction}${alertsHtml}
         <br /><small>Update Time: ${update_time.toLocaleTimeString()}</small>
         ${trackLink}`
