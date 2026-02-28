@@ -111,10 +111,10 @@ export async function enableClustering(map: L.Map): Promise<void> {
     }) as L.LayerGroup
 
   const newGroups: Record<string, L.LayerGroup> = {
-    red: makeClusterGroup('red', 40),
-    blue: makeClusterGroup('blue', 40),
+    red: makeClusterGroup('red', 30),
+    blue: makeClusterGroup('blue', 30),
     green: makeClusterGroup('green', 50),
-    orange: makeClusterGroup('orange', 40),
+    orange: makeClusterGroup('orange', 30),
     silver: makeClusterGroup('silver', 50),
     commuter: makeClusterGroup('commuter', 30),
     amtrak: makeClusterGroup('amtrak', 80)

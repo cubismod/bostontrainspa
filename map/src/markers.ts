@@ -237,7 +237,8 @@ export function updateVehicleFeatures(features: VehicleFeature[]): void {
 
         let vehicleInfo = ''
         if (incomingVehicles.length > 0) {
-          vehicleInfo = '<br/><br/><b>Incoming Vehicles:</b>'
+          vehicleInfo =
+            '<div class="mt-3 pt-2 border-t border-gray-200"><span class="text-xs font-semibold text-gray-500 uppercase">Incoming Vehicles</span>'
           incomingVehicles.forEach((vehicle) => {
             const route = vehicle.properties.route || 'Unknown'
             const eta = vehicle.properties.stop_eta || 'Unknown'
@@ -247,16 +248,17 @@ export function updateVehicleFeatures(features: VehicleFeature[]): void {
               'Unknown destination'
             const vehicleCoords = vehicle.geometry.coordinates
             if (vehicleCoords && vehicleCoords.length >= 2) {
-              vehicleInfo += `<br/>• <a href="#" onclick="window.moveMapToStop(${vehicleCoords[1]}, ${vehicleCoords[0]}); return false;" class="popup-link">${route}</a> to ${headsign} - ETA: ${eta}`
+              vehicleInfo += `<div class="mt-1"><a href="#" onclick="window.moveMapToStop(${vehicleCoords[1]}, ${vehicleCoords[0]}); return false;" class="popup-link font-medium">${route}</a> <span class="text-gray-600">to ${headsign}</span> <span class="text-xs text-gray-400">ETA: ${eta}</span></div>`
             } else {
-              vehicleInfo += `<br/>• <span class="popup-link">${route}</span> to ${headsign} - ETA: ${eta}`
+              vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-gray-600">to ${headsign}</span> <span class="text-xs text-gray-400">ETA: ${eta}</span></div>`
             }
           })
+          vehicleInfo += '</div>'
         } else {
           vehicleInfo = ''
         }
 
-        const newContent = `<b>${stopName} Stop</b>${vehicleInfo}`
+        const newContent = `<div class="min-w-[180px]"><div class="font-semibold text-gray-800">${stopName} Stop</div>${vehicleInfo}</div>`
         layer.setPopupContent(newContent)
       }
     })
@@ -300,7 +302,8 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
 
       let vehicleInfo = ''
       if (incomingVehicles.length > 0) {
-        vehicleInfo = '<br/><br/><b>Incoming Vehicles:</b>'
+        vehicleInfo =
+          '<div class="mt-3 pt-2 border-t border-gray-200"><span class="text-xs font-semibold text-gray-500 uppercase">Incoming Vehicles</span>'
         incomingVehicles.forEach((vehicle) => {
           const route = vehicle.properties.route || 'Unknown'
           const eta = vehicle.properties.stop_eta || 'Unknown'
@@ -310,16 +313,19 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
             'Unknown destination'
           const vehicleCoords = vehicle.geometry.coordinates
           if (vehicleCoords && vehicleCoords.length >= 2) {
-            vehicleInfo += `<br/>• <a href="#" onclick="window.moveMapToStop(${vehicleCoords[1]}, ${vehicleCoords[0]}); return false;" class="popup-link">${route}</a> to ${headsign} - ETA: ${eta}`
+            vehicleInfo += `<div class="mt-1"><a href="#" onclick="window.moveMapToStop(${vehicleCoords[1]}, ${vehicleCoords[0]}); return false;" class="popup-link font-medium">${route}</a> <span class="text-gray-600">to ${headsign}</span> <span class="text-xs text-gray-400">ETA: ${eta}</span></div>`
           } else {
-            vehicleInfo += `<br/>• <span class="popup-link">${route}</span> to ${headsign} - ETA: ${eta}`
+            vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-gray-600">to ${headsign}</span> <span class="text-xs text-gray-400">ETA: ${eta}</span></div>`
           }
         })
+        vehicleInfo += '</div>'
       } else {
         vehicleInfo = ''
       }
 
-      layer.bindPopup(`<b>${stopName} Stop</b>${vehicleInfo}`)
+      layer.bindPopup(
+        `<div class="min-w-[180px]"><div class="font-semibold text-gray-800">${stopName} Stop</div>${vehicleInfo}</div>`
+      )
     } else {
       const update_time = new Date(
         feature.properties['update_time'] || Date.now()
@@ -329,25 +335,22 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         feature.properties['speed'] &&
         feature.properties['status'] != 'STOPPED_AT'
       ) {
-        speed = `<br />Speed: ${feature.properties.speed} mph`
-      }
-      if (feature.properties['approximate_speed']) {
-        speed += '* <small>approximate</small>'
+        speed = `<div><span class="text-gray-500 font-medium">Speed:</span> <span class="text-gray-700">${feature.properties.speed} mph</span>${feature.properties['approximate_speed'] ? ' <span class="text-xs text-amber-600">(approximate)</span>' : ''}</div>`
       }
       let occupancy = ''
       if (feature.properties['occupancy_status']) {
-        occupancy = `<br />Occupancy: ${feature.properties['occupancy_status']}`
+        occupancy = `<div><span class="text-gray-500 font-medium">Occupancy:</span> <span class="text-gray-700">${feature.properties['occupancy_status']}</span></div>`
       }
       let eta = ''
       if (feature.properties['stop_eta']) {
-        eta = `<br />ETA: ${feature.properties['stop_eta']}`
+        eta = `<div><span class="text-gray-500 font-medium">ETA:</span> <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-medium bg-green-100 text-green-800">${feature.properties['stop_eta']}</span></div>`
       }
       let platform_prediction = ''
       if (
         !feature.properties.stop?.toLowerCase().includes('track') &&
         feature.properties['platform_prediction']
       ) {
-        platform_prediction = `<br />Platform Prediction: ${feature.properties['platform_prediction']}`
+        platform_prediction = `<div><span class="text-gray-500 font-medium">Platform:</span> <span class="text-gray-700">${feature.properties['platform_prediction']}</span></div>`
       }
 
       let stopDisplay = feature.properties.stop || ''
@@ -369,7 +372,7 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         )
         const alertsHtml =
           routeAlerts.length > 0
-            ? `<br /><div class="alerts-section">Service Alerts:${routeAlerts.map((a) => formatAlertForPopup(a)).join('')}</div>`
+            ? `<div class="mt-3 pt-2 border-t border-amber-200 bg-amber-50 rounded px-2 py-1"><span class="text-xs font-semibold text-amber-700 uppercase">Service Alerts</span>${routeAlerts.map((a) => formatAlertForPopup(a)).join('')}</div>`
             : ''
         const idStr = String(feature.id ?? '')
         const isTracking = (window as any).isTrackingVehicleId
@@ -381,15 +384,20 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
           : `window.trackVehicleById(${JSON.stringify(idStr)})`
         const trackLink = isAmtrakRoute(feature.properties.route)
           ? ''
-          : `<br /><a href="#" class="popup-link" onclick='${trackAction}; return false;'>${trackLabel}</a>`
-        return `<h4 class="text-lg font-bold">${feature.properties.route}</h4>
-        <b>Stop</b>: ${stopDisplay}
-        <br /><b>Destination</b>: ${feature.properties.headsign || feature.properties.stop}
-        <br />Status: ${niceStatus(feature.properties.status || '')}
-        <br />Vehicle ID: ${feature.id}
-        ${eta}${speed}${occupancy}${platform_prediction}${alertsHtml}
-        <br /><small>Update Time: ${update_time.toLocaleTimeString()}</small>
-        ${trackLink}`
+          : `<div class="mt-3 pt-2 border-t border-gray-100"><a href="#" class="popup-link text-sm" onclick='${trackAction}; return false;'>${trackLabel}</a></div>`
+        return `<div class="min-w-[200px]">
+          <h4 class="text-lg font-bold text-gray-800 border-b pb-2 mb-2">${feature.properties.route}</h4>
+          <div class="space-y-1 text-sm">
+            <div><span class="text-gray-500 font-medium">Stop:</span> ${stopDisplay}</div>
+            <div><span class="text-gray-500 font-medium">Destination:</span> ${feature.properties.headsign || feature.properties.stop}</div>
+            <div><span class="text-gray-500 font-medium">Status:</span> <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">${niceStatus(feature.properties.status || '')}</span></div>
+            <div><span class="text-gray-500 font-medium">Vehicle ID:</span> <span class="text-gray-700">${feature.id}</span></div>
+            ${eta}${speed}${occupancy}${platform_prediction}
+          </div>
+          ${alertsHtml}
+          <div class="mt-2 text-xs text-gray-400">Updated: ${update_time.toLocaleTimeString()}</div>
+          ${trackLink}
+        </div>`
       }
       const popup = L.popup({ autoPan: true, closeOnEscapeKey: true })
       popup.setContent(buildContent())

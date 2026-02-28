@@ -24,13 +24,14 @@ body {
 
 /* ===== Third-party hooks: popup link ===== */
 .popup-link {
-  color: #8b5a96;
+  color: #7c3aed;
   text-decoration: none;
-  font-weight: normal;
+  font-weight: 500;
+  transition: color 0.15s ease;
 }
 
 .popup-link:hover {
-  color: #4b5563;
+  color: #4c1d95;
   text-decoration: underline;
 }
 

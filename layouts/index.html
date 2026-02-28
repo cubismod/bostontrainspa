@@ -81,6 +81,34 @@
     data-control-group
   >
     <button
+      id="counts-button"
+      class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-slate-900/60 text-[11px] font-semibold text-slate-200 transition hover:border-white/40 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 active:scale-95 max-[480px]:h-5 max-[480px]:w-5 max-[480px]:text-[10px]"
+      aria-label="Vehicle counts"
+      type="button"
+    >
+      #
+    </button>
+  </div>
+
+  <div
+    class="relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
+    data-control-group
+  >
+    <button
+      id="alerts-button"
+      class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-slate-900/60 text-[11px] font-semibold text-slate-200 transition hover:border-white/40 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 active:scale-95 max-[480px]:h-5 max-[480px]:w-5 max-[480px]:text-[10px]"
+      aria-label="Alerts"
+      type="button"
+    >
+      !
+    </button>
+  </div>
+
+  <div
+    class="relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
+    data-control-group
+  >
+    <button
       id="info-button"
       class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-slate-900/60 text-[11px] font-semibold text-slate-200 transition hover:border-white/40 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 active:scale-95 max-[480px]:h-5 max-[480px]:w-5 max-[480px]:text-[10px]"
       aria-label="Info"
@@ -143,6 +171,96 @@
     >
       Toggle Dark Mode
     </button>
+  </div>
+</div>
+
+<div
+  id="counts-modal-backdrop"
+  class="fixed inset-0 z-[2500] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
+  aria-hidden="true"
+  hidden
+></div>
+<div
+  id="counts-modal"
+  class="fixed left-1/2 top-1/2 z-[2600] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="counts-modal-title"
+  hidden
+>
+  <div role="document">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="counts-modal-title" class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">Vehicle Counts</h2>
+      <button
+        id="counts-modal-close"
+        class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+        aria-label="Close"
+        type="button"
+      >
+        Close
+      </button>
+    </div>
+    <div class="mt-3 -mx-2 px-2 overflow-x-auto">
+      <table class="w-full text-xs">
+        <thead>
+          <tr class="border-b border-white/10">
+            <th class="pb-3 text-left font-semibold text-slate-300 w-24">Type</th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">RL</th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">GL</th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">BL</th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">OL</th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">SL</th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">CR</th>
+            <th class="pb-3 pl-2 pr-2 text-right font-semibold text-slate-300 w-14">Total</th>
+          </tr>
+        </thead>
+        <tbody id="counts-table-body" class="divide-y divide-white/5">
+        </tbody>
+        <tfoot>
+          <tr class="border-t-2 border-white/20 bg-white/5">
+            <td class="py-3 pl-2 text-left font-semibold text-slate-300">Total</td>
+            <td id="total-rl" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
+            <td id="total-gl" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
+            <td id="total-bl" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
+            <td id="total-ol" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
+            <td id="total-sl" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
+            <td id="total-cr" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
+            <td id="total-all" class="py-3 pl-2 pr-2 text-right font-semibold text-emerald-400"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div
+  id="alerts-modal-backdrop"
+  class="fixed inset-0 z-[2500] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
+  aria-hidden="true"
+  hidden
+></div>
+<div
+  id="alerts-modal"
+  class="fixed left-1/2 top-1/2 z-[2600] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="alerts-modal-title"
+  hidden
+>
+  <div role="document">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="alerts-modal-title" class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">Alerts</h2>
+      <button
+        id="alerts-modal-close"
+        class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+        aria-label="Close"
+        type="button"
+      >
+        Close
+      </button>
+    </div>
+    <div id="alerts-list" class="mt-3 space-y-3">
+    </div>
   </div>
 </div>
 
