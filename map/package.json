@@ -45,7 +45,7 @@
     "src/map.ts",
     "src/main.ts"
   ],
-  "packageManager": "pnpm@10.30.2",
+  "packageManager": "pnpm@10.30.3",
   "scripts": {
     "build": "vite build",
     "build:dev": "vite build --mode development",
