@@ -38,7 +38,8 @@ export default defineConfig({
         },
         manualChunks: (id) => {
           if (!id.includes('node_modules')) return
-          if (id.includes('@maptiler/leaflet-maptilersdk')) return 'maptiler-leaflet'
+          if (id.includes('@maptiler/leaflet-maptilersdk'))
+            return 'maptiler-leaflet'
           if (id.includes('@maptiler/sdk')) return 'maptiler-sdk'
           if (id.includes('maplibre-gl')) return 'maplibre'
           if (id.includes('@turf/')) return 'turf'

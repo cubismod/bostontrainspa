@@ -1,24 +1,41 @@
 {{ define "head" }}
 <link rel="stylesheet" href="/app.css" />
-{{ end }}
-
-{{ define "main" }}
+{{ end }} {{ define "main" }}
 <div class="fixed inset-0">
-  <div class="absolute left-0 right-0 top-0 z-[600] flex items-center justify-center bg-gradient-to-b from-slate-900/80 to-transparent px-4 pt-2 pb-2">
-    <img src="/images/icons/mbta-button.svg" alt="MBTA Tracker" class="h-7 w-auto md:h-7 drop-shadow-lg" />
+  <div
+    class="absolute left-0 right-0 top-0 z-[600] flex items-center justify-center bg-gradient-to-b from-slate-900/80 to-transparent px-4 pt-2 pb-2"
+  >
+    <img
+      src="/images/icons/mbta-button.svg"
+      alt="MBTA Tracker"
+      class="h-7 w-auto md:h-7 drop-shadow-lg"
+    />
   </div>
-  <div class="absolute inset-0" style="top: 3rem;">
-    <div id="map" class="select-none" style="width: 100%; height: 100%;"></div>
+  <div class="absolute inset-0" style="top: 3rem">
+    <div
+      id="map"
+      class="select-none opacity-0 transition-opacity duration-700 ease-out"
+      style="width: 100%; height: 100%"
+    ></div>
   </div>
 </div>
-<div class="fixed left-0 right-0 top-0 h-[env(safe-area-inset-top)] pointer-events-none z-[500] bg-gradient-to-b from-slate-950/60 to-transparent"></div>
+<div
+  class="fixed left-0 right-0 top-0 h-[env(safe-area-inset-top)] pointer-events-none z-[500] bg-gradient-to-b from-slate-950/60 to-transparent"
+></div>
 
 <div
   id="map-loading-overlay"
-  class="fixed inset-0 z-[2000] flex items-center justify-center bg-slate-950/80 text-slate-100"
+  class="fixed inset-0 z-[2000] flex flex-col items-center justify-center gap-5 bg-slate-950/80 text-slate-100 opacity-100 transition-opacity duration-300 ease-out"
   aria-live="polite"
 >
-  <span class="text-sm font-semibold tracking-[0.2em] uppercase">Loading map</span>
+  <div
+    class="h-12 w-12 rounded-full border-4 border-slate-600 border-t-sky-300 animate-spin"
+    role="status"
+    aria-label="Loading"
+  ></div>
+  <span class="text-sm font-semibold tracking-[0.2em] uppercase animate-pulse"
+    >Loading map</span
+  >
 </div>
 
 <div
@@ -31,7 +48,9 @@
       class="relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
       data-control-group
     >
-      <label class="mr-1 font-semibold text-slate-300 max-[480px]:mr-0.5">Live updates:</label>
+      <label class="mr-1 font-semibold text-slate-300 max-[480px]:mr-0.5"
+        >Live updates:</label
+      >
       <span
         id="sse-status"
         class="inline-block rounded-full border border-sky-400/40 bg-sky-500/20 px-[0.4rem] py-[0.1rem] text-[0.7rem] font-semibold text-sky-200 max-[480px]:px-[0.3rem] max-[480px]:text-[0.65rem]"
@@ -43,7 +62,9 @@
       class="relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
       data-control-group
     >
-      <label class="mr-1 font-semibold text-slate-300 max-[480px]:mr-0.5">Tracking:</label>
+      <label class="mr-1 font-semibold text-slate-300 max-[480px]:mr-0.5"
+        >Tracking:</label
+      >
       <span
         id="tracking-status"
         class="inline-block rounded-full border border-slate-400/40 bg-slate-500/20 px-[0.4rem] py-[0.1rem] text-[0.7rem] font-semibold text-slate-200 max-[480px]:px-[0.3rem] max-[480px]:text-[0.65rem]"
@@ -63,9 +84,18 @@
       class="relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
       data-control-group
     >
-      <label for="follow-location" class="mr-1 font-semibold text-slate-300 max-[480px]:mr-0.5">Follow location:</label>
+      <label
+        for="follow-location"
+        class="mr-1 font-semibold text-slate-300 max-[480px]:mr-0.5"
+        >Follow location:</label
+      >
       <label class="inline-flex items-center max-[480px]:shrink-0">
-        <input type="checkbox" id="follow-location" name="follow-location" class="peer sr-only" />
+        <input
+          type="checkbox"
+          id="follow-location"
+          name="follow-location"
+          class="peer sr-only"
+        />
         <span
           class="relative h-5 w-10 cursor-pointer rounded-full bg-slate-500/50 transition duration-200 after:absolute after:bottom-[3px] after:left-[3px] after:h-[14px] after:w-[14px] after:rounded-full after:bg-white after:shadow-md after:transition after:duration-200 peer-checked:bg-emerald-500 peer-checked:shadow-[0_0_0_3px_rgba(34,197,94,0.2),0_0_12px_rgba(34,197,94,0.5)] peer-checked:after:translate-x-[20px] peer-focus-visible:ring-2 peer-focus-visible:ring-sky-400/40 max-[480px]:h-4 max-[480px]:w-8 max-[480px]:after:bottom-[2px] max-[480px]:after:left-[2px] max-[480px]:after:h-3 max-[480px]:after:w-3 max-[480px]:peer-checked:after:translate-x-[16px]"
         ></span>
@@ -76,7 +106,10 @@
       class="relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
       data-control-group
     >
-      <span id="mode-conflict" class="hidden text-xs text-slate-500 max-[480px]:text-[0.6rem]"></span>
+      <span
+        id="mode-conflict"
+        class="hidden text-xs text-slate-500 max-[480px]:text-[0.6rem]"
+      ></span>
     </div>
   </div>
 
@@ -129,7 +162,12 @@
 >
   <div role="document">
     <div class="flex items-center justify-between gap-3">
-      <h2 id="info-modal-title" class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">Info</h2>
+      <h2
+        id="info-modal-title"
+        class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300"
+      >
+        Info
+      </h2>
       <button
         id="info-modal-close"
         class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
@@ -139,15 +177,33 @@
         Close
       </button>
     </div>
-    <ul id="info-modal-details" class="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-200">
+    <ul
+      id="info-modal-details"
+      class="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-200"
+    >
       <li>
-        Data from the <a href="https://www.mbta.com/developers/v3-api" target="_blank" rel="noreferrer">MBTA V3 API</a>
+        Data from the
+        <a
+          href="https://www.mbta.com/developers/v3-api"
+          target="_blank"
+          rel="noreferrer"
+          >MBTA V3 API</a
+        >
       </li>
       <li>
-        Icons from <a href="https://labs.mapbox.com/maki-icons/" target="_blank" rel="noreferrer">Mapbox Maki</a>
+        Icons from
+        <a
+          href="https://labs.mapbox.com/maki-icons/"
+          target="_blank"
+          rel="noreferrer"
+          >Mapbox Maki</a
+        >
       </li>
       <li>
-        Built by <a href="https://ryanwallace.cloud" target="_blank" rel="noreferrer">Ryan Wallace</a>
+        Built by
+        <a href="https://ryanwallace.cloud" target="_blank" rel="noreferrer"
+          >Ryan Wallace</a
+        >
       </li>
     </ul>
     <button
@@ -183,7 +239,12 @@
 >
   <div role="document">
     <div class="flex items-center justify-between gap-3">
-      <h2 id="counts-modal-title" class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">Vehicle Counts</h2>
+      <h2
+        id="counts-modal-title"
+        class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300"
+      >
+        Vehicle Counts
+      </h2>
       <button
         id="counts-modal-close"
         class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
@@ -197,28 +258,68 @@
       <table class="w-full text-xs">
         <thead>
           <tr class="border-b border-white/10">
-            <th class="pb-3 text-left font-semibold text-slate-300 w-24">Type</th>
-            <th class="pb-3 text-right font-semibold text-slate-300 w-12">RL</th>
-            <th class="pb-3 text-right font-semibold text-slate-300 w-12">GL</th>
-            <th class="pb-3 text-right font-semibold text-slate-300 w-12">BL</th>
-            <th class="pb-3 text-right font-semibold text-slate-300 w-12">OL</th>
-            <th class="pb-3 text-right font-semibold text-slate-300 w-12">SL</th>
-            <th class="pb-3 text-right font-semibold text-slate-300 w-12">CR</th>
-            <th class="pb-3 pl-2 pr-2 text-right font-semibold text-slate-300 w-14">Total</th>
+            <th class="pb-3 text-left font-semibold text-slate-300 w-24">
+              Type
+            </th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+              RL
+            </th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+              GL
+            </th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+              BL
+            </th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+              OL
+            </th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+              SL
+            </th>
+            <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+              CR
+            </th>
+            <th
+              class="pb-3 pl-2 pr-2 text-right font-semibold text-slate-300 w-14"
+            >
+              Total
+            </th>
           </tr>
         </thead>
-        <tbody id="counts-table-body" class="divide-y divide-white/5">
-        </tbody>
+        <tbody id="counts-table-body" class="divide-y divide-white/5"></tbody>
         <tfoot>
           <tr class="border-t-2 border-white/20 bg-white/5">
-            <td class="py-3 pl-2 text-left font-semibold text-slate-300">Total</td>
-            <td id="total-rl" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
-            <td id="total-gl" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
-            <td id="total-bl" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
-            <td id="total-ol" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
-            <td id="total-sl" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
-            <td id="total-cr" class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"></td>
-            <td id="total-all" class="py-3 pl-2 pr-2 text-right font-semibold text-emerald-400"></td>
+            <td class="py-3 pl-2 text-left font-semibold text-slate-300">
+              Total
+            </td>
+            <td
+              id="total-rl"
+              class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+            ></td>
+            <td
+              id="total-gl"
+              class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+            ></td>
+            <td
+              id="total-bl"
+              class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+            ></td>
+            <td
+              id="total-ol"
+              class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+            ></td>
+            <td
+              id="total-sl"
+              class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+            ></td>
+            <td
+              id="total-cr"
+              class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+            ></td>
+            <td
+              id="total-all"
+              class="py-3 pl-2 pr-2 text-right font-semibold text-emerald-400"
+            ></td>
           </tr>
         </tfoot>
       </table>
@@ -242,7 +343,12 @@
 >
   <div role="document">
     <div class="flex items-center justify-between gap-3">
-      <h2 id="alerts-modal-title" class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">Alerts</h2>
+      <h2
+        id="alerts-modal-title"
+        class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300"
+      >
+        Alerts
+      </h2>
       <button
         id="alerts-modal-close"
         class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
@@ -252,12 +358,9 @@
         Close
       </button>
     </div>
-    <div id="alerts-list" class="mt-3 space-y-3">
-    </div>
+    <div id="alerts-list" class="mt-3 space-y-3"></div>
   </div>
 </div>
-
-
 
 <script type="module" src="/app.js"></script>
 {{ end }}

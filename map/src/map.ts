@@ -23,6 +23,7 @@ import {
   layerGroups,
   shapesLayerGroups
 } from './layer-groups'
+import { hideMapLoadingOverlay, revealMap } from './loading-overlay'
 import {
   currentMarkers,
   handleMarkerPopupOpen,
@@ -585,13 +586,9 @@ if (hasMapTilerKey && !slowConnection) {
 
 // Loading overlay functions
 function hideMapLoading(): void {
+  revealMap(document.getElementById('map') as HTMLElement | null)
   const loadingOverlay = document.getElementById('map-loading-overlay')
-  if (loadingOverlay) {
-    ;(loadingOverlay as HTMLElement).style.opacity = '0'
-    setTimeout(() => {
-      loadingOverlay.remove()
-    }, 300)
-  }
+  hideMapLoadingOverlay(loadingOverlay as HTMLElement | null)
 }
 
 // Global function to move map to stop coordinates

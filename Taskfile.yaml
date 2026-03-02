@@ -56,6 +56,13 @@ tasks:
     dir: '{{ .MAP_DIR }}'
     cmds:
       - pnpm format
+      - task: format:layouts
+
+  format:layouts:
+    desc: Format Hugo layout files with Prettier
+    cmds:
+      - pnpm dlx prettier --write layouts/**/*.html
+      - pnpm dlx prettier --write layouts/index.html
 
   format:check:
     desc: Check formatting without writing
