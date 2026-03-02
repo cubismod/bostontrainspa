@@ -10,6 +10,12 @@ if (isTouchDevice) {
   import('@petoc/leaflet-double-touch-drag-zoom/src/leaflet-double-touch-drag-zoom.css')
 }
 
+import { initDashboardModals } from './dashboard-modals'
+import {
+  createOverlayMaps,
+  getLayerKeyFromDisplayName,
+  updateLayersWarning
+} from './layer-control'
 import {
   enableClustering,
   getShapesLayerGroupForRoute,
@@ -22,12 +28,6 @@ import {
   handleMarkerPopupOpen,
   updateMarkers
 } from './marker-manager'
-import { initDashboardModals } from './dashboard-modals'
-import {
-  createOverlayMaps,
-  getLayerKeyFromDisplayName,
-  updateLayersWarning
-} from './layer-control'
 import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
 import { retryAsync } from './retry'
 import {

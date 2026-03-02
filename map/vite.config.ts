@@ -36,32 +36,23 @@ export default defineConfig({
           if (assetInfo.names?.[0] === 'main.css') return 'app.css'
           return '[name].[ext]'
         },
-        manualChunks: {
-          maptiler: ['@maptiler/leaflet-maptilersdk'],
-          turf: [
-            '@turf/along',
-            '@turf/distance',
-            '@turf/helpers',
-            '@turf/length',
-            '@turf/nearest-point-on-line'
-          ]
+        manualChunks: (id) => {
+          if (!id.includes('node_modules')) return
+          if (id.includes('@maptiler/leaflet-maptilersdk')) return 'maptiler-leaflet'
+          if (id.includes('@maptiler/sdk')) return 'maptiler-sdk'
+          if (id.includes('maplibre-gl')) return 'maplibre'
+          if (id.includes('@turf/')) return 'turf'
         }
       }
     },
     target: 'es2020',
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-        drop_debugger: true,
-        pure_getters: true,
-        passes: 2
-      },
-      mangle: true,
-      format: { comments: false }
-    },
+    minify: 'esbuild',
     sourcemap: false,
     chunkSizeWarningLimit: 600
+  },
+  esbuild: {
+    drop: ['console', 'debugger'],
+    legalComments: 'none'
   },
   define: {
     global: 'globalThis',

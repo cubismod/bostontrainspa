@@ -425,6 +425,11 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         const trackAction = isTracking
           ? `window.untrackVehicle()`
           : `window.trackVehicleById(${JSON.stringify(idStr)})`
+        let vehicleId = ''
+        if (feature?.id) {
+          vehicleId = `<div><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}">${feature.id}</span></div>`
+        }
+
         const trackLink = isAmtrakRoute(feature.properties.route)
           ? ''
           : `<div class="${popupColorClasses.trackDivider}"><a href="#" class="popup-link text-sm font-semibold" onclick='${trackAction}; return false;'>${trackLabel}</a></div>`
@@ -434,7 +439,7 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
             <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> ${stopDisplay}</div>
             <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}">${feature.properties.headsign || feature.properties.stop}</span></div>
             <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}">${niceStatus(feature.properties.status || '')}</span></div>
-            <div><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}">${feature.id}</span></div>
+            ${vehicleId}
             ${eta}${speed}${occupancy}${platform_prediction}
           </div>
           ${alertsHtml}
