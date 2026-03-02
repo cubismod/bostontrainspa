@@ -45,44 +45,44 @@ export function formatAlertForPopup(alert: Alert): string {
   const { header, severity } = alert.attributes
   const severityClass = alertSeverityToClass(severity)
   const bgColors: Record<string, string> = {
-    'severity-1': 'bg-blue-100',
-    'severity-2': 'bg-blue-100',
-    'severity-3': 'bg-blue-100',
-    'severity-4': 'bg-yellow-100',
-    'severity-5': 'bg-yellow-100',
-    'severity-6': 'bg-orange-100',
-    'severity-7': 'bg-orange-200',
-    'severity-8': 'bg-red-100',
-    'severity-9': 'bg-red-200',
-    'severity-default': 'bg-gray-100'
+    'severity-1': 'bg-sky-200',
+    'severity-2': 'bg-sky-200',
+    'severity-3': 'bg-sky-200',
+    'severity-4': 'bg-amber-200',
+    'severity-5': 'bg-amber-200',
+    'severity-6': 'bg-orange-200',
+    'severity-7': 'bg-orange-300',
+    'severity-8': 'bg-rose-200',
+    'severity-9': 'bg-rose-300',
+    'severity-default': 'bg-slate-200'
   }
   const borderColors: Record<string, string> = {
-    'severity-1': 'border-blue-300',
-    'severity-2': 'border-blue-300',
-    'severity-3': 'border-blue-300',
-    'severity-4': 'border-yellow-400',
-    'severity-5': 'border-yellow-400',
-    'severity-6': 'border-orange-400',
-    'severity-7': 'border-orange-500',
-    'severity-8': 'border-red-400',
-    'severity-9': 'border-red-500',
-    'severity-default': 'border-gray-300'
+    'severity-1': 'border-sky-500',
+    'severity-2': 'border-sky-500',
+    'severity-3': 'border-sky-500',
+    'severity-4': 'border-amber-500',
+    'severity-5': 'border-amber-500',
+    'severity-6': 'border-orange-500',
+    'severity-7': 'border-orange-600',
+    'severity-8': 'border-rose-500',
+    'severity-9': 'border-rose-600',
+    'severity-default': 'border-slate-400'
   }
   const textColors: Record<string, string> = {
-    'severity-1': 'text-blue-800',
-    'severity-2': 'text-blue-800',
-    'severity-3': 'text-blue-800',
-    'severity-4': 'text-yellow-800',
-    'severity-5': 'text-yellow-800',
-    'severity-6': 'text-orange-800',
-    'severity-7': 'text-orange-900',
-    'severity-8': 'text-red-800',
-    'severity-9': 'text-red-900',
-    'severity-default': 'text-gray-800'
+    'severity-1': 'text-sky-950',
+    'severity-2': 'text-sky-950',
+    'severity-3': 'text-sky-950',
+    'severity-4': 'text-amber-950',
+    'severity-5': 'text-amber-950',
+    'severity-6': 'text-orange-950',
+    'severity-7': 'text-orange-950',
+    'severity-8': 'text-rose-950',
+    'severity-9': 'text-rose-950',
+    'severity-default': 'text-slate-900'
   }
-  const bg = bgColors[severityClass] || 'bg-gray-100'
-  const border = borderColors[severityClass] || 'border-gray-300'
-  const text = textColors[severityClass] || 'text-gray-800'
+  const bg = bgColors[severityClass] || 'bg-slate-200'
+  const border = borderColors[severityClass] || 'border-slate-400'
+  const text = textColors[severityClass] || 'text-slate-900'
   return `<div class="alert-item ${bg} ${border} border-l-4 p-2 my-1 text-sm ${text}">${header}</div>`
 }
 

@@ -116,7 +116,7 @@ describe('alerts', () => {
       const result = formatAlertForPopup(alert)
 
       expect(result).toContain('Needham Line shuttle this weekend')
-      expect(result).toContain('bg-red-100')
+      expect(result).toContain('bg-rose-200')
     })
 
     it('should include header text in formatted alert', () => {
@@ -126,7 +126,7 @@ describe('alerts', () => {
       expect(result).toContain(
         'Red Line shuttle buses between Broadway and Ashmont'
       )
-      expect(result).toContain('bg-orange-200')
+      expect(result).toContain('bg-orange-300')
     })
   })
 

@@ -24,15 +24,16 @@ body {
 
 /* ===== Third-party hooks: popup link ===== */
 .popup-link {
-  color: #7c3aed;
+  color: #1d4ed8;
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 600;
   transition: color 0.15s ease;
 }
 
 .popup-link:hover {
-  color: #4c1d95;
+  color: #1e3a8a;
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* ===== Third-party hooks: marker clusters ===== */
@@ -88,6 +89,33 @@ body {
 
 .leaflet-popup-content {
   color: black !important;
+  margin: 10px 12px !important;
+  width: min(88vw, 360px) !important;
+  max-width: min(88vw, 360px) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  max-width: min(92vw, 380px) !important;
+}
+
+.popup-content-shell {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 480px) {
+  .leaflet-popup-content {
+    width: min(90vw, 330px) !important;
+    max-width: min(90vw, 330px) !important;
+    margin: 8px 10px !important;
+  }
+
+  .popup-content-shell {
+    width: 100%;
+  }
 }
 
 .leaflet-control-layers-toggle {
