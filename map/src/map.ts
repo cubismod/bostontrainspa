@@ -30,11 +30,17 @@ import {
   updateMarkers
 } from './marker-manager'
 import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
+import { getPopupSourceMarker } from './popup-events'
+import { shouldPausePopupUpdates } from './popup-update-policy'
 import { retryAsync } from './retry'
 import {
   getTrackedLabel,
+  getTrackedSpeed,
+  getTrackedSpeedTier,
+  getTrackedStatus,
   hookZoom,
   isTracking as isTrackingVehicleId,
+  setTrackedDisplayFromFeature,
   trackById,
   trackedId,
   untrack,
@@ -92,15 +98,18 @@ if (!isTouchDevice) {
 
 // Track popup open state
 let popupOpen = false
+let openPopupMarker: L.Marker | null = null
 map.on('popupopen', (e) => {
   popupOpen = true
-  const layer = (e as any).layer
-  if (layer && typeof layer.getLatLng === 'function') {
-    handleMarkerPopupOpen(layer)
+  const marker = getPopupSourceMarker(e)
+  if (marker) {
+    openPopupMarker = marker as L.Marker
+    handleMarkerPopupOpen(openPopupMarker)
   }
 })
 map.on('popupclose', () => {
   popupOpen = false
+  openPopupMarker = null
 })
 
 // Tracking overlays: keep minimal halo only (no extra panes)
@@ -186,8 +195,110 @@ const setFollowActiveState = (
   }
 }
 
+const speedBadgeClasses = [
+  'border-slate-400/40',
+  'bg-slate-500/20',
+  'text-slate-200',
+  'border-amber-400/40',
+  'bg-amber-500/20',
+  'text-amber-200',
+  'border-emerald-400/40',
+  'bg-emerald-500/20',
+  'text-emerald-200',
+  'border-rose-400/40',
+  'bg-rose-500/20',
+  'text-rose-200'
+]
+
+const speedSlowClasses = [
+  'border-slate-400/40',
+  'bg-slate-500/20',
+  'text-slate-200'
+]
+const speedModerateClasses = [
+  'border-amber-400/40',
+  'bg-amber-500/20',
+  'text-amber-200'
+]
+const speedFastClasses = [
+  'border-emerald-400/40',
+  'bg-emerald-500/20',
+  'text-emerald-200'
+]
+const speedVeryFastClasses = [
+  'border-rose-400/40',
+  'bg-rose-500/20',
+  'text-rose-200'
+]
+
+const setSpeedBadgeClasses = (
+  speedEl: HTMLElement | null,
+  speedTier: string | null
+): void => {
+  if (!speedEl) return
+  speedEl.classList.remove(...speedBadgeClasses)
+  if (speedTier === 'slow') {
+    speedEl.classList.add(...speedSlowClasses)
+    return
+  }
+  if (speedTier === 'moderate') {
+    speedEl.classList.add(...speedModerateClasses)
+    return
+  }
+  if (speedTier === 'fast') {
+    speedEl.classList.add(...speedFastClasses)
+    return
+  }
+  if (speedTier === 'very-fast') {
+    speedEl.classList.add(...speedVeryFastClasses)
+    return
+  }
+  speedEl.classList.add(...speedSlowClasses)
+}
+
+const setTrackingDisplay = (
+  label: string,
+  status: string | null,
+  speed: string | null,
+  speedTier: string | null
+): void => {
+  const labelEl = document.getElementById(
+    'tracking-label'
+  ) as HTMLSpanElement | null
+  const statusEl = document.getElementById(
+    'tracking-status-text'
+  ) as HTMLSpanElement | null
+  const speedEl = document.getElementById(
+    'tracking-speed-text'
+  ) as HTMLSpanElement | null
+
+  if (labelEl) labelEl.textContent = label
+
+  if (statusEl) {
+    if (status) {
+      statusEl.textContent = status
+      statusEl.style.display = 'inline-flex'
+    } else {
+      statusEl.textContent = ''
+      statusEl.style.display = 'none'
+    }
+  }
+
+  if (speedEl) {
+    if (speed) {
+      speedEl.textContent = speed
+      setSpeedBadgeClasses(speedEl, speedTier)
+      speedEl.style.display = 'inline-flex'
+    } else {
+      speedEl.textContent = ''
+      speedEl.style.display = 'none'
+    }
+  }
+}
+
 function updateTrackingStatusUI(): void {
   const el = document.getElementById('tracking-status')
+  const trackingLabelEl = document.getElementById('tracking-label')
   const stopBtn = document.getElementById(
     'tracking-stop-btn'
   ) as HTMLButtonElement | null
@@ -201,8 +312,13 @@ function updateTrackingStatusUI(): void {
   if (!el) return
   if (trackedId()) {
     const label = getTrackedLabel()
-    el.textContent = label ? `Tracking: ${label}` : 'Tracking'
-    setLiveStatusClasses(el, liveStreamingClasses)
+    setTrackingDisplay(
+      label || 'Tracking',
+      getTrackedStatus(),
+      getTrackedSpeed(),
+      getTrackedSpeedTier()
+    )
+    setLiveStatusClasses(trackingLabelEl, liveStreamingClasses)
     if (stopBtn) stopBtn.style.display = 'inline-flex'
     // When tracking is on, warn if follow-location is also checked
     const fl = document.getElementById(
@@ -221,8 +337,8 @@ function updateTrackingStatusUI(): void {
     }
     setFollowActiveState(followGroup, false)
   } else {
-    el.textContent = 'Off'
-    setLiveStatusClasses(el, liveOffClasses)
+    setTrackingDisplay('Off', null, null, null)
+    setLiveStatusClasses(trackingLabelEl, liveOffClasses)
     if (stopBtn) stopBtn.style.display = 'none'
     const fl = document.getElementById(
       'follow-location'
@@ -252,7 +368,16 @@ function processVehicleData(data: any): void {
       return
     }
     updateVehicleFeatures(featuresArray)
-    if (!popupOpen) updateMarkers(featuresArray)
+    const pausePopupUpdates = shouldPausePopupUpdates({
+      popupOpen,
+      isTracking: Boolean(trackedId())
+    })
+    if (!pausePopupUpdates) {
+      updateMarkers(featuresArray)
+      if (popupOpen && openPopupMarker) {
+        handleMarkerPopupOpen(openPopupMarker)
+      }
+    }
     try {
       const markerCount = currentMarkers.size
       const CLUSTER_THRESHOLD = 20
@@ -268,18 +393,19 @@ function processVehicleData(data: any): void {
     } catch {}
     if (trackedId()) {
       const id = trackedId() as string
+      let trackedFeature: any = null
+      try {
+        trackedFeature = (featuresArray || []).find(
+          (f: any) => String(f.id) === String(id)
+        )
+      } catch {}
+      setTrackedDisplayFromFeature(trackedFeature)
       const marker =
         currentMarkers.get(String(id)) ||
         (currentMarkers.get(id as unknown as number) as any)
       if (marker) {
         const latlng = marker.getLatLng()
         if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
-        let trackedFeature: any = null
-        try {
-          trackedFeature = (data.features || []).find(
-            (f: any) => String(f.id) === String(id)
-          )
-        } catch {}
         updateTrackedOverlays(map, marker, trackedFeature)
       }
       updateTrackingStatusUI()

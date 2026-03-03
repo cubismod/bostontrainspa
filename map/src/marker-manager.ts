@@ -47,6 +47,7 @@ export function updateMarkers(features: VehicleFeature[]): void {
     } else {
       const marker = pointToLayer(feature, latlng)
       currentMarkers.set(markerKey, marker)
+      markerFeatureCache.set(marker, feature)
 
       if (feature.properties.route) {
         const layerGroup = getLayerGroupForRoute(feature.properties.route)
