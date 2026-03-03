@@ -14,7 +14,7 @@
   <div class="absolute inset-0" style="top: 3rem">
     <div
       id="map"
-      class="select-none opacity-0 transition-opacity duration-700 ease-out"
+      class="opacity-0 transition-opacity duration-700 ease-out"
       style="width: 100%; height: 100%"
     ></div>
   </div>
@@ -67,9 +67,22 @@
       >
       <span
         id="tracking-status"
-        class="inline-block rounded-full border border-slate-400/40 bg-slate-500/20 px-[0.4rem] py-[0.1rem] text-[0.7rem] font-semibold text-slate-200 max-[480px]:px-[0.3rem] max-[480px]:text-[0.65rem]"
-        >Off</span
+        class="inline-flex flex-wrap items-center gap-1 text-[0.7rem] font-semibold max-[480px]:text-[0.65rem]"
       >
+        <span
+          id="tracking-label"
+          class="inline-flex items-center rounded-md border border-slate-400/40 bg-slate-500/20 px-[0.4rem] py-[0.1rem] text-slate-200 max-[480px]:px-[0.3rem]"
+          >Off</span
+        >
+        <span
+          id="tracking-status-text"
+          class="hidden rounded-md border border-sky-400/40 bg-sky-500/20 px-1 py-0.5 text-[0.62rem] font-semibold text-sky-200"
+        ></span>
+        <span
+          id="tracking-speed-text"
+          class="hidden rounded-md border border-slate-400/40 bg-slate-500/20 px-1 py-0.5 text-[0.62rem] font-semibold text-slate-200"
+        ></span>
+      </span>
       <button
         id="tracking-stop-btn"
         class="hidden appearance-none items-center justify-center rounded-md border border-red-500 bg-red-500/10 px-2 py-[2px] text-xs text-red-500 transition hover:bg-red-500 hover:text-white active:scale-95 max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[0.65rem]"

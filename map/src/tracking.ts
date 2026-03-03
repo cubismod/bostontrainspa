@@ -1,12 +1,24 @@
 import * as L from 'leaflet'
 
 import { currentMarkers } from './marker-manager'
-import { return_colors } from './utils'
+import { niceStatus, return_colors } from './utils'
 
 export type GetFeaturesFn = () => any[]
 
+type TrackedVehicleDisplay = {
+  label: string | null
+  status: string | null
+  speed: string | null
+  speedTier: SpeedTier | null
+}
+
+export type SpeedTier = 'slow' | 'moderate' | 'fast' | 'very-fast'
+
 let trackedVehicleId: string | null = null
 let trackedVehicleLabel: string | null = null
+let trackedVehicleStatus: string | null = null
+let trackedVehicleSpeed: string | null = null
+let trackedVehicleSpeedTier: SpeedTier | null = null
 let trackedHalo: L.CircleMarker | null = null
 let trackedPulse: L.Marker | null = null
 let trackedPulseSize: number | null = null
@@ -27,6 +39,65 @@ export function getTrackedLabel(): string | null {
   return trackedVehicleLabel
 }
 
+export function getTrackedStatus(): string | null {
+  return trackedVehicleStatus
+}
+
+export function getTrackedSpeed(): string | null {
+  return trackedVehicleSpeed
+}
+
+export function getTrackedSpeedTier(): SpeedTier | null {
+  return trackedVehicleSpeedTier
+}
+
+export function speedTierFromMph(speedMph: number): SpeedTier {
+  if (speedMph <= 15) return 'slow'
+  if (speedMph <= 30) return 'moderate'
+  if (speedMph <= 50) return 'fast'
+  return 'very-fast'
+}
+
+export function buildTrackedVehicleDisplay(
+  feature: any | null
+): TrackedVehicleDisplay | null {
+  if (!feature) return null
+
+  const route = feature.properties?.route || ''
+  const headsign =
+    feature.properties?.headsign || feature.properties?.stop || ''
+  const statusText = feature.properties?.status
+    ? niceStatus(feature.properties.status)
+    : ''
+  const rawSpeed = feature.properties?.speed
+  const speedValue = Number(rawSpeed)
+  const hasSpeed =
+    Boolean(rawSpeed) &&
+    feature.properties?.status !== 'STOPPED_AT' &&
+    Number.isFinite(speedValue)
+  const speedText = hasSpeed ? `${speedValue} mph` : ''
+  const speedTier = hasSpeed ? speedTierFromMph(speedValue) : null
+
+  const label = `${route}${headsign ? ' -> ' + headsign : ''}`.trim()
+
+  if (!label && !statusText && !speedText) return null
+
+  return {
+    label: label || null,
+    status: statusText || null,
+    speed: speedText || null,
+    speedTier
+  }
+}
+
+export function setTrackedDisplayFromFeature(feature: any | null): void {
+  const display = buildTrackedVehicleDisplay(feature)
+  trackedVehicleLabel = display?.label || null
+  trackedVehicleStatus = display?.status || null
+  trackedVehicleSpeed = display?.speed || null
+  trackedVehicleSpeedTier = display?.speedTier || null
+}
+
 export function clearTrackingOverlays(map: L.Map): void {
   if (trackedHalo) {
     map.removeLayer(trackedHalo)
@@ -42,6 +113,9 @@ export function clearTrackingOverlays(map: L.Map): void {
 export function untrack(map: L.Map, updateStatus: () => void): void {
   trackedVehicleId = null
   trackedVehicleLabel = null
+  trackedVehicleStatus = null
+  trackedVehicleSpeed = null
+  trackedVehicleSpeedTier = null
   clearTrackingOverlays(map)
   stopOverlayBoost()
   updateStatus()
@@ -55,6 +129,9 @@ export function trackById(
 ): void {
   trackedVehicleId = String(id)
   trackedVehicleLabel = null
+  trackedVehicleStatus = null
+  trackedVehicleSpeed = null
+  trackedVehicleSpeedTier = null
   const marker = currentMarkers.get(String(id)) || currentMarkers.get(id as any)
   if (marker) {
     map.panTo(marker.getLatLng())
@@ -164,14 +241,8 @@ export function updateTrackedOverlays(
     }
   }
 
-  // tracked label for status bar
   try {
-    if (feature) {
-      const route = feature.properties?.route || ''
-      const headsign =
-        feature.properties?.headsign || feature.properties?.stop || ''
-      trackedVehicleLabel = `${route}${headsign ? ' → ' + headsign : ''}`
-    }
+    setTrackedDisplayFromFeature(feature)
   } catch {}
 }
 
