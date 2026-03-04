@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/browser'
 import along from '@turf/along'
 import distance from '@turf/distance'
 import { lineString, point } from '@turf/helpers'
@@ -161,6 +162,14 @@ function offsetPositionAlongRoute(
     )
   } catch (error) {
     console.warn('Error calculating train offset:', error)
+    Sentry.withScope((scope) => {
+      scope.setContext('train_offset', {
+        offsetMeters,
+        direction,
+        routeShapeCount: routeShapes.length
+      })
+      Sentry.captureException(error)
+    })
     return snappedPoint
   }
 }

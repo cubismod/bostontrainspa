@@ -61,10 +61,12 @@ if (sentryDsn) {
       Sentry.browserTracingIntegration(),
       Sentry.consoleLoggingIntegration(),
       Sentry.httpClientIntegration(),
-      Sentry.replayIntegration()
+      Sentry.replayIntegration(),
+      Sentry.replayCanvasIntegration()
     ],
     tracesSampleRate: 0.6,
-    replaysSessionSampleRate: 0.6,
+    replaysSessionSampleRate: 0.4,
+    replaysOnErrorSampleRate: 1.0,
     enableLogs: true,
     sampleRate: 0.8
   })
@@ -385,12 +387,22 @@ function processVehicleData(data: any): void {
         suppressOverlayEvents = true
         enableClustering(map)
           .then(() => rebuildOverlayControl())
-          .catch(() => {})
+          .catch((clusterErr: unknown) => {
+            Sentry.withScope((scope) => {
+              scope.setContext('clustering', { markerCount })
+              Sentry.captureException(clusterErr)
+            })
+          })
           .finally(() => {
             suppressOverlayEvents = false
           })
       }
-    } catch {}
+    } catch (clusterErr) {
+      Sentry.withScope((scope) => {
+        scope.setContext('clustering', { markerCount: currentMarkers.size })
+        Sentry.captureException(clusterErr)
+      })
+    }
     if (trackedId()) {
       const id = trackedId() as string
       let trackedFeature: any = null
@@ -410,6 +422,12 @@ function processVehicleData(data: any): void {
       }
       updateTrackingStatusUI()
     }
+    Sentry.setContext('map_state', {
+      markerCount: currentMarkers.size,
+      clusteringEnabled: isClusteringEnabled(),
+      isTracking: Boolean(trackedId()),
+      trackedVehicleId: trackedId()
+    })
     if (!buildingMarkers) {
       buildingMarkers = L.geoJSON(data, {
         pointToLayer: pointToLayer as any,
@@ -564,13 +582,31 @@ function processSSEData(raw: string): void {
     if (isDeltaResponse(data)) {
       const features = applyDelta(vehicleStateMap, data)
       latestFeatures = features
+      Sentry.setContext('sse_state', {
+        mode: 'delta',
+        vehicleCount: features.length,
+        deltaUpdatedCount: Object.keys(data.updated ?? {}).length,
+        deltaRemovedCount: (data.removed ?? []).length,
+        lastUpdateMs: Date.now()
+      })
       processVehicleData({ type: 'FeatureCollection', features })
     } else {
       latestFeatures = getFeaturesArray(data?.features)
+      Sentry.setContext('sse_state', {
+        mode: 'snapshot',
+        vehicleCount: latestFeatures.length,
+        lastUpdateMs: Date.now()
+      })
       processVehicleData(data)
     }
   } catch (_e) {
-    // Ignore malformed payloads
+    Sentry.withScope((scope) => {
+      scope.setContext('sse_parse', {
+        payloadLength: raw.length,
+        payloadSnippet: raw.slice(0, 200)
+      })
+      Sentry.captureException(_e)
+    })
   }
 }
 
@@ -612,6 +648,13 @@ function stopVehicleSSE(): void {
 function scheduleSSEReconnect(): void {
   if (sseReconnectTimer) return
   const delay = Math.min(sseBackoffMs, 30000)
+  Sentry.addBreadcrumb({
+    type: 'info',
+    category: 'sse',
+    message: 'SSE reconnect scheduled',
+    data: { delayMs: delay },
+    level: 'info'
+  })
   sseReconnectTimer = window.setTimeout(() => {
     sseReconnectTimer = null
     startVehicleSSE()
@@ -631,6 +674,13 @@ function startVehicleSSE(): boolean {
     vehicleEventSource.onopen = () => {
       sseBackoffMs = 1000
       updateSSEStatusUI('streaming')
+      Sentry.addBreadcrumb({
+        type: 'navigation',
+        category: 'sse',
+        message: 'SSE stream connected',
+        data: { url },
+        level: 'info'
+      })
     }
 
     // Default message events
@@ -647,6 +697,13 @@ function startVehicleSSE(): boolean {
     })
 
     vehicleEventSource.onerror = () => {
+      Sentry.addBreadcrumb({
+        type: 'error',
+        category: 'sse',
+        message: 'SSE stream error — reconnecting',
+        data: { backoffMs: sseBackoffMs },
+        level: 'warning'
+      })
       // Drop SSE and try to reconnect
       stopVehicleSSE()
       scheduleSSEReconnect()
@@ -668,6 +725,21 @@ const effectiveType = (navigator as any).connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
 const mtKey = window.__CONFIG__?.mtKey || import.meta.env.MT_KEY || ''
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
+
+if (sentryDsn) {
+  Sentry.setTag('data_source', vehicles_url)
+  Sentry.setTag('map_provider', hasMapTilerKey ? 'maptiler' : 'openstreetmap')
+  Sentry.setTag(
+    'connection_type',
+    (navigator as any).connection?.effectiveType || 'unknown'
+  )
+  Sentry.setContext('app_config', {
+    vehicles_url,
+    bos_url,
+    mapTilerEnabled: hasMapTilerKey && !slowConnection
+  })
+}
+
 let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
 let manualDarkMode: boolean | null = null
 const getEffectiveDarkMode = () => manualDarkMode ?? isDarkMode
@@ -807,6 +879,12 @@ if (savedLayerStates) {
     layerStates = JSON.parse(savedLayerStates)
   } catch (_e) {
     console.warn('Failed to parse saved layer states, using defaults')
+    Sentry.withScope((scope) => {
+      scope.setContext('cookie_parse', {
+        cookieValueSnippet: savedLayerStates.slice(0, 200)
+      })
+      Sentry.captureException(_e)
+    })
   }
 }
 
@@ -820,7 +898,12 @@ Object.entries(layerGroups).forEach(([key, group]) => {
       // If Amtrak is visible on load, fetch once
       import('./amtrak')
         .then((mod) => mod.fetchAmtrakData(bos_url))
-        .catch(() => {})
+        .catch((e) => {
+          Sentry.withScope((scope) => {
+            scope.setContext('amtrak_fetch', { url: bos_url })
+            Sentry.captureException(e)
+          })
+        })
     }
   } else {
     // All other layers are on by default
@@ -883,11 +966,25 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
     setCookie('layer-visibility', JSON.stringify(layerStates))
   }
 
+  Sentry.addBreadcrumb({
+    type: 'user',
+    category: 'layer',
+    message: `Layer "${layerName}" ${isVisible ? 'enabled' : 'disabled'}`,
+    data: { layerName, isVisible, layerKey: layerKey || undefined },
+    level: 'info'
+  })
+
   // Lazy-load Amtrak data when layer is enabled
   if (layerName === '🚄 Amtrak' && isVisible) {
     import('./amtrak')
       .then((mod) => mod.fetchAmtrakData(bos_url))
-      .catch((e) => console.warn('Failed to load Amtrak module:', e))
+      .catch((e) => {
+        console.warn('Failed to load Amtrak module:', e)
+        Sentry.withScope((scope) => {
+          scope.setContext('amtrak_fetch', { url: bos_url })
+          Sentry.captureException(e)
+        })
+      })
   }
   // Ensure shapes data is loaded when any routes overlay is enabled
   if (isVisible && /Routes$/.test(layerName)) {

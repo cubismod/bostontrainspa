@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 
 import { currentMarkers } from './marker-manager'
@@ -111,6 +112,13 @@ export function clearTrackingOverlays(map: L.Map): void {
 }
 
 export function untrack(map: L.Map, updateStatus: () => void): void {
+  Sentry.addBreadcrumb({
+    type: 'user',
+    category: 'tracking',
+    message: 'Stopped tracking vehicle',
+    data: { vehicleId: trackedVehicleId },
+    level: 'info'
+  })
   trackedVehicleId = null
   trackedVehicleLabel = null
   trackedVehicleStatus = null
@@ -133,11 +141,26 @@ export function trackById(
   trackedVehicleSpeed = null
   trackedVehicleSpeedTier = null
   const marker = currentMarkers.get(String(id)) || currentMarkers.get(id as any)
+
+  const feats = getFeatures() || []
+  const feature = feats.find(
+    (x: any) => String(x.id) === String(trackedVehicleId)
+  )
+  Sentry.addBreadcrumb({
+    type: 'user',
+    category: 'tracking',
+    message: 'Started tracking vehicle',
+    data: {
+      vehicleId: String(id),
+      route: feature?.properties?.route,
+      headsign: feature?.properties?.headsign
+    },
+    level: 'info'
+  })
+
   if (marker) {
     map.panTo(marker.getLatLng())
-    const feats = getFeatures() || []
-    const f = feats.find((x: any) => String(x.id) === String(trackedVehicleId))
-    updateTrackedOverlays(map, marker, f)
+    updateTrackedOverlays(map, marker, feature)
     startOverlayBoost(() => refreshTrackedOverlays(map, getFeatures))
   }
   updateStatus()

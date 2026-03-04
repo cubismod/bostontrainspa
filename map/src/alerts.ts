@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/browser'
+
 export interface Alert {
   id: string
   attributes: {
@@ -18,7 +20,11 @@ export async function fetchAlerts(baseUrl: string): Promise<Alert[]> {
     if (!res.ok) return []
     const data = await res.json()
     return data.data || []
-  } catch {
+  } catch (e) {
+    Sentry.withScope((scope) => {
+      scope.setContext('fetch', { endpoint: `${baseUrl}/alerts` })
+      Sentry.captureException(e)
+    })
     return []
   }
 }

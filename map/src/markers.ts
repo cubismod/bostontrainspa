@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 
 import {
@@ -117,6 +118,15 @@ export function pointToLayer(
       )
     } catch (error) {
       console.warn('Error snapping vehicle to route:', error)
+      Sentry.withScope((scope) => {
+        scope.setContext('snap_vehicle', {
+          vehicleId: String(feature.id ?? ''),
+          route: feature.properties.route,
+          vehicleStatus: feature.properties.status,
+          direction: feature.properties.direction
+        })
+        Sentry.captureException(error)
+      })
       adjustedLatLng = latlng
     }
   }
