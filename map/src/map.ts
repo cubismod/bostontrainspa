@@ -56,6 +56,7 @@ if (sentryDsn) {
   Sentry.init({
     dsn: sentryDsn,
     environment: import.meta.env.MODE,
+    sendDefaultPii: false,
     release: __APP_RELEASE__,
     integrations: [
       Sentry.browserTracingIntegration(),
