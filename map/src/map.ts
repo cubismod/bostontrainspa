@@ -65,11 +65,11 @@ if (sentryDsn) {
       Sentry.replayIntegration(),
       Sentry.replayCanvasIntegration()
     ],
-    tracesSampleRate: 0.6,
-    replaysSessionSampleRate: 0.4,
+    tracesSampleRate: 0.3,
+    replaysSessionSampleRate: 0.3,
     replaysOnErrorSampleRate: 1.0,
     enableLogs: true,
-    sampleRate: 0.8
+    sampleRate: 0.4
   })
 }
 
