@@ -123,8 +123,7 @@ export function buildPopupContent(feature: VehicleFeature): string {
     <h4 class="text-lg font-bold text-gray-800 border-b pb-2 mb-2">${feature.properties.route}/<i>${feature.properties.headsign || feature.properties.stop}</i></h4>
     <div class="space-y-1 text-sm">
       <div><span class="text-gray-500 font-medium">Stop:</span> ${feature.properties.stop || ''}</div>
-      <div><span class="text-gray-500 font-medium">Status:</div>
-      <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">${niceStatus(feature.properties.status || '')}</span></div>
+      <div><span class="text-gray-500 font-medium">Status:</span> <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">${niceStatus(feature.properties.status || '')}</span></div>
       ${eta}${speed}${occupancy}${platform_prediction}
     </div>
     ${alertsHtml}

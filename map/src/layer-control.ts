@@ -71,8 +71,7 @@ export function updateOffHoursWarning(vehicleCount: number): void {
       warning.className =
         'absolute left-1/2 -translate-x-1/2 z-[700] bg-blue-600/90 text-white px-4 py-2 rounded-md shadow-lg text-sm font-medium'
       warning.style.top = '3.5rem'
-      warning.textContent =
-        '🌙 No vehicles are currently in service.'
+      warning.textContent = '🌙 No vehicles are currently in service.'
       document.getElementById('map')?.appendChild(warning)
     }
   } else {

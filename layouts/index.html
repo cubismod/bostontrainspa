@@ -3,7 +3,8 @@
 {{ end }} {{ define "main" }}
 <div class="fixed inset-0">
   <div
-    class="absolute left-0 right-0 top-0 z-[600] flex items-center justify-center bg-gradient-to-b from-slate-900/80 to-transparent px-4 pt-2 pb-2"
+    class="absolute left-0 right-0 top-0 z-[600] flex items-center justify-center bg-gradient-to-b from-slate-900/80 to-transparent px-4 pb-2"
+    style="padding-top: max(0.5rem, env(safe-area-inset-top))"
   >
     <img
       src="/images/icons/mbta-button.svg"
@@ -11,7 +12,10 @@
       class="h-7 w-auto md:h-7 drop-shadow-lg"
     />
   </div>
-  <div class="absolute inset-0" style="top: 3rem">
+  <div
+    class="absolute inset-0"
+    style="top: calc(3rem + env(safe-area-inset-top))"
+  >
     <div
       id="map"
       class="opacity-0 transition-opacity duration-700 ease-out"
