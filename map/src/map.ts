@@ -14,7 +14,8 @@ import { initDashboardModals } from './dashboard-modals'
 import {
   createOverlayMaps,
   getLayerKeyFromDisplayName,
-  updateLayersWarning
+  updateLayersWarning,
+  updateOffHoursWarning
 } from './layer-control'
 import {
   enableClustering,
@@ -441,6 +442,7 @@ function processVehicleData(data: any): void {
       mapLoading = false
       hideMapLoading()
     }
+    updateOffHoursWarning(currentMarkers.size)
     scheduleShapesLoad()
   })
 }
