@@ -61,26 +61,42 @@ describe('isOffHours', () => {
     vi.useRealTimers()
   })
 
-  it('returns true between 1:30am and 5:00am', () => {
-    const cases = ['01:30', '02:00', '03:45', '04:59']
-    for (const time of cases) {
-      const [h, m] = time.split(':').map(Number)
-      const date = new Date()
-      date.setHours(h, m, 0, 0)
-      vi.setSystemTime(date)
-      expect(isOffHours(), `expected off-hours at ${time}`).toBe(true)
+  // EST = UTC-5. Off-hours window is 01:30–05:00 ET, i.e. 06:30–10:00 UTC in winter.
+  it('returns true between 1:30am and 5:00am Eastern Time', () => {
+    const cases = [
+      '2026-01-15T06:30:00Z', // 01:30 EST
+      '2026-01-15T07:00:00Z', // 02:00 EST
+      '2026-01-15T08:45:00Z', // 03:45 EST
+      '2026-01-15T09:59:00Z'  // 04:59 EST
+    ]
+    for (const iso of cases) {
+      vi.setSystemTime(new Date(iso))
+      expect(isOffHours(), `expected off-hours at ${iso}`).toBe(true)
     }
   })
 
-  it('returns false outside off-hours window', () => {
-    const cases = ['01:29', '05:00', '12:00', '23:59', '00:00']
-    for (const time of cases) {
-      const [h, m] = time.split(':').map(Number)
-      const date = new Date()
-      date.setHours(h, m, 0, 0)
-      vi.setSystemTime(date)
-      expect(isOffHours(), `expected on-hours at ${time}`).toBe(false)
+  it('returns false outside off-hours window in Eastern Time', () => {
+    const cases = [
+      '2026-01-15T06:29:00Z', // 01:29 EST — just before window
+      '2026-01-15T10:00:00Z', // 05:00 EST — boundary (exclusive)
+      '2026-01-15T17:00:00Z', // 12:00 EST
+      '2026-01-16T04:59:00Z', // 23:59 EST
+      '2026-01-15T05:00:00Z'  // 00:00 EST
+    ]
+    for (const iso of cases) {
+      vi.setSystemTime(new Date(iso))
+      expect(isOffHours(), `expected on-hours at ${iso}`).toBe(false)
     }
+  })
+
+  it('handles EDT (UTC-4) offset correctly in summer', () => {
+    // EDT = UTC-4. 03:00 EDT = 07:00 UTC — should be off-hours
+    vi.setSystemTime(new Date('2026-07-15T07:00:00Z'))
+    expect(isOffHours()).toBe(true)
+
+    // 05:00 EDT = 09:00 UTC — should be on-hours (boundary exclusive)
+    vi.setSystemTime(new Date('2026-07-15T09:00:00Z'))
+    expect(isOffHours()).toBe(false)
   })
 })
 
@@ -94,37 +110,25 @@ describe('updateOffHoursWarning', () => {
   })
 
   it('shows the banner when 0 vehicles and off-hours', () => {
-    const date = new Date()
-    date.setHours(3, 0, 0, 0)
-    vi.setSystemTime(date)
-
+    vi.setSystemTime(new Date('2026-01-15T08:00:00Z')) // 03:00 EST
     updateOffHoursWarning(0)
     expect(document.getElementById('off-hours-warning')).not.toBeNull()
   })
 
   it('does not show when vehicles present even during off-hours', () => {
-    const date = new Date()
-    date.setHours(3, 0, 0, 0)
-    vi.setSystemTime(date)
-
+    vi.setSystemTime(new Date('2026-01-15T08:00:00Z')) // 03:00 EST
     updateOffHoursWarning(5)
     expect(document.getElementById('off-hours-warning')).toBeNull()
   })
 
   it('does not show when 0 vehicles but outside off-hours', () => {
-    const date = new Date()
-    date.setHours(10, 0, 0, 0)
-    vi.setSystemTime(date)
-
+    vi.setSystemTime(new Date('2026-01-15T15:00:00Z')) // 10:00 EST
     updateOffHoursWarning(0)
     expect(document.getElementById('off-hours-warning')).toBeNull()
   })
 
   it('removes an existing banner when vehicles appear', () => {
-    const date = new Date()
-    date.setHours(3, 0, 0, 0)
-    vi.setSystemTime(date)
-
+    vi.setSystemTime(new Date('2026-01-15T08:00:00Z')) // 03:00 EST
     updateOffHoursWarning(0)
     expect(document.getElementById('off-hours-warning')).not.toBeNull()
 

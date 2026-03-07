@@ -55,10 +55,17 @@ export function createOverlayMaps(
 
 export function isOffHours(): boolean {
   const now = new Date()
-  const hours = now.getHours()
-  const minutes = now.getMinutes()
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    hour: 'numeric',
+    minute: 'numeric',
+    hour12: false
+  })
+  const parts = formatter.formatToParts(now)
+  const hours = parseInt(parts.find((p) => p.type === 'hour')!.value, 10)
+  const minutes = parseInt(parts.find((p) => p.type === 'minute')!.value, 10)
   const totalMinutes = hours * 60 + minutes
-  // Off-hours: 1:30am (90 min) to 5:00am (300 min)
+  // Off-hours: 1:30am (90 min) to 5:00am (300 min) Eastern Time
   return totalMinutes >= 90 && totalMinutes < 300
 }
 
