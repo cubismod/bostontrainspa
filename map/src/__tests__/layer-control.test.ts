@@ -67,7 +67,7 @@ describe('isOffHours', () => {
       '2026-01-15T06:30:00Z', // 01:30 EST
       '2026-01-15T07:00:00Z', // 02:00 EST
       '2026-01-15T08:45:00Z', // 03:45 EST
-      '2026-01-15T09:59:00Z'  // 04:59 EST
+      '2026-01-15T09:59:00Z' // 04:59 EST
     ]
     for (const iso of cases) {
       vi.setSystemTime(new Date(iso))
@@ -81,7 +81,7 @@ describe('isOffHours', () => {
       '2026-01-15T10:00:00Z', // 05:00 EST — boundary (exclusive)
       '2026-01-15T17:00:00Z', // 12:00 EST
       '2026-01-16T04:59:00Z', // 23:59 EST
-      '2026-01-15T05:00:00Z'  // 00:00 EST
+      '2026-01-15T05:00:00Z' // 00:00 EST
     ]
     for (const iso of cases) {
       vi.setSystemTime(new Date(iso))
