@@ -76,7 +76,7 @@ if (sentryDsn) {
   })
 }
 
-var map = L.map('map', {
+const map = L.map('map', {
   doubleTouchDragZoom: isTouchDevice,
   preferCanvas: true,
   maxZoom: 50,
@@ -380,7 +380,9 @@ function processVehicleData(data: any): void {
         trackedFeature = (featuresArray || []).find(
           (f: any) => String(f.id) === String(id)
         )
-      } catch {}
+      } catch (_e) {
+        // find tracked feature failed
+      }
       setTrackedDisplayFromFeature(trackedFeature)
       const marker =
         currentMarkers.get(String(id)) ||
@@ -426,7 +428,6 @@ function loadShapesOnce(): Promise<void> {
     const res = await fetch(`${vehicles_url}/shapes`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json()
-    map.eachLayer(() => {})
     L.geoJSON(data, {
       style: (feature) => {
         if (feature && feature.geometry.type === 'LineString') {
@@ -797,17 +798,13 @@ trackingStopBtn?.addEventListener('click', () => {
 
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null
-let userLocationMarker: L.Marker | null = null
 let locationWatchID: number | null = null
 
 // Handle successful geolocation
 map.on('locationfound', (e: L.LocationEvent) => {
-  // Remove existing location circle and marker if they exist
+  // Remove existing location circle if it exists
   if (userLocationCircle) {
     map.removeLayer(userLocationCircle)
-  }
-  if (userLocationMarker) {
-    map.removeLayer(userLocationMarker)
   }
 
   // Create a circle representing the user's location with accuracy radius

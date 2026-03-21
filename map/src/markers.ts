@@ -171,7 +171,6 @@ export function pointToLayer(
   let zIndex = 0
   let status = ''
   let station = ''
-  let stopOrGo = ''
 
   if (feature.properties['marker-symbol'] === 'building') {
     icon = 'entrance-alt1'
@@ -198,7 +197,7 @@ export function pointToLayer(
   }
 
   const leafletIcon = L.icon({
-    iconUrl: `/images/icons/${icon}${stopOrGo}.svg`,
+    iconUrl: `/images/icons/${icon}.svg`,
     iconSize: L.point(icon_size, icon_size)
   })
 
