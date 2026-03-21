@@ -48,7 +48,6 @@ import {
   getTrackedSpeedTier,
   getTrackedStatus,
   hookZoom,
-  isTracking as isTrackingVehicleId,
   setTrackedDisplayFromFeature,
   trackById,
   trackedId,
@@ -794,8 +793,7 @@ initPopupActions(document.getElementById('map')!, {
   },
   untrackVehicle: () => {
     untrack(map, () => updateTrackingStatusUI())
-  },
-  isTracking: (id) => isTrackingVehicleId(id)
+  }
 })
 
 const trackingStopBtn = getDomRefs().trackingStopBtn
