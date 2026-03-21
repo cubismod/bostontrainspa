@@ -7,6 +7,7 @@ import {
   onEachFeature,
   pointToLayer
 } from './markers'
+import { isTracking } from './tracking'
 import { VehicleFeature } from './types'
 
 export let currentMarkers: Map<string | number, L.Marker> = new Map()
@@ -71,7 +72,11 @@ export function updateMarkers(features: VehicleFeature[]): void {
 }
 
 export function buildPopupContent(feature: VehicleFeature): string {
-  return buildVehiclePopupContent(feature, (window as any).cachedAlerts || [])
+  return buildVehiclePopupContent(
+    feature,
+    (window as any).cachedAlerts || [],
+    isTracking(String(feature.id))
+  )
 }
 
 export function handleMarkerPopupOpen(marker: L.Marker): void {

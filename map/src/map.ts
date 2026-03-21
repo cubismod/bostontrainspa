@@ -32,7 +32,13 @@ import {
   handleMarkerPopupOpen,
   updateMarkers
 } from './marker-manager'
-import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
+import {
+  onEachFeature,
+  pointToLayer,
+  setBuildingMarkers,
+  updateVehicleFeatures
+} from './markers'
+import { initPopupActions } from './popup-actions'
 import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
 import { retryAsync } from './retry'
@@ -74,17 +80,6 @@ if (sentryDsn) {
     enableLogs: true,
     sampleRate: 0.4
   })
-}
-
-// Extend window to include moveMapToStop function and buildingMarkers
-declare global {
-  interface Window {
-    moveMapToStop: (lat: number, lng: number) => void
-    buildingMarkers: L.GeoJSON | null
-    trackVehicleById: (id: string | number) => void
-    untrackVehicle: () => void
-    isTrackingVehicleId: (id: string | number) => boolean
-  }
 }
 
 var map = L.map('map', {
@@ -415,7 +410,7 @@ function processVehicleData(data: any): void {
         onEachFeature: onEachFeature as any,
         filter: (feature) => feature.properties['marker-symbol'] === 'building'
       }).addTo(map)
-      window.buildingMarkers = buildingMarkers
+      setBuildingMarkers(buildingMarkers)
     }
     if (mapLoading) {
       mapLoading = false
@@ -770,49 +765,43 @@ function hideMapLoading(): void {
   hideMapLoadingOverlay(refs.mapLoadingOverlay)
 }
 
-// Global function to move map to stop coordinates
-window.moveMapToStop = (lat: number, lng: number): void => {
-  map.setView([lat, lng], Math.max(map.getZoom(), 16))
-}
-
-// Vehicle tracking helpers exposed for popup actions
-window.trackVehicleById = (id: string | number): void => {
-  // If follow-location is enabled, disable it and inform user
-  const refs = getDomRefs()
-  const followEl = refs.followLocation
-  if (followEl?.checked) {
-    toggleLocationWatch(false)
-    followEl.checked = false
-    setCookie('follow-location', 'false')
-    const note = refs.modeConflict
-    if (note) {
-      note.textContent = 'Disabled Follow location while tracking a vehicle.'
-      note.style.display = 'inline'
+// Event-delegated popup actions (replaces window globals)
+initPopupActions(document.getElementById('map')!, {
+  moveToStop: (lat, lng) =>
+    map.setView([lat, lng], Math.max(map.getZoom(), 16)),
+  trackVehicle: (id) => {
+    const refs = getDomRefs()
+    const followEl = refs.followLocation
+    if (followEl?.checked) {
+      toggleLocationWatch(false)
+      followEl.checked = false
+      setCookie('follow-location', 'false')
+      const note = refs.modeConflict
+      if (note) {
+        note.textContent = 'Disabled Follow location while tracking a vehicle.'
+        note.style.display = 'inline'
+      }
+      const group =
+        (followEl.closest('[data-control-group]') as HTMLElement) || null
+      setFollowActiveState(group, false)
     }
-    const group =
-      (followEl.closest('[data-control-group]') as HTMLElement) || null
-    setFollowActiveState(group, false)
-  }
-  trackById(
-    id,
-    map,
-    () => latestFeatures,
-    () => updateTrackingStatusUI()
-  )
-}
-
-window.untrackVehicle = (): void => {
-  untrack(map, () => updateTrackingStatusUI())
-}
+    trackById(
+      id,
+      map,
+      () => latestFeatures,
+      () => updateTrackingStatusUI()
+    )
+  },
+  untrackVehicle: () => {
+    untrack(map, () => updateTrackingStatusUI())
+  },
+  isTracking: (id) => isTrackingVehicleId(id)
+})
 
 const trackingStopBtn = getDomRefs().trackingStopBtn
 trackingStopBtn?.addEventListener('click', () => {
   untrack(map, () => updateTrackingStatusUI())
 })
-
-window.isTrackingVehicleId = (id: string | number): boolean =>
-  isTrackingVehicleId(id)
-;(async () => {})()
 
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null

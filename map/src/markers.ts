@@ -15,6 +15,11 @@ import { niceStatus } from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
 
+let buildingMarkersRef: L.GeoJSON | null = null
+export function setBuildingMarkers(markers: L.GeoJSON): void {
+  buildingMarkersRef = markers
+}
+
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
 
@@ -258,8 +263,8 @@ let allVehicleFeatures: VehicleFeature[] = []
 export function updateVehicleFeatures(features: VehicleFeature[]): void {
   allVehicleFeatures = features
   // Update stop popup content if building markers exist
-  if (typeof window !== 'undefined' && (window as any).buildingMarkers) {
-    ;(window as any).buildingMarkers.eachLayer((layer: any) => {
+  if (buildingMarkersRef) {
+    buildingMarkersRef.eachLayer((layer: any) => {
       if (
         layer.feature &&
         layer.feature.properties['marker-symbol'] === 'building'
@@ -280,7 +285,7 @@ export function updateVehicleFeatures(features: VehicleFeature[]): void {
               'Unknown destination'
             const vehicleCoords = vehicle.geometry.coordinates
             if (vehicleCoords && vehicleCoords.length >= 2) {
-              vehicleInfo += `<div class="mt-1"><a href="#" onclick="window.moveMapToStop(${vehicleCoords[1]}, ${vehicleCoords[0]}); return false;" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
+              vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
             } else {
               vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
             }
@@ -325,7 +330,8 @@ function getIncomingVehicles(stopName: string): VehicleFeature[] {
 
 export function buildVehiclePopupContent(
   feature: VehicleFeature,
-  alerts: Alert[]
+  alerts: Alert[],
+  isTracking: boolean = false
 ): string {
   const update_time = new Date(feature.properties['update_time'] || Date.now())
 
@@ -359,7 +365,7 @@ export function buildVehiclePopupContent(
   if (feature.properties.stop && feature.properties['stop-coordinates']) {
     const coords = feature.properties['stop-coordinates']
     if (coords && coords.length >= 2) {
-      stopDisplay = `<a href="#" onclick="window.moveMapToStop(${coords[1]}, ${coords[0]}); return false;" class="popup-link">${feature.properties.stop}</a>`
+      stopDisplay = `<a href="#" data-action="move-to-stop" data-lat="${coords[1]}" data-lng="${coords[0]}" class="popup-link">${feature.properties.stop}</a>`
     }
   }
 
@@ -370,13 +376,7 @@ export function buildVehiclePopupContent(
       : ''
 
   const idStr = String(feature.id ?? '')
-  const isTracking = (window as any).isTrackingVehicleId
-    ? (window as any).isTrackingVehicleId(feature.id as any)
-    : false
   const trackLabel = isTracking ? 'Stop tracking' : 'Track vehicle'
-  const trackAction = isTracking
-    ? `window.untrackVehicle()`
-    : `window.trackVehicleById(${JSON.stringify(idStr)})`
 
   let vehicleId = ''
   if (feature?.id) {
@@ -385,7 +385,7 @@ export function buildVehiclePopupContent(
 
   const trackLink = isAmtrakRoute(feature.properties.route)
     ? ''
-    : `<div class="${popupColorClasses.trackDivider}"><a href="#" class="popup-link text-sm font-semibold" onclick='${trackAction}; return false;'>${trackLabel}</a></div>`
+    : `<div class="${popupColorClasses.trackDivider}"><a href="#" class="popup-link text-sm font-semibold" data-action="${isTracking ? 'untrack-vehicle' : 'track-vehicle'}" data-vehicle-id="${idStr}">${trackLabel}</a></div>`
 
   return `<div class="${popupLayoutClasses.shell}">
     <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}">${feature.properties.route}</h4>
@@ -424,7 +424,7 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
             'Unknown destination'
           const vehicleCoords = vehicle.geometry.coordinates
           if (vehicleCoords && vehicleCoords.length >= 2) {
-            vehicleInfo += `<div class="mt-1"><a href="#" onclick="window.moveMapToStop(${vehicleCoords[1]}, ${vehicleCoords[0]}); return false;" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
+            vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
           } else {
             vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
           }
