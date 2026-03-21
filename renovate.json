@@ -1,9 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>cubismod/renovate-config"],
-  "minimumReleaseAge": "2 days",
-  "internalChecksFilter": "strict",
-  "prCreation": "not-pending",
+  "extends": ["github>cubismod/renovate-config", "schedule:weekends"],
   "packageRules": [
     {
       "matchUpdateTypes": [
