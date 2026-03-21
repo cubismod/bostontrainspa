@@ -323,6 +323,85 @@ function getIncomingVehicles(stopName: string): VehicleFeature[] {
     .slice(0, 3) // Limit to next 3 incoming vehicles
 }
 
+export function buildVehiclePopupContent(
+  feature: VehicleFeature,
+  alerts: Alert[]
+): string {
+  const update_time = new Date(feature.properties['update_time'] || Date.now())
+
+  let speed = ''
+  if (
+    feature.properties['speed'] &&
+    feature.properties['status'] != 'STOPPED_AT'
+  ) {
+    speed = `<div><span class="${popupColorClasses.labelText} font-medium">Speed:</span> <span class="${popupColorClasses.valueText}">${feature.properties.speed} mph</span>${feature.properties['approximate_speed'] ? ' <span class="text-xs text-amber-800">(approximate)</span>' : ''}</div>`
+  }
+
+  let occupancy = ''
+  if (feature.properties['occupancy_status']) {
+    occupancy = `<div><span class="${popupColorClasses.labelText} font-medium">Occupancy:</span> <span class="${popupColorClasses.valueText}">${feature.properties['occupancy_status']}</span></div>`
+  }
+
+  let eta = ''
+  if (feature.properties['stop_eta']) {
+    eta = `<div><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}">${feature.properties['stop_eta']}</span></div>`
+  }
+
+  let platform_prediction = ''
+  if (
+    !feature.properties.stop?.toLowerCase().includes('track') &&
+    feature.properties['platform_prediction']
+  ) {
+    platform_prediction = `<div><span class="${popupColorClasses.labelText} font-medium">Platform:</span> <span class="${popupColorClasses.valueText}">${feature.properties['platform_prediction']}</span></div>`
+  }
+
+  let stopDisplay = feature.properties.stop || ''
+  if (feature.properties.stop && feature.properties['stop-coordinates']) {
+    const coords = feature.properties['stop-coordinates']
+    if (coords && coords.length >= 2) {
+      stopDisplay = `<a href="#" onclick="window.moveMapToStop(${coords[1]}, ${coords[0]}); return false;" class="popup-link">${feature.properties.stop}</a>`
+    }
+  }
+
+  const routeAlerts = getAlertsForRoute(alerts, feature.properties.route || '')
+  const alertsHtml =
+    routeAlerts.length > 0
+      ? `<div class="${popupColorClasses.alertsContainer}"><span class="${popupColorClasses.alertsLabel}">Service Alerts</span>${routeAlerts.map((a) => formatAlertForPopup(a)).join('')}</div>`
+      : ''
+
+  const idStr = String(feature.id ?? '')
+  const isTracking = (window as any).isTrackingVehicleId
+    ? (window as any).isTrackingVehicleId(feature.id as any)
+    : false
+  const trackLabel = isTracking ? 'Stop tracking' : 'Track vehicle'
+  const trackAction = isTracking
+    ? `window.untrackVehicle()`
+    : `window.trackVehicleById(${JSON.stringify(idStr)})`
+
+  let vehicleId = ''
+  if (feature?.id) {
+    vehicleId = `<div><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}">${feature.id}</span></div>`
+  }
+
+  const trackLink = isAmtrakRoute(feature.properties.route)
+    ? ''
+    : `<div class="${popupColorClasses.trackDivider}"><a href="#" class="popup-link text-sm font-semibold" onclick='${trackAction}; return false;'>${trackLabel}</a></div>`
+
+  return `<div class="${popupLayoutClasses.shell}">
+    <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}">${feature.properties.route}</h4>
+    <div class="space-y-1 text-sm">
+      <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> ${stopDisplay}</div>
+      <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}">${feature.properties.headsign || feature.properties.stop}</span></div>
+      <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}">${niceStatus(feature.properties.status || '')}</span></div>
+      ${vehicleId}
+      ${eta}${speed}${occupancy}${platform_prediction}
+    </div>
+    ${alertsHtml}
+    <div class="mt-2 text-xs ${popupColorClasses.updatedText}">Updated: ${update_time.toLocaleTimeString()}</div>
+    ${trackLink}
+  </div>`
+}
+
 export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
   if (feature.geometry.type === 'LineString' && feature.properties.route) {
     layer.bindPopup(`<b>${feature.properties.route}</b>`)
@@ -359,85 +438,8 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${stopName} Stop</div>${vehicleInfo}</div>`
       )
     } else {
-      const update_time = new Date(
-        feature.properties['update_time'] || Date.now()
-      )
-      let speed = ''
-      if (
-        feature.properties['speed'] &&
-        feature.properties['status'] != 'STOPPED_AT'
-      ) {
-        speed = `<div><span class="${popupColorClasses.labelText} font-medium">Speed:</span> <span class="${popupColorClasses.valueText}">${feature.properties.speed} mph</span>${feature.properties['approximate_speed'] ? ' <span class="text-xs text-amber-800">(approximate)</span>' : ''}</div>`
-      }
-      let occupancy = ''
-      if (feature.properties['occupancy_status']) {
-        occupancy = `<div><span class="${popupColorClasses.labelText} font-medium">Occupancy:</span> <span class="${popupColorClasses.valueText}">${feature.properties['occupancy_status']}</span></div>`
-      }
-      let eta = ''
-      if (feature.properties['stop_eta']) {
-        eta = `<div><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}">${feature.properties['stop_eta']}</span></div>`
-      }
-      let platform_prediction = ''
-      if (
-        !feature.properties.stop?.toLowerCase().includes('track') &&
-        feature.properties['platform_prediction']
-      ) {
-        platform_prediction = `<div><span class="${popupColorClasses.labelText} font-medium">Platform:</span> <span class="${popupColorClasses.valueText}">${feature.properties['platform_prediction']}</span></div>`
-      }
-
-      let stopDisplay = feature.properties.stop || ''
-      if (feature.properties.stop && feature.properties['stop-coordinates']) {
-        const coords = feature.properties['stop-coordinates']
-        if (coords && coords.length >= 2) {
-          const lat = coords[1]
-          const lng = coords[0]
-          stopDisplay = `<a href="#" onclick="window.moveMapToStop(${lat}, ${lng}); return false;" class="popup-link">${feature.properties.stop}</a>`
-        }
-      } else if (feature.properties.stop) {
-        stopDisplay = feature.properties.stop
-      }
-
-      const buildContent = () => {
-        const routeAlerts = getAlertsForRoute(
-          cachedAlerts,
-          feature.properties.route || ''
-        )
-        const alertsHtml =
-          routeAlerts.length > 0
-            ? `<div class="${popupColorClasses.alertsContainer}"><span class="${popupColorClasses.alertsLabel}">Service Alerts</span>${routeAlerts.map((a) => formatAlertForPopup(a)).join('')}</div>`
-            : ''
-        const idStr = String(feature.id ?? '')
-        const isTracking = (window as any).isTrackingVehicleId
-          ? (window as any).isTrackingVehicleId(feature.id as any)
-          : false
-        const trackLabel = isTracking ? 'Stop tracking' : 'Track vehicle'
-        const trackAction = isTracking
-          ? `window.untrackVehicle()`
-          : `window.trackVehicleById(${JSON.stringify(idStr)})`
-        let vehicleId = ''
-        if (feature?.id) {
-          vehicleId = `<div><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}">${feature.id}</span></div>`
-        }
-
-        const trackLink = isAmtrakRoute(feature.properties.route)
-          ? ''
-          : `<div class="${popupColorClasses.trackDivider}"><a href="#" class="popup-link text-sm font-semibold" onclick='${trackAction}; return false;'>${trackLabel}</a></div>`
-        return `<div class="${popupLayoutClasses.shell}">
-          <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}">${feature.properties.route}</h4>
-          <div class="space-y-1 text-sm">
-            <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> ${stopDisplay}</div>
-            <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}">${feature.properties.headsign || feature.properties.stop}</span></div>
-            <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}">${niceStatus(feature.properties.status || '')}</span></div>
-            ${vehicleId}
-            ${eta}${speed}${occupancy}${platform_prediction}
-          </div>
-          ${alertsHtml}
-          <div class="mt-2 text-xs ${popupColorClasses.updatedText}">Updated: ${update_time.toLocaleTimeString()}</div>
-          ${trackLink}
-        </div>`
-      }
       const popup = L.popup({ autoPan: true, closeOnEscapeKey: true })
-      popup.setContent(buildContent())
+      popup.setContent(buildVehiclePopupContent(feature, cachedAlerts))
       layer.bindPopup(popup)
     }
   }
