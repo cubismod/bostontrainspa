@@ -12,6 +12,7 @@ if (isTouchDevice) {
 
 import { getConfig } from './config'
 import { initDashboardModals } from './dashboard-modals'
+import { getDomRefs } from './dom-refs'
 import {
   createOverlayMaps,
   getLayerKeyFromDisplayName,
@@ -260,15 +261,10 @@ const setTrackingDisplay = (
   speed: string | null,
   speedTier: string | null
 ): void => {
-  const labelEl = document.getElementById(
-    'tracking-label'
-  ) as HTMLSpanElement | null
-  const statusEl = document.getElementById(
-    'tracking-status-text'
-  ) as HTMLSpanElement | null
-  const speedEl = document.getElementById(
-    'tracking-speed-text'
-  ) as HTMLSpanElement | null
+  const refs = getDomRefs()
+  const labelEl = refs.trackingLabel
+  const statusEl = refs.trackingStatusText
+  const speedEl = refs.trackingSpeedText
 
   if (labelEl) labelEl.textContent = label
 
@@ -295,18 +291,14 @@ const setTrackingDisplay = (
 }
 
 function updateTrackingStatusUI(): void {
-  const el = document.getElementById('tracking-status')
-  const trackingLabelEl = document.getElementById('tracking-label')
-  const stopBtn = document.getElementById(
-    'tracking-stop-btn'
-  ) as HTMLButtonElement | null
-  const note = document.getElementById(
-    'mode-conflict'
-  ) as HTMLSpanElement | null
+  const refs = getDomRefs()
+  const el = refs.trackingStatus
+  const trackingLabelEl = refs.trackingLabel
+  const stopBtn = refs.trackingStopBtn
+  const note = refs.modeConflict
   const followGroup =
-    (document
-      .getElementById('follow-location')
-      ?.closest('[data-control-group]') as HTMLElement) || null
+    (refs.followLocation?.closest('[data-control-group]') as HTMLElement) ||
+    null
   if (!el) return
   if (trackedId()) {
     const label = getTrackedLabel()
@@ -319,9 +311,7 @@ function updateTrackingStatusUI(): void {
     setLiveStatusClasses(trackingLabelEl, liveStreamingClasses)
     if (stopBtn) stopBtn.style.display = 'inline-flex'
     // When tracking is on, warn if follow-location is also checked
-    const fl = document.getElementById(
-      'follow-location'
-    ) as HTMLInputElement | null
+    const fl = refs.followLocation
     if (note) {
       if (fl?.checked) {
         note.textContent = 'Disabled Follow location while tracking a vehicle.'
@@ -338,12 +328,7 @@ function updateTrackingStatusUI(): void {
     setTrackingDisplay('Off', null, null, null)
     setLiveStatusClasses(trackingLabelEl, liveOffClasses)
     if (stopBtn) stopBtn.style.display = 'none'
-    const fl = document.getElementById(
-      'follow-location'
-    ) as HTMLInputElement | null
-    const note = document.getElementById(
-      'mode-conflict'
-    ) as HTMLSpanElement | null
+    const fl = refs.followLocation
     if (note && fl && !fl.checked) {
       note.textContent = ''
       note.style.display = 'none'
@@ -610,7 +595,7 @@ function processSSEData(raw: string): void {
 function updateSSEStatusUI(
   state: 'streaming' | 'connecting' | 'offline'
 ): void {
-  const el = document.getElementById('sse-status')
+  const el = getDomRefs().sseStatus
   if (!el) return
   if (state === 'streaming') {
     el.textContent = 'Streaming'
@@ -780,9 +765,9 @@ if (hasMapTilerKey && !slowConnection) {
 
 // Loading overlay functions
 function hideMapLoading(): void {
-  revealMap(document.getElementById('map') as HTMLElement | null)
-  const loadingOverlay = document.getElementById('map-loading-overlay')
-  hideMapLoadingOverlay(loadingOverlay as HTMLElement | null)
+  const refs = getDomRefs()
+  revealMap(refs.mapEl)
+  hideMapLoadingOverlay(refs.mapLoadingOverlay)
 }
 
 // Global function to move map to stop coordinates
@@ -793,16 +778,13 @@ window.moveMapToStop = (lat: number, lng: number): void => {
 // Vehicle tracking helpers exposed for popup actions
 window.trackVehicleById = (id: string | number): void => {
   // If follow-location is enabled, disable it and inform user
-  const followEl = document.getElementById(
-    'follow-location'
-  ) as HTMLInputElement | null
+  const refs = getDomRefs()
+  const followEl = refs.followLocation
   if (followEl?.checked) {
     toggleLocationWatch(false)
     followEl.checked = false
     setCookie('follow-location', 'false')
-    const note = document.getElementById(
-      'mode-conflict'
-    ) as HTMLSpanElement | null
+    const note = refs.modeConflict
     if (note) {
       note.textContent = 'Disabled Follow location while tracking a vehicle.'
       note.style.display = 'inline'
@@ -823,9 +805,7 @@ window.untrackVehicle = (): void => {
   untrack(map, () => updateTrackingStatusUI())
 }
 
-const trackingStopBtn = document.getElementById(
-  'tracking-stop-btn'
-) as HTMLButtonElement | null
+const trackingStopBtn = getDomRefs().trackingStopBtn
 trackingStopBtn?.addEventListener('click', () => {
   untrack(map, () => updateTrackingStatusUI())
 })
@@ -1029,9 +1009,7 @@ function toggleLocationWatch(enabled: boolean): void {
 
 // Load saved follow location setting from cookie
 const savedFollowLocation = getCookie('follow-location')
-const followLocationElement = document.getElementById(
-  'follow-location'
-) as HTMLInputElement
+const followLocationElement = getDomRefs().followLocation
 if (followLocationElement) {
   const defaultFollowLocation = savedFollowLocation === 'true'
   followLocationElement.checked = defaultFollowLocation
@@ -1041,13 +1019,11 @@ if (followLocationElement) {
 }
 
 // Handle follow location toggle
-const followLocationCheckbox = document.getElementById('follow-location')
+const followLocationCheckbox = getDomRefs().followLocation
 if (followLocationCheckbox) {
   followLocationCheckbox.addEventListener('change', (event: Event) => {
     const target = event.target as HTMLInputElement
-    const note = document.getElementById(
-      'mode-conflict'
-    ) as HTMLSpanElement | null
+    const note = getDomRefs().modeConflict
     if (target.checked) {
       // If user turns on follow location while tracking, stop tracking and inform
       if (trackedId()) {
@@ -1078,9 +1054,7 @@ if (followLocationCheckbox) {
 
 initDashboardModals(vehicles_url)
 
-const toggleMapStyleButton = document.getElementById(
-  'toggle-map-style'
-) as HTMLButtonElement | null
+const toggleMapStyleButton = getDomRefs().toggleMapStyle
 if (toggleMapStyleButton) {
   let useStreets = false
   toggleMapStyleButton.addEventListener('click', async () => {
@@ -1102,9 +1076,7 @@ if (toggleMapStyleButton) {
   })
 }
 
-const toggleDarkModeButton = document.getElementById(
-  'toggle-dark-mode'
-) as HTMLButtonElement | null
+const toggleDarkModeButton = getDomRefs().toggleDarkMode
 if (toggleDarkModeButton) {
   toggleDarkModeButton.addEventListener('click', () => {
     const current = getEffectiveDarkMode()
