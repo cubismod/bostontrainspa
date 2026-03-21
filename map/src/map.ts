@@ -32,12 +32,7 @@ import {
   handleMarkerPopupOpen,
   updateMarkers
 } from './marker-manager'
-import {
-  onEachFeature,
-  pointToLayer,
-  setBuildingMarkers,
-  updateVehicleFeatures
-} from './markers'
+import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
 import { initPopupActions } from './popup-actions'
 import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
@@ -409,7 +404,6 @@ function processVehicleData(data: any): void {
         onEachFeature: onEachFeature as any,
         filter: (feature) => feature.properties['marker-symbol'] === 'building'
       }).addTo(map)
-      setBuildingMarkers(buildingMarkers)
     }
     if (mapLoading) {
       mapLoading = false

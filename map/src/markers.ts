@@ -15,11 +15,6 @@ import { niceStatus } from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
 
-let buildingMarkersRef: L.GeoJSON | null = null
-export function setBuildingMarkers(markers: L.GeoJSON): void {
-  buildingMarkersRef = markers
-}
-
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
 
@@ -262,47 +257,33 @@ export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
 // Global variable to store all vehicle features for stop predictions
 let allVehicleFeatures: VehicleFeature[] = []
 
-// Function to update vehicle features data and refresh stop popups
 export function updateVehicleFeatures(features: VehicleFeature[]): void {
   allVehicleFeatures = features
-  // Update stop popup content if building markers exist
-  if (buildingMarkersRef) {
-    buildingMarkersRef.eachLayer((layer: any) => {
-      if (
-        layer.feature &&
-        layer.feature.properties['marker-symbol'] === 'building'
-      ) {
-        const stopName = layer.feature.properties.name || 'Unknown Stop'
-        const incomingVehicles = getIncomingVehicles(stopName)
+}
 
-        let vehicleInfo = ''
-        if (incomingVehicles.length > 0) {
-          vehicleInfo =
-            '<div class="mt-3 border-t border-slate-200 pt-2"><span class="text-xs font-semibold uppercase tracking-wide text-slate-700">Incoming Vehicles</span>'
-          incomingVehicles.forEach((vehicle) => {
-            const route = vehicle.properties.route || 'Unknown'
-            const eta = vehicle.properties.stop_eta || 'Unknown'
-            const headsign =
-              vehicle.properties.headsign ||
-              vehicle.properties.stop ||
-              'Unknown destination'
-            const vehicleCoords = vehicle.geometry.coordinates
-            if (vehicleCoords && vehicleCoords.length >= 2) {
-              vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
-            } else {
-              vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
-            }
-          })
-          vehicleInfo += '</div>'
-        } else {
-          vehicleInfo = ''
-        }
-
-        const newContent = `<div class="${popupLayoutClasses.shell}"><div class="font-semibold text-slate-950">${stopName} Stop</div>${vehicleInfo}</div>`
-        layer.setPopupContent(newContent)
+function buildStopPopupContent(stopName: string): string {
+  const incomingVehicles = getIncomingVehicles(stopName)
+  let vehicleInfo = ''
+  if (incomingVehicles.length > 0) {
+    vehicleInfo =
+      '<div class="mt-3 border-t border-slate-200 pt-2"><span class="text-xs font-semibold uppercase tracking-wide text-slate-700">Incoming Vehicles</span>'
+    incomingVehicles.forEach((vehicle) => {
+      const route = vehicle.properties.route || 'Unknown'
+      const eta = vehicle.properties.stop_eta || 'Unknown'
+      const headsign =
+        vehicle.properties.headsign ||
+        vehicle.properties.stop ||
+        'Unknown destination'
+      const vehicleCoords = vehicle.geometry.coordinates
+      if (vehicleCoords && vehicleCoords.length >= 2) {
+        vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
+      } else {
+        vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
       }
     })
+    vehicleInfo += '</div>'
   }
+  return `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${stopName} Stop</div>${vehicleInfo}</div>`
 }
 
 export function isAmtrakRoute(route: string | undefined): boolean {
@@ -412,34 +393,7 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
   if (feature.geometry.type === 'Point') {
     if (feature.properties['marker-symbol'] === 'building') {
       const stopName = feature.properties.name || 'Unknown Stop'
-      const incomingVehicles = getIncomingVehicles(stopName)
-
-      let vehicleInfo = ''
-      if (incomingVehicles.length > 0) {
-        vehicleInfo =
-          '<div class="mt-3 border-t border-slate-200 pt-2"><span class="text-xs font-semibold uppercase tracking-wide text-slate-700">Incoming Vehicles</span>'
-        incomingVehicles.forEach((vehicle) => {
-          const route = vehicle.properties.route || 'Unknown'
-          const eta = vehicle.properties.stop_eta || 'Unknown'
-          const headsign =
-            vehicle.properties.headsign ||
-            vehicle.properties.stop ||
-            'Unknown destination'
-          const vehicleCoords = vehicle.geometry.coordinates
-          if (vehicleCoords && vehicleCoords.length >= 2) {
-            vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
-          } else {
-            vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
-          }
-        })
-        vehicleInfo += '</div>'
-      } else {
-        vehicleInfo = ''
-      }
-
-      layer.bindPopup(
-        `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${stopName} Stop</div>${vehicleInfo}</div>`
-      )
+      layer.bindPopup(() => buildStopPopupContent(stopName))
     } else {
       const popup = L.popup({ autoPan: true, closeOnEscapeKey: true })
       popup.setContent(buildVehiclePopupContent(feature, cachedAlerts))
