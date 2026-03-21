@@ -36,6 +36,7 @@ import { initPopupActions } from './popup-actions'
 import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
 import { retryAsync } from './retry'
+import { createVehicleSSE } from './sse'
 import {
   getTrackedLabel,
   getTrackedSpeed,
@@ -50,7 +51,6 @@ import {
 } from './tracking'
 import type { VehicleFeature } from './types'
 import { getCookie, return_colors, setCookie } from './utils'
-import { applyDelta, isDeltaResponse } from './vehicle-delta'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN
@@ -513,85 +513,14 @@ function scheduleShapesLoad(): void {
   else window.setTimeout(cb, 1200)
 }
 
-// SSE vehicle stream state
-let vehicleEventSource: EventSource | null = null
-let sseReconnectTimer: number | null = null
-let sseBackoffMs = 1000 // start with 1s, max ~30s
-// Local accumulator for delta mode: keyed by vehicle ID
-let vehicleStateMap: Map<string, VehicleFeature> = new Map()
-
-// Throttled processing: batch SSE updates to max 4 times per second
-const pendingSSEQueue: string[] = []
-let sseThrottleTimer: number | null = null
-const SSE_THROTTLE_MS = 250
-let tabHidden = false
-
-function throttleSSEProcess(raw: string): void {
-  if (tabHidden) {
-    pendingSSEQueue.length = 0
-    pendingSSEQueue.push(raw)
-    return
+const sse = createVehicleSSE(`${vehicles_url}/vehicles/stream?delta=true`, {
+  onData: processVehicleData,
+  onStatusChange: updateSSEStatusUI,
+  getFeaturesArray,
+  setLatestFeatures: (features) => {
+    latestFeatures = features
   }
-
-  pendingSSEQueue.push(raw)
-  if (sseThrottleTimer === null) {
-    sseThrottleTimer = window.setTimeout(() => {
-      for (const data of pendingSSEQueue) {
-        processSSEData(data)
-      }
-      pendingSSEQueue.length = 0
-      sseThrottleTimer = null
-    }, SSE_THROTTLE_MS)
-  }
-}
-
-function handleVisibilityChange(): void {
-  tabHidden = document.hidden
-
-  if (!tabHidden && pendingSSEQueue.length > 0) {
-    if (sseThrottleTimer) {
-      clearTimeout(sseThrottleTimer)
-    }
-    const lastData = pendingSSEQueue[pendingSSEQueue.length - 1]
-    pendingSSEQueue.length = 0
-    processSSEData(lastData)
-  }
-}
-
-function processSSEData(raw: string): void {
-  if (!raw) return
-  try {
-    const data = JSON.parse(raw)
-    if (isDeltaResponse(data)) {
-      const features = applyDelta(vehicleStateMap, data)
-      latestFeatures = features
-      Sentry.setContext('sse_state', {
-        mode: 'delta',
-        vehicleCount: features.length,
-        deltaUpdatedCount: Object.keys(data.updated ?? {}).length,
-        deltaRemovedCount: (data.removed ?? []).length,
-        lastUpdateMs: Date.now()
-      })
-      processVehicleData({ type: 'FeatureCollection', features })
-    } else {
-      latestFeatures = getFeaturesArray(data?.features)
-      Sentry.setContext('sse_state', {
-        mode: 'snapshot',
-        vehicleCount: latestFeatures.length,
-        lastUpdateMs: Date.now()
-      })
-      processVehicleData(data)
-    }
-  } catch (_e) {
-    Sentry.withScope((scope) => {
-      scope.setContext('sse_parse', {
-        payloadLength: raw.length,
-        payloadSnippet: raw.slice(0, 200)
-      })
-      Sentry.captureException(_e)
-    })
-  }
-}
+})
 
 function updateSSEStatusUI(
   state: 'streaming' | 'connecting' | 'offline'
@@ -607,96 +536,6 @@ function updateSSEStatusUI(
   } else {
     el.textContent = 'Offline'
     setLiveStatusClasses(el, liveOffClasses)
-  }
-}
-
-function stopVehicleSSE(): void {
-  if (vehicleEventSource) {
-    vehicleEventSource.close()
-    vehicleEventSource = null
-  }
-  if (sseReconnectTimer) {
-    window.clearTimeout(sseReconnectTimer)
-    sseReconnectTimer = null
-  }
-  if (sseThrottleTimer) {
-    window.clearTimeout(sseThrottleTimer)
-    sseThrottleTimer = null
-  }
-  pendingSSEQueue.length = 0
-  vehicleStateMap.clear()
-  updateSSEStatusUI('offline')
-}
-
-function scheduleSSEReconnect(): void {
-  if (sseReconnectTimer) return
-  const delay = Math.min(sseBackoffMs, 30000)
-  Sentry.addBreadcrumb({
-    type: 'info',
-    category: 'sse',
-    message: 'SSE reconnect scheduled',
-    data: { delayMs: delay },
-    level: 'info'
-  })
-  sseReconnectTimer = window.setTimeout(() => {
-    sseReconnectTimer = null
-    startVehicleSSE()
-  }, delay)
-  sseBackoffMs *= 2
-}
-
-function startVehicleSSE(): boolean {
-  if (typeof EventSource === 'undefined') return false
-  if (vehicleEventSource) return true
-
-  try {
-    updateSSEStatusUI('connecting')
-    const url = `${vehicles_url}/vehicles/stream?delta=true`
-    vehicleEventSource = new EventSource(url)
-
-    vehicleEventSource.onopen = () => {
-      sseBackoffMs = 1000
-      updateSSEStatusUI('streaming')
-      Sentry.addBreadcrumb({
-        type: 'navigation',
-        category: 'sse',
-        message: 'SSE stream connected',
-        data: { url },
-        level: 'info'
-      })
-    }
-
-    // Default message events
-    vehicleEventSource.onmessage = (evt: MessageEvent) => {
-      throttleSSEProcess(evt.data)
-    }
-
-    // Support named events commonly used by SSE backends
-    vehicleEventSource.addEventListener('snapshot', (evt: MessageEvent) => {
-      throttleSSEProcess((evt as MessageEvent).data)
-    })
-    vehicleEventSource.addEventListener('vehicles', (evt: MessageEvent) => {
-      throttleSSEProcess((evt as MessageEvent).data)
-    })
-
-    vehicleEventSource.onerror = () => {
-      Sentry.addBreadcrumb({
-        type: 'error',
-        category: 'sse',
-        message: 'SSE stream error — reconnecting',
-        data: { backoffMs: sseBackoffMs },
-        level: 'warning'
-      })
-      // Drop SSE and try to reconnect
-      stopVehicleSSE()
-      scheduleSSEReconnect()
-    }
-
-    return true
-  } catch (_e) {
-    // If EventSource failed to construct, stay offline
-    stopVehicleSSE()
-    return false
   }
 }
 
@@ -917,11 +756,11 @@ updateLayersWarning(layerStates)
 
 hookZoom(map, () => latestFeatures)
 
-if (!startVehicleSSE()) {
+if (!sse.start()) {
   updateSSEStatusUI('offline')
 }
 
-document.addEventListener('visibilitychange', handleVisibilityChange)
+document.addEventListener('visibilitychange', sse.handleVisibilityChange)
 
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
