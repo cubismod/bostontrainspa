@@ -2,8 +2,7 @@ import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-const isTouchDevice =
-  'ontouchstart' in window || (navigator as any).maxTouchPoints > 0
+const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0
 
 if (isTouchDevice) {
   import('@petoc/leaflet-double-touch-drag-zoom')
@@ -112,7 +111,9 @@ map.on('popupclose', () => {
 const { vehiclesUrl: vehicles_url, bosUrl: bos_url, mtKey } = getConfig()
 
 // Helper function to convert features object to array
-function getFeaturesArray(features: any): any[] {
+function getFeaturesArray(
+  features: VehicleFeature[] | Record<string, VehicleFeature> | null | undefined
+): VehicleFeature[] {
   if (Array.isArray(features)) {
     return features
   } else if (features && typeof features === 'object') {
@@ -123,7 +124,7 @@ function getFeaturesArray(features: any): any[] {
 
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
-let latestFeatures: any[] = []
+let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 
 const liveStreamingClasses = [
@@ -326,7 +327,12 @@ function updateTrackingStatusUI(): void {
   }
 }
 
-function processVehicleData(data: any): void {
+function processVehicleData(
+  data: {
+    type?: string
+    features?: VehicleFeature[] | Record<string, VehicleFeature>
+  } | null
+): void {
   requestAnimationFrame(() => {
     if (!data) {
       console.warn('processVehicleData: data is null/undefined')
@@ -375,18 +381,19 @@ function processVehicleData(data: any): void {
     }
     if (trackedId()) {
       const id = trackedId() as string
-      let trackedFeature: any = null
+      let trackedFeature: VehicleFeature | null = null
       try {
-        trackedFeature = (featuresArray || []).find(
-          (f: any) => String(f.id) === String(id)
-        )
+        trackedFeature =
+          (featuresArray || []).find(
+            (f: VehicleFeature) => String(f.id) === String(id)
+          ) ?? null
       } catch (_e) {
         // find tracked feature failed
       }
       setTrackedDisplayFromFeature(trackedFeature)
       const marker =
         currentMarkers.get(String(id)) ||
-        (currentMarkers.get(id as unknown as number) as any)
+        currentMarkers.get(id as unknown as number)
       if (marker) {
         const latlng = marker.getLatLng()
         if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
@@ -401,9 +408,11 @@ function processVehicleData(data: any): void {
       trackedVehicleId: trackedId()
     })
     if (!buildingMarkers) {
-      buildingMarkers = L.geoJSON(data, {
-        pointToLayer: pointToLayer as any,
-        onEachFeature: onEachFeature as any,
+      buildingMarkers = L.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
+        pointToLayer:
+          pointToLayer as unknown as L.GeoJSONOptions['pointToLayer'],
+        onEachFeature:
+          onEachFeature as unknown as L.GeoJSONOptions['onEachFeature'],
         filter: (feature) => feature.properties['marker-symbol'] === 'building'
       }).addTo(map)
     }
@@ -456,7 +465,7 @@ function loadShapesOnce(): Promise<void> {
           )
           shapesGroup.addLayer(layer)
         }
-        onEachFeature(feature as any, layer)
+        onEachFeature(feature as VehicleFeature, layer)
       }
     })
   }
@@ -468,15 +477,18 @@ function loadShapesOnce(): Promise<void> {
     onRetry: (attempt, delayMs, error) => {
       console.warn(
         `Failed to load shapes data (attempt ${attempt}), retrying in ${delayMs}ms:`,
-        (error as any)?.message || error
+        error instanceof Error ? error.message : String(error)
       )
     }
   })
     .then(() => {
       baseLayerLoaded = true
     })
-    .catch((e: any) => {
-      console.warn('Failed to load shapes data:', e?.message || e)
+    .catch((e: unknown) => {
+      console.warn(
+        'Failed to load shapes data:',
+        e instanceof Error ? e.message : String(e)
+      )
     })
     .finally(() => {
       shapesLoadInFlight = null
@@ -496,8 +508,8 @@ function scheduleShapesLoad(): void {
       shapesLoadScheduled = false
     }
   }
-  if ((window as any).requestIdleCallback)
-    (window as any).requestIdleCallback(cb, { timeout: 3000 })
+  if (typeof window.requestIdleCallback === 'function')
+    window.requestIdleCallback(cb, { timeout: 3000 })
   else window.setTimeout(cb, 1200)
 }
 
@@ -692,17 +704,19 @@ function startVehicleSSE(): boolean {
 let mapLoading = true
 
 // Check if MapTiler key is available and use MapTiler if possible, otherwise fall back to OpenStreetMap
-const effectiveType = (navigator as any).connection?.effectiveType || ''
+const connection =
+  'connection' in navigator
+    ? (navigator as Navigator & { connection?: { effectiveType?: string } })
+        .connection
+    : undefined
+const effectiveType = connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
 
 if (sentryDsn) {
   Sentry.setTag('data_source', vehicles_url)
   Sentry.setTag('map_provider', hasMapTilerKey ? 'maptiler' : 'openstreetmap')
-  Sentry.setTag(
-    'connection_type',
-    (navigator as any).connection?.effectiveType || 'unknown'
-  )
+  Sentry.setTag('connection_type', connection?.effectiveType || 'unknown')
   Sentry.setContext('app_config', {
     vehicles_url,
     bos_url,
@@ -717,7 +731,8 @@ const getCurrentStyle = () => {
   const dark = getEffectiveDarkMode()
   return dark ? 'basic-v2-dark' : 'basic-v2'
 }
-let mapTilerLayer: any = null
+let mapTilerLayer: (L.Layer & { setStyle: (style: string) => void }) | null =
+  null
 
 if (hasMapTilerKey && !slowConnection) {
   // Use MapTiler when key is available
@@ -911,7 +926,7 @@ document.addEventListener('visibilitychange', handleVisibilityChange)
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   if (suppressOverlayEvents) return
-  const layerName = (e as any).name
+  const layerName = (e as L.LayersControlEvent).name
   const isVisible = e.type === 'overlayadd'
 
   const layerKey = getLayerKeyFromDisplayName(layerName)
