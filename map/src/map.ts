@@ -10,6 +10,7 @@ if (isTouchDevice) {
   import('@petoc/leaflet-double-touch-drag-zoom/src/leaflet-double-touch-drag-zoom.css')
 }
 
+import { getConfig } from './config'
 import { initDashboardModals } from './dashboard-modals'
 import {
   createOverlayMaps,
@@ -118,10 +119,7 @@ map.on('popupclose', () => {
 
 // Tracking overlays: keep minimal halo only (no extra panes)
 
-const vehicles_url: string =
-  window.__CONFIG__?.vehiclesUrl ||
-  import.meta.env.VEHICLES_URL ||
-  'https://imt.ryanwallace.cloud'
+const { vehiclesUrl: vehicles_url, bosUrl: bos_url, mtKey } = getConfig()
 
 // Helper function to convert features object to array
 function getFeaturesArray(features: any): any[] {
@@ -132,10 +130,6 @@ function getFeaturesArray(features: any): any[] {
   }
   return []
 }
-const bos_url: string =
-  window.__CONFIG__?.bosUrl ||
-  import.meta.env.BOS_URL ||
-  'https://bos.ryanwallace.cloud'
 
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
@@ -726,7 +720,6 @@ let mapLoading = true
 // Check if MapTiler key is available and use MapTiler if possible, otherwise fall back to OpenStreetMap
 const effectiveType = (navigator as any).connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
-const mtKey = window.__CONFIG__?.mtKey || import.meta.env.MT_KEY || ''
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
 
 if (sentryDsn) {

@@ -7,13 +7,13 @@ import {
   getAlertsForRoute,
   formatAlertForPopup
 } from './alerts'
+import { getConfig } from './config'
 import { getShapesFromLayerGroup, snapVehicleToRoute } from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { VehicleFeature } from './types'
 import { niceStatus } from './utils'
 
-const vehicles_url: string =
-  window.__CONFIG__?.vehiclesUrl || 'https://imt.ryanwallace.cloud'
+const vehicles_url = getConfig().vehiclesUrl
 
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
