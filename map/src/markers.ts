@@ -94,6 +94,38 @@ if (
   window.setTimeout(() => ensureAlertsLoaded(), 3000)
 }
 
+export function getIconName(props: {
+  'marker-color'?: string
+  'marker-symbol'?: string
+  route?: string
+}): string {
+  if (
+    props.route &&
+    (props.route === 'Amtrak' ||
+      props.route.startsWith('Acela') ||
+      props.route.includes('Northeast Regional'))
+  ) {
+    return 'rail-amtrak'
+  }
+  if (props.route && props.route.startsWith('SL')) {
+    return 'bus-silver'
+  }
+  switch (props['marker-color']) {
+    case '#008150':
+      return 'rail-light'
+    case '#2F5DA6':
+      return 'rail-metro-blue'
+    case '#FA2D27':
+      return 'rail-metro-red'
+    case '#FD8A03':
+      return 'rail-metro-orange'
+    case '#7B388C':
+      return 'rail'
+    default:
+      return 'bus-yellow'
+  }
+}
+
 export function pointToLayer(
   feature: VehicleFeature,
   latlng: L.LatLng
@@ -131,7 +163,7 @@ export function pointToLayer(
     }
   }
   let icon_size = 30
-  let icon = 'bus-yellow.svg'
+  let icon = 'bus-yellow'
   let opacity = 1.0
   let zIndex = 0
   let status = ''
@@ -151,35 +183,7 @@ export function pointToLayer(
     if (feature.properties['marker-size'] === 'small') {
       icon_size = 27
     }
-    if (feature.properties['marker-color'] === '#008150') {
-      icon = 'rail-light'
-    }
-    if (feature.properties['marker-color'] === '#2F5DA6') {
-      icon = 'rail-metro-blue'
-    }
-    if (feature.properties['marker-color'] === '#FA2D27') {
-      icon = 'rail-metro-red'
-      if (feature.properties['route'] === 'Mattapan') {
-      } else {
-      }
-    }
-    if (feature.properties['marker-color'] === '#FD8A03') {
-      icon = 'rail-metro-orange'
-    }
-    if (feature.properties['marker-color'] === '#7B388C') {
-      icon = 'rail'
-    }
-    if (
-      feature.properties.route &&
-      (feature.properties.route === 'Amtrak' ||
-        feature.properties.route.startsWith('Acela') ||
-        feature.properties.route.includes('Northeast Regional'))
-    ) {
-      icon = 'rail-amtrak'
-    }
-    if (feature.properties.route && feature.properties.route.startsWith('SL')) {
-      icon = 'bus-silver'
-    }
+    icon = getIconName(feature.properties)
   }
 
   if (
@@ -223,7 +227,7 @@ export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
   }
 
   let icon_size = 28
-  let icon = 'bus-yellow.svg'
+  let icon = 'bus-yellow'
 
   if (feature.properties['marker-symbol'] === 'bus') {
     icon_size = 25
@@ -231,32 +235,7 @@ export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
   if (feature.properties['marker-size'] === 'small') {
     icon_size = 27
   }
-  if (feature.properties['marker-color'] === '#008150') {
-    icon = 'rail-light'
-  }
-  if (feature.properties['marker-color'] === '#2F5DA6') {
-    icon = 'rail-metro-blue'
-  }
-  if (feature.properties['marker-color'] === '#FA2D27') {
-    icon = 'rail-metro-red'
-  }
-  if (feature.properties['marker-color'] === '#FD8A03') {
-    icon = 'rail-metro-orange'
-  }
-  if (feature.properties['marker-color'] === '#7B388C') {
-    icon = 'rail'
-  }
-  if (
-    feature.properties.route &&
-    (feature.properties.route === 'Amtrak' ||
-      feature.properties.route.startsWith('Acela') ||
-      feature.properties.route.includes('Northeast Regional'))
-  ) {
-    icon = 'rail-amtrak'
-  }
-  if (feature.properties.route && feature.properties.route.startsWith('SL')) {
-    icon = 'bus-silver'
-  }
+  icon = getIconName(feature.properties)
 
   const newIcon = L.icon({
     iconUrl: `/images/icons/${icon}.svg`,
