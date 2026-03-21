@@ -4,6 +4,7 @@ import { getLayerGroupForRoute } from './layer-groups'
 import {
   buildVehiclePopupContent,
   createIconForFeature,
+  getCachedAlerts,
   onEachFeature,
   pointToLayer
 } from './markers'
@@ -74,7 +75,7 @@ export function updateMarkers(features: VehicleFeature[]): void {
 export function buildPopupContent(feature: VehicleFeature): string {
   return buildVehiclePopupContent(
     feature,
-    (window as any).cachedAlerts || [],
+    getCachedAlerts(),
     isTracking(String(feature.id))
   )
 }

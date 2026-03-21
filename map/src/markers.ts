@@ -81,12 +81,15 @@ function getIconCacheKey(
   return `${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}`
 }
 
+export function getCachedAlerts(): Alert[] {
+  return cachedAlerts
+}
+
 export function ensureAlertsLoaded(): void {
   if (alertsLoaded) return
   alertsLoaded = true
   fetchAlerts(vehicles_url).then((alerts) => {
     cachedAlerts = alerts
-    ;(window as any).cachedAlerts = alerts
   })
 }
 
