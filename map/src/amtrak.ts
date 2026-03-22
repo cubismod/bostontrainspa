@@ -5,7 +5,7 @@ import { onEachFeature, pointToLayer } from './markers'
 import { VehicleFeature } from './types'
 
 export function fetchAmtrakData(bos_url: string): void {
-  const url = window.__CONFIG__?.bosUrl || import.meta.env.BOS_URL || bos_url
+  const url = bos_url
   fetch(`${url}/trains/geojson`)
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`)

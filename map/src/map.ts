@@ -2,15 +2,16 @@ import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-const isTouchDevice =
-  'ontouchstart' in window || (navigator as any).maxTouchPoints > 0
+const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0
 
 if (isTouchDevice) {
   import('@petoc/leaflet-double-touch-drag-zoom')
   import('@petoc/leaflet-double-touch-drag-zoom/src/leaflet-double-touch-drag-zoom.css')
 }
 
+import { getConfig } from './config'
 import { initDashboardModals } from './dashboard-modals'
+import { getDomRefs } from './dom-refs'
 import {
   createOverlayMaps,
   getLayerKeyFromDisplayName,
@@ -31,16 +32,13 @@ import {
   updateMarkers
 } from './marker-manager'
 import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
+import { initPopupActions } from './popup-actions'
 import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
 import { retryAsync } from './retry'
+import { createVehicleSSE } from './sse'
 import {
-  getTrackedLabel,
-  getTrackedSpeed,
-  getTrackedSpeedTier,
-  getTrackedStatus,
   hookZoom,
-  isTracking as isTrackingVehicleId,
   setTrackedDisplayFromFeature,
   trackById,
   trackedId,
@@ -48,8 +46,12 @@ import {
   updateTrackedOverlays
 } from './tracking'
 import type { VehicleFeature } from './types'
+import {
+  setFollowActiveState,
+  updateSSEStatusUI,
+  updateTrackingStatusUI
+} from './ui-state'
 import { getCookie, return_colors, setCookie } from './utils'
-import { applyDelta, isDeltaResponse } from './vehicle-delta'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN
@@ -74,18 +76,7 @@ if (sentryDsn) {
   })
 }
 
-// Extend window to include moveMapToStop function and buildingMarkers
-declare global {
-  interface Window {
-    moveMapToStop: (lat: number, lng: number) => void
-    buildingMarkers: L.GeoJSON | null
-    trackVehicleById: (id: string | number) => void
-    untrackVehicle: () => void
-    isTrackingVehicleId: (id: string | number) => boolean
-  }
-}
-
-var map = L.map('map', {
+const map = L.map('map', {
   doubleTouchDragZoom: isTouchDevice,
   preferCanvas: true,
   maxZoom: 50,
@@ -118,13 +109,12 @@ map.on('popupclose', () => {
 
 // Tracking overlays: keep minimal halo only (no extra panes)
 
-const vehicles_url: string =
-  window.__CONFIG__?.vehiclesUrl ||
-  import.meta.env.VEHICLES_URL ||
-  'https://imt.ryanwallace.cloud'
+const { vehiclesUrl: vehicles_url, bosUrl: bos_url, mtKey } = getConfig()
 
 // Helper function to convert features object to array
-function getFeaturesArray(features: any): any[] {
+function getFeaturesArray(
+  features: VehicleFeature[] | Record<string, VehicleFeature> | null | undefined
+): VehicleFeature[] {
   if (Array.isArray(features)) {
     return features
   } else if (features && typeof features === 'object') {
@@ -132,233 +122,18 @@ function getFeaturesArray(features: any): any[] {
   }
   return []
 }
-const bos_url: string =
-  window.__CONFIG__?.bosUrl ||
-  import.meta.env.BOS_URL ||
-  'https://bos.ryanwallace.cloud'
 
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
-let latestFeatures: any[] = []
+let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 
-const liveStreamingClasses = [
-  'bg-emerald-500/20',
-  'text-emerald-200',
-  'border-emerald-400/40'
-]
-const liveConnectingClasses = [
-  'bg-sky-500/20',
-  'text-sky-200',
-  'border-sky-400/40'
-]
-const liveOffClasses = [
-  'bg-slate-500/20',
-  'text-slate-200',
-  'border-slate-400/40'
-]
-const liveStatusClasses = [
-  ...liveStreamingClasses,
-  ...liveConnectingClasses,
-  ...liveOffClasses
-]
-
-const followActiveGroupClasses = [
-  'rounded-md',
-  'border',
-  'border-emerald-400/40',
-  'bg-emerald-500/10',
-  'px-1.5',
-  'py-1'
-]
-const followActiveLabelClasses = ['text-emerald-200', 'font-semibold']
-
-const setLiveStatusClasses = (
-  el: HTMLElement | null,
-  stateClasses: string[]
-): void => {
-  if (!el) return
-  el.classList.remove(...liveStatusClasses)
-  el.classList.add(...stateClasses)
-}
-
-const setFollowActiveState = (
-  group: HTMLElement | null,
-  isActive: boolean
-): void => {
-  if (!group) return
-  const label = group.querySelector(
-    "label[for='follow-location']"
-  ) as HTMLLabelElement | null
-  if (isActive) {
-    group.classList.add(...followActiveGroupClasses)
-    label?.classList.add(...followActiveLabelClasses)
-  } else {
-    group.classList.remove(...followActiveGroupClasses)
-    label?.classList.remove(...followActiveLabelClasses)
-  }
-}
-
-const speedBadgeClasses = [
-  'border-slate-400/40',
-  'bg-slate-500/20',
-  'text-slate-200',
-  'border-amber-400/40',
-  'bg-amber-500/20',
-  'text-amber-200',
-  'border-emerald-400/40',
-  'bg-emerald-500/20',
-  'text-emerald-200',
-  'border-rose-400/40',
-  'bg-rose-500/20',
-  'text-rose-200'
-]
-
-const speedSlowClasses = [
-  'border-slate-400/40',
-  'bg-slate-500/20',
-  'text-slate-200'
-]
-const speedModerateClasses = [
-  'border-amber-400/40',
-  'bg-amber-500/20',
-  'text-amber-200'
-]
-const speedFastClasses = [
-  'border-emerald-400/40',
-  'bg-emerald-500/20',
-  'text-emerald-200'
-]
-const speedVeryFastClasses = [
-  'border-rose-400/40',
-  'bg-rose-500/20',
-  'text-rose-200'
-]
-
-const setSpeedBadgeClasses = (
-  speedEl: HTMLElement | null,
-  speedTier: string | null
-): void => {
-  if (!speedEl) return
-  speedEl.classList.remove(...speedBadgeClasses)
-  if (speedTier === 'slow') {
-    speedEl.classList.add(...speedSlowClasses)
-    return
-  }
-  if (speedTier === 'moderate') {
-    speedEl.classList.add(...speedModerateClasses)
-    return
-  }
-  if (speedTier === 'fast') {
-    speedEl.classList.add(...speedFastClasses)
-    return
-  }
-  if (speedTier === 'very-fast') {
-    speedEl.classList.add(...speedVeryFastClasses)
-    return
-  }
-  speedEl.classList.add(...speedSlowClasses)
-}
-
-const setTrackingDisplay = (
-  label: string,
-  status: string | null,
-  speed: string | null,
-  speedTier: string | null
-): void => {
-  const labelEl = document.getElementById(
-    'tracking-label'
-  ) as HTMLSpanElement | null
-  const statusEl = document.getElementById(
-    'tracking-status-text'
-  ) as HTMLSpanElement | null
-  const speedEl = document.getElementById(
-    'tracking-speed-text'
-  ) as HTMLSpanElement | null
-
-  if (labelEl) labelEl.textContent = label
-
-  if (statusEl) {
-    if (status) {
-      statusEl.textContent = status
-      statusEl.style.display = 'inline-flex'
-    } else {
-      statusEl.textContent = ''
-      statusEl.style.display = 'none'
-    }
-  }
-
-  if (speedEl) {
-    if (speed) {
-      speedEl.textContent = speed
-      setSpeedBadgeClasses(speedEl, speedTier)
-      speedEl.style.display = 'inline-flex'
-    } else {
-      speedEl.textContent = ''
-      speedEl.style.display = 'none'
-    }
-  }
-}
-
-function updateTrackingStatusUI(): void {
-  const el = document.getElementById('tracking-status')
-  const trackingLabelEl = document.getElementById('tracking-label')
-  const stopBtn = document.getElementById(
-    'tracking-stop-btn'
-  ) as HTMLButtonElement | null
-  const note = document.getElementById(
-    'mode-conflict'
-  ) as HTMLSpanElement | null
-  const followGroup =
-    (document
-      .getElementById('follow-location')
-      ?.closest('[data-control-group]') as HTMLElement) || null
-  if (!el) return
-  if (trackedId()) {
-    const label = getTrackedLabel()
-    setTrackingDisplay(
-      label || 'Tracking',
-      getTrackedStatus(),
-      getTrackedSpeed(),
-      getTrackedSpeedTier()
-    )
-    setLiveStatusClasses(trackingLabelEl, liveStreamingClasses)
-    if (stopBtn) stopBtn.style.display = 'inline-flex'
-    // When tracking is on, warn if follow-location is also checked
-    const fl = document.getElementById(
-      'follow-location'
-    ) as HTMLInputElement | null
-    if (note) {
-      if (fl?.checked) {
-        note.textContent = 'Disabled Follow location while tracking a vehicle.'
-        note.style.display = 'inline'
-      } else if (!fl?.checked) {
-        note.textContent = note.textContent?.includes('Disabled Follow')
-          ? ''
-          : note.textContent || ''
-        if (!note.textContent) note.style.display = 'none'
-      }
-    }
-    setFollowActiveState(followGroup, false)
-  } else {
-    setTrackingDisplay('Off', null, null, null)
-    setLiveStatusClasses(trackingLabelEl, liveOffClasses)
-    if (stopBtn) stopBtn.style.display = 'none'
-    const fl = document.getElementById(
-      'follow-location'
-    ) as HTMLInputElement | null
-    const note = document.getElementById(
-      'mode-conflict'
-    ) as HTMLSpanElement | null
-    if (note && fl && !fl.checked) {
-      note.textContent = ''
-      note.style.display = 'none'
-    }
-    setFollowActiveState(followGroup, !!fl?.checked)
-  }
-}
-
-function processVehicleData(data: any): void {
+function processVehicleData(
+  data: {
+    type?: string
+    features?: VehicleFeature[] | Record<string, VehicleFeature>
+  } | null
+): void {
   requestAnimationFrame(() => {
     if (!data) {
       console.warn('processVehicleData: data is null/undefined')
@@ -407,16 +182,19 @@ function processVehicleData(data: any): void {
     }
     if (trackedId()) {
       const id = trackedId() as string
-      let trackedFeature: any = null
+      let trackedFeature: VehicleFeature | null = null
       try {
-        trackedFeature = (featuresArray || []).find(
-          (f: any) => String(f.id) === String(id)
-        )
-      } catch {}
+        trackedFeature =
+          (featuresArray || []).find(
+            (f: VehicleFeature) => String(f.id) === String(id)
+          ) ?? null
+      } catch (_e) {
+        // find tracked feature failed
+      }
       setTrackedDisplayFromFeature(trackedFeature)
       const marker =
         currentMarkers.get(String(id)) ||
-        (currentMarkers.get(id as unknown as number) as any)
+        currentMarkers.get(id as unknown as number)
       if (marker) {
         const latlng = marker.getLatLng()
         if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
@@ -431,12 +209,13 @@ function processVehicleData(data: any): void {
       trackedVehicleId: trackedId()
     })
     if (!buildingMarkers) {
-      buildingMarkers = L.geoJSON(data, {
-        pointToLayer: pointToLayer as any,
-        onEachFeature: onEachFeature as any,
+      buildingMarkers = L.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
+        pointToLayer:
+          pointToLayer as unknown as L.GeoJSONOptions['pointToLayer'],
+        onEachFeature:
+          onEachFeature as unknown as L.GeoJSONOptions['onEachFeature'],
         filter: (feature) => feature.properties['marker-symbol'] === 'building'
       }).addTo(map)
-      window.buildingMarkers = buildingMarkers
     }
     if (mapLoading) {
       mapLoading = false
@@ -459,7 +238,6 @@ function loadShapesOnce(): Promise<void> {
     const res = await fetch(`${vehicles_url}/shapes`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json()
-    map.eachLayer(() => {})
     L.geoJSON(data, {
       style: (feature) => {
         if (feature && feature.geometry.type === 'LineString') {
@@ -488,7 +266,7 @@ function loadShapesOnce(): Promise<void> {
           )
           shapesGroup.addLayer(layer)
         }
-        onEachFeature(feature as any, layer)
+        onEachFeature(feature as VehicleFeature, layer)
       }
     })
   }
@@ -500,15 +278,18 @@ function loadShapesOnce(): Promise<void> {
     onRetry: (attempt, delayMs, error) => {
       console.warn(
         `Failed to load shapes data (attempt ${attempt}), retrying in ${delayMs}ms:`,
-        (error as any)?.message || error
+        error instanceof Error ? error.message : String(error)
       )
     }
   })
     .then(() => {
       baseLayerLoaded = true
     })
-    .catch((e: any) => {
-      console.warn('Failed to load shapes data:', e?.message || e)
+    .catch((e: unknown) => {
+      console.warn(
+        'Failed to load shapes data:',
+        e instanceof Error ? e.message : String(e)
+      )
     })
     .finally(() => {
       shapesLoadInFlight = null
@@ -528,214 +309,37 @@ function scheduleShapesLoad(): void {
       shapesLoadScheduled = false
     }
   }
-  if ((window as any).requestIdleCallback)
-    (window as any).requestIdleCallback(cb, { timeout: 3000 })
+  if (typeof window.requestIdleCallback === 'function')
+    window.requestIdleCallback(cb, { timeout: 3000 })
   else window.setTimeout(cb, 1200)
 }
 
-// SSE vehicle stream state
-let vehicleEventSource: EventSource | null = null
-let sseReconnectTimer: number | null = null
-let sseBackoffMs = 1000 // start with 1s, max ~30s
-// Local accumulator for delta mode: keyed by vehicle ID
-let vehicleStateMap: Map<string, VehicleFeature> = new Map()
-
-// Throttled processing: batch SSE updates to max 4 times per second
-const pendingSSEQueue: string[] = []
-let sseThrottleTimer: number | null = null
-const SSE_THROTTLE_MS = 250
-let tabHidden = false
-
-function throttleSSEProcess(raw: string): void {
-  if (tabHidden) {
-    pendingSSEQueue.length = 0
-    pendingSSEQueue.push(raw)
-    return
+const sse = createVehicleSSE(`${vehicles_url}/vehicles/stream?delta=true`, {
+  onData: processVehicleData,
+  onStatusChange: updateSSEStatusUI,
+  getFeaturesArray,
+  setLatestFeatures: (features) => {
+    latestFeatures = features
   }
-
-  pendingSSEQueue.push(raw)
-  if (sseThrottleTimer === null) {
-    sseThrottleTimer = window.setTimeout(() => {
-      for (const data of pendingSSEQueue) {
-        processSSEData(data)
-      }
-      pendingSSEQueue.length = 0
-      sseThrottleTimer = null
-    }, SSE_THROTTLE_MS)
-  }
-}
-
-function handleVisibilityChange(): void {
-  tabHidden = document.hidden
-
-  if (!tabHidden && pendingSSEQueue.length > 0) {
-    if (sseThrottleTimer) {
-      clearTimeout(sseThrottleTimer)
-    }
-    const lastData = pendingSSEQueue[pendingSSEQueue.length - 1]
-    pendingSSEQueue.length = 0
-    processSSEData(lastData)
-  }
-}
-
-function processSSEData(raw: string): void {
-  if (!raw) return
-  try {
-    const data = JSON.parse(raw)
-    if (isDeltaResponse(data)) {
-      const features = applyDelta(vehicleStateMap, data)
-      latestFeatures = features
-      Sentry.setContext('sse_state', {
-        mode: 'delta',
-        vehicleCount: features.length,
-        deltaUpdatedCount: Object.keys(data.updated ?? {}).length,
-        deltaRemovedCount: (data.removed ?? []).length,
-        lastUpdateMs: Date.now()
-      })
-      processVehicleData({ type: 'FeatureCollection', features })
-    } else {
-      latestFeatures = getFeaturesArray(data?.features)
-      Sentry.setContext('sse_state', {
-        mode: 'snapshot',
-        vehicleCount: latestFeatures.length,
-        lastUpdateMs: Date.now()
-      })
-      processVehicleData(data)
-    }
-  } catch (_e) {
-    Sentry.withScope((scope) => {
-      scope.setContext('sse_parse', {
-        payloadLength: raw.length,
-        payloadSnippet: raw.slice(0, 200)
-      })
-      Sentry.captureException(_e)
-    })
-  }
-}
-
-function updateSSEStatusUI(
-  state: 'streaming' | 'connecting' | 'offline'
-): void {
-  const el = document.getElementById('sse-status')
-  if (!el) return
-  if (state === 'streaming') {
-    el.textContent = 'Streaming'
-    setLiveStatusClasses(el, liveStreamingClasses)
-  } else if (state === 'connecting') {
-    el.textContent = 'Connecting\u2026'
-    setLiveStatusClasses(el, liveConnectingClasses)
-  } else {
-    el.textContent = 'Offline'
-    setLiveStatusClasses(el, liveOffClasses)
-  }
-}
-
-function stopVehicleSSE(): void {
-  if (vehicleEventSource) {
-    vehicleEventSource.close()
-    vehicleEventSource = null
-  }
-  if (sseReconnectTimer) {
-    window.clearTimeout(sseReconnectTimer)
-    sseReconnectTimer = null
-  }
-  if (sseThrottleTimer) {
-    window.clearTimeout(sseThrottleTimer)
-    sseThrottleTimer = null
-  }
-  pendingSSEQueue.length = 0
-  vehicleStateMap.clear()
-  updateSSEStatusUI('offline')
-}
-
-function scheduleSSEReconnect(): void {
-  if (sseReconnectTimer) return
-  const delay = Math.min(sseBackoffMs, 30000)
-  Sentry.addBreadcrumb({
-    type: 'info',
-    category: 'sse',
-    message: 'SSE reconnect scheduled',
-    data: { delayMs: delay },
-    level: 'info'
-  })
-  sseReconnectTimer = window.setTimeout(() => {
-    sseReconnectTimer = null
-    startVehicleSSE()
-  }, delay)
-  sseBackoffMs *= 2
-}
-
-function startVehicleSSE(): boolean {
-  if (typeof EventSource === 'undefined') return false
-  if (vehicleEventSource) return true
-
-  try {
-    updateSSEStatusUI('connecting')
-    const url = `${vehicles_url}/vehicles/stream?delta=true`
-    vehicleEventSource = new EventSource(url)
-
-    vehicleEventSource.onopen = () => {
-      sseBackoffMs = 1000
-      updateSSEStatusUI('streaming')
-      Sentry.addBreadcrumb({
-        type: 'navigation',
-        category: 'sse',
-        message: 'SSE stream connected',
-        data: { url },
-        level: 'info'
-      })
-    }
-
-    // Default message events
-    vehicleEventSource.onmessage = (evt: MessageEvent) => {
-      throttleSSEProcess(evt.data)
-    }
-
-    // Support named events commonly used by SSE backends
-    vehicleEventSource.addEventListener('snapshot', (evt: MessageEvent) => {
-      throttleSSEProcess((evt as MessageEvent).data)
-    })
-    vehicleEventSource.addEventListener('vehicles', (evt: MessageEvent) => {
-      throttleSSEProcess((evt as MessageEvent).data)
-    })
-
-    vehicleEventSource.onerror = () => {
-      Sentry.addBreadcrumb({
-        type: 'error',
-        category: 'sse',
-        message: 'SSE stream error — reconnecting',
-        data: { backoffMs: sseBackoffMs },
-        level: 'warning'
-      })
-      // Drop SSE and try to reconnect
-      stopVehicleSSE()
-      scheduleSSEReconnect()
-    }
-
-    return true
-  } catch (_e) {
-    // If EventSource failed to construct, stay offline
-    stopVehicleSSE()
-    return false
-  }
-}
+})
 
 // Loading state management
 let mapLoading = true
 
 // Check if MapTiler key is available and use MapTiler if possible, otherwise fall back to OpenStreetMap
-const effectiveType = (navigator as any).connection?.effectiveType || ''
+const connection =
+  'connection' in navigator
+    ? (navigator as Navigator & { connection?: { effectiveType?: string } })
+        .connection
+    : undefined
+const effectiveType = connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
-const mtKey = window.__CONFIG__?.mtKey || import.meta.env.MT_KEY || ''
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
 
 if (sentryDsn) {
   Sentry.setTag('data_source', vehicles_url)
   Sentry.setTag('map_provider', hasMapTilerKey ? 'maptiler' : 'openstreetmap')
-  Sentry.setTag(
-    'connection_type',
-    (navigator as any).connection?.effectiveType || 'unknown'
-  )
+  Sentry.setTag('connection_type', connection?.effectiveType || 'unknown')
   Sentry.setContext('app_config', {
     vehicles_url,
     bos_url,
@@ -750,7 +354,8 @@ const getCurrentStyle = () => {
   const dark = getEffectiveDarkMode()
   return dark ? 'basic-v2-dark' : 'basic-v2'
 }
-let mapTilerLayer: any = null
+let mapTilerLayer: (L.Layer & { setStyle: (style: string) => void }) | null =
+  null
 
 if (hasMapTilerKey && !slowConnection) {
   // Use MapTiler when key is available
@@ -787,73 +392,57 @@ if (hasMapTilerKey && !slowConnection) {
 
 // Loading overlay functions
 function hideMapLoading(): void {
-  revealMap(document.getElementById('map') as HTMLElement | null)
-  const loadingOverlay = document.getElementById('map-loading-overlay')
-  hideMapLoadingOverlay(loadingOverlay as HTMLElement | null)
+  const refs = getDomRefs()
+  revealMap(refs.mapEl)
+  hideMapLoadingOverlay(refs.mapLoadingOverlay)
 }
 
-// Global function to move map to stop coordinates
-window.moveMapToStop = (lat: number, lng: number): void => {
-  map.setView([lat, lng], Math.max(map.getZoom(), 16))
-}
-
-// Vehicle tracking helpers exposed for popup actions
-window.trackVehicleById = (id: string | number): void => {
-  // If follow-location is enabled, disable it and inform user
-  const followEl = document.getElementById(
-    'follow-location'
-  ) as HTMLInputElement | null
-  if (followEl?.checked) {
-    toggleLocationWatch(false)
-    followEl.checked = false
-    setCookie('follow-location', 'false')
-    const note = document.getElementById(
-      'mode-conflict'
-    ) as HTMLSpanElement | null
-    if (note) {
-      note.textContent = 'Disabled Follow location while tracking a vehicle.'
-      note.style.display = 'inline'
+// Event-delegated popup actions (replaces window globals)
+initPopupActions(document.getElementById('map')!, {
+  moveToStop: (lat, lng) =>
+    map.setView([lat, lng], Math.max(map.getZoom(), 16)),
+  trackVehicle: (id) => {
+    const refs = getDomRefs()
+    const followEl = refs.followLocation
+    if (followEl?.checked) {
+      toggleLocationWatch(false)
+      followEl.checked = false
+      setCookie('follow-location', 'false')
+      const note = refs.modeConflict
+      if (note) {
+        note.textContent = 'Disabled Follow location while tracking a vehicle.'
+        note.style.display = 'inline'
+      }
+      const group =
+        (followEl.closest('[data-control-group]') as HTMLElement) || null
+      setFollowActiveState(group, false)
     }
-    const group =
-      (followEl.closest('[data-control-group]') as HTMLElement) || null
-    setFollowActiveState(group, false)
+    trackById(
+      id,
+      map,
+      () => latestFeatures,
+      () => updateTrackingStatusUI()
+    )
+  },
+  untrackVehicle: () => {
+    untrack(map, () => updateTrackingStatusUI())
   }
-  trackById(
-    id,
-    map,
-    () => latestFeatures,
-    () => updateTrackingStatusUI()
-  )
-}
+})
 
-window.untrackVehicle = (): void => {
-  untrack(map, () => updateTrackingStatusUI())
-}
-
-const trackingStopBtn = document.getElementById(
-  'tracking-stop-btn'
-) as HTMLButtonElement | null
+const trackingStopBtn = getDomRefs().trackingStopBtn
 trackingStopBtn?.addEventListener('click', () => {
   untrack(map, () => updateTrackingStatusUI())
 })
 
-window.isTrackingVehicleId = (id: string | number): boolean =>
-  isTrackingVehicleId(id)
-;(async () => {})()
-
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null
-let userLocationMarker: L.Marker | null = null
 let locationWatchID: number | null = null
 
 // Handle successful geolocation
 map.on('locationfound', (e: L.LocationEvent) => {
-  // Remove existing location circle and marker if they exist
+  // Remove existing location circle if it exists
   if (userLocationCircle) {
     map.removeLayer(userLocationCircle)
-  }
-  if (userLocationMarker) {
-    map.removeLayer(userLocationMarker)
   }
 
   // Create a circle representing the user's location with accuracy radius
@@ -951,16 +540,16 @@ updateLayersWarning(layerStates)
 
 hookZoom(map, () => latestFeatures)
 
-if (!startVehicleSSE()) {
+if (!sse.start()) {
   updateSSEStatusUI('offline')
 }
 
-document.addEventListener('visibilitychange', handleVisibilityChange)
+document.addEventListener('visibilitychange', sse.handleVisibilityChange)
 
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   if (suppressOverlayEvents) return
-  const layerName = (e as any).name
+  const layerName = (e as L.LayersControlEvent).name
   const isVisible = e.type === 'overlayadd'
 
   const layerKey = getLayerKeyFromDisplayName(layerName)
@@ -1036,9 +625,7 @@ function toggleLocationWatch(enabled: boolean): void {
 
 // Load saved follow location setting from cookie
 const savedFollowLocation = getCookie('follow-location')
-const followLocationElement = document.getElementById(
-  'follow-location'
-) as HTMLInputElement
+const followLocationElement = getDomRefs().followLocation
 if (followLocationElement) {
   const defaultFollowLocation = savedFollowLocation === 'true'
   followLocationElement.checked = defaultFollowLocation
@@ -1048,13 +635,11 @@ if (followLocationElement) {
 }
 
 // Handle follow location toggle
-const followLocationCheckbox = document.getElementById('follow-location')
+const followLocationCheckbox = getDomRefs().followLocation
 if (followLocationCheckbox) {
   followLocationCheckbox.addEventListener('change', (event: Event) => {
     const target = event.target as HTMLInputElement
-    const note = document.getElementById(
-      'mode-conflict'
-    ) as HTMLSpanElement | null
+    const note = getDomRefs().modeConflict
     if (target.checked) {
       // If user turns on follow location while tracking, stop tracking and inform
       if (trackedId()) {
@@ -1085,9 +670,7 @@ if (followLocationCheckbox) {
 
 initDashboardModals(vehicles_url)
 
-const toggleMapStyleButton = document.getElementById(
-  'toggle-map-style'
-) as HTMLButtonElement | null
+const toggleMapStyleButton = getDomRefs().toggleMapStyle
 if (toggleMapStyleButton) {
   let useStreets = false
   toggleMapStyleButton.addEventListener('click', async () => {
@@ -1109,9 +692,7 @@ if (toggleMapStyleButton) {
   })
 }
 
-const toggleDarkModeButton = document.getElementById(
-  'toggle-dark-mode'
-) as HTMLButtonElement | null
+const toggleDarkModeButton = getDomRefs().toggleDarkMode
 if (toggleDarkModeButton) {
   toggleDarkModeButton.addEventListener('click', () => {
     const current = getEffectiveDarkMode()

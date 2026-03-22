@@ -1,0 +1,55 @@
+export interface DomRefs {
+  trackingLabel: HTMLSpanElement | null
+  trackingStatusText: HTMLSpanElement | null
+  trackingSpeedText: HTMLSpanElement | null
+  trackingStatus: HTMLElement | null
+  trackingStopBtn: HTMLButtonElement | null
+  modeConflict: HTMLSpanElement | null
+  followLocation: HTMLInputElement | null
+  sseStatus: HTMLElement | null
+  mapEl: HTMLElement | null
+  mapLoadingOverlay: HTMLElement | null
+  toggleMapStyle: HTMLButtonElement | null
+  toggleDarkMode: HTMLButtonElement | null
+}
+
+let cached: DomRefs | null = null
+
+export function getDomRefs(): DomRefs {
+  if (cached) return cached
+  cached = {
+    trackingLabel: document.getElementById(
+      'tracking-label'
+    ) as HTMLSpanElement | null,
+    trackingStatusText: document.getElementById(
+      'tracking-status-text'
+    ) as HTMLSpanElement | null,
+    trackingSpeedText: document.getElementById(
+      'tracking-speed-text'
+    ) as HTMLSpanElement | null,
+    trackingStatus: document.getElementById('tracking-status'),
+    trackingStopBtn: document.getElementById(
+      'tracking-stop-btn'
+    ) as HTMLButtonElement | null,
+    modeConflict: document.getElementById(
+      'mode-conflict'
+    ) as HTMLSpanElement | null,
+    followLocation: document.getElementById(
+      'follow-location'
+    ) as HTMLInputElement | null,
+    sseStatus: document.getElementById('sse-status'),
+    mapEl: document.getElementById('map'),
+    mapLoadingOverlay: document.getElementById('map-loading-overlay'),
+    toggleMapStyle: document.getElementById(
+      'toggle-map-style'
+    ) as HTMLButtonElement | null,
+    toggleDarkMode: document.getElementById(
+      'toggle-dark-mode'
+    ) as HTMLButtonElement | null
+  }
+  return cached
+}
+
+export function resetDomRefs(): void {
+  cached = null
+}

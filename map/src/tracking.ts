@@ -2,9 +2,10 @@ import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 
 import { currentMarkers } from './marker-manager'
+import type { VehicleFeature } from './types'
 import { niceStatus, return_colors } from './utils'
 
-export type GetFeaturesFn = () => any[]
+export type GetFeaturesFn = () => VehicleFeature[]
 
 type TrackedVehicleDisplay = {
   label: string | null
@@ -60,7 +61,7 @@ export function speedTierFromMph(speedMph: number): SpeedTier {
 }
 
 export function buildTrackedVehicleDisplay(
-  feature: any | null
+  feature: VehicleFeature | null
 ): TrackedVehicleDisplay | null {
   if (!feature) return null
 
@@ -91,7 +92,9 @@ export function buildTrackedVehicleDisplay(
   }
 }
 
-export function setTrackedDisplayFromFeature(feature: any | null): void {
+export function setTrackedDisplayFromFeature(
+  feature: VehicleFeature | null
+): void {
   const display = buildTrackedVehicleDisplay(feature)
   trackedVehicleLabel = display?.label || null
   trackedVehicleStatus = display?.status || null
@@ -140,11 +143,13 @@ export function trackById(
   trackedVehicleStatus = null
   trackedVehicleSpeed = null
   trackedVehicleSpeedTier = null
-  const marker = currentMarkers.get(String(id)) || currentMarkers.get(id as any)
+  const marker =
+    currentMarkers.get(String(id)) ||
+    currentMarkers.get(id as unknown as number)
 
   const feats = getFeatures() || []
   const feature = feats.find(
-    (x: any) => String(x.id) === String(trackedVehicleId)
+    (x: VehicleFeature) => String(x.id) === String(trackedVehicleId)
   )
   Sentry.addBreadcrumb({
     type: 'user',
@@ -160,7 +165,7 @@ export function trackById(
 
   if (marker) {
     map.panTo(marker.getLatLng())
-    updateTrackedOverlays(map, marker, feature)
+    updateTrackedOverlays(map, marker, feature ?? null)
     startOverlayBoost(() => refreshTrackedOverlays(map, getFeatures))
   }
   updateStatus()
@@ -173,19 +178,21 @@ export function refreshTrackedOverlays(
   if (!trackedVehicleId) return
   const marker =
     currentMarkers.get(String(trackedVehicleId)) ||
-    (currentMarkers.get(trackedVehicleId as unknown as number) as any)
+    currentMarkers.get(trackedVehicleId as unknown as number)
   if (!marker) return
   const feats = getFeatures() || []
-  const f = feats.find((x: any) => String(x.id) === String(trackedVehicleId))
-  updateTrackedOverlays(map, marker, f)
+  const f = feats.find(
+    (x: VehicleFeature) => String(x.id) === String(trackedVehicleId)
+  )
+  updateTrackedOverlays(map, marker, f ?? null)
 }
 
 export function updateTrackedOverlays(
   map: L.Map,
   marker: L.Marker,
-  feature: any | null
+  feature: VehicleFeature | null
 ): void {
-  const iconObj: any = marker.getIcon && (marker.getIcon() as any)
+  const iconObj = marker.getIcon ? (marker.getIcon() as L.Icon) : null
   const iconSize: L.Point = L.point(iconObj?.options?.iconSize || [0, 0])
   const iconAnchor: L.Point = L.point(
     iconObj?.options?.iconAnchor || [iconSize.x / 2, iconSize.y]

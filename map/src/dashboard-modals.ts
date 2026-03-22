@@ -20,6 +20,8 @@ const vehicleTypeLabels: Record<string, string> = {
 
 const lineKeys = ['RL', 'GL', 'BL', 'OL', 'SL', 'CR']
 
+const modals: Array<{ modal: HTMLElement; backdrop: HTMLElement }> = []
+
 const setModalOpen = (
   modal: HTMLElement | null,
   backdrop: HTMLElement | null,
@@ -216,11 +218,7 @@ function initInfoModal(): void {
   infoBackdrop.addEventListener('click', () =>
     setModalOpen(infoModal, infoBackdrop, false)
   )
-  document.addEventListener('keydown', (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && infoModal.classList.contains('is-open')) {
-      setModalOpen(infoModal, infoBackdrop, false)
-    }
-  })
+  modals.push({ modal: infoModal, backdrop: infoBackdrop })
 }
 
 function initCountsModal(vehiclesUrl: string): void {
@@ -255,11 +253,7 @@ function initCountsModal(vehiclesUrl: string): void {
   countsBackdrop.addEventListener('click', () =>
     setModalOpen(countsModal, countsBackdrop, false)
   )
-  document.addEventListener('keydown', (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && countsModal.classList.contains('is-open')) {
-      setModalOpen(countsModal, countsBackdrop, false)
-    }
-  })
+  modals.push({ modal: countsModal, backdrop: countsBackdrop })
 }
 
 function initAlertsModal(vehiclesUrl: string): void {
@@ -294,15 +288,22 @@ function initAlertsModal(vehiclesUrl: string): void {
   alertsBackdrop.addEventListener('click', () =>
     setModalOpen(alertsModal, alertsBackdrop, false)
   )
-  document.addEventListener('keydown', (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && alertsModal.classList.contains('is-open')) {
-      setModalOpen(alertsModal, alertsBackdrop, false)
-    }
-  })
+  modals.push({ modal: alertsModal, backdrop: alertsBackdrop })
 }
 
 export function initDashboardModals(vehiclesUrl: string): void {
   initInfoModal()
   initCountsModal(vehiclesUrl)
   initAlertsModal(vehiclesUrl)
+
+  document.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      for (const { modal, backdrop } of modals) {
+        if (modal.classList.contains('is-open')) {
+          setModalOpen(modal, backdrop, false)
+          break
+        }
+      }
+    }
+  })
 }

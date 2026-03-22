@@ -1,10 +1,46 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 
-import { createIconForFeature, clearIconCache } from '../markers'
+import { createIconForFeature, clearIconCache, getIconName } from '../markers'
 import type { VehicleFeature } from '../types'
 
 beforeEach(() => {
   clearIconCache()
+})
+
+describe('getIconName', () => {
+  it('returns rail-metro-red for red marker color', () => {
+    expect(getIconName({ 'marker-color': '#FA2D27' })).toBe('rail-metro-red')
+  })
+
+  it('returns rail-metro-blue for blue marker color', () => {
+    expect(getIconName({ 'marker-color': '#2F5DA6' })).toBe('rail-metro-blue')
+  })
+
+  it('returns rail-light for green marker color', () => {
+    expect(getIconName({ 'marker-color': '#008150' })).toBe('rail-light')
+  })
+
+  it('returns rail-metro-orange for orange marker color', () => {
+    expect(getIconName({ 'marker-color': '#FD8A03' })).toBe('rail-metro-orange')
+  })
+
+  it('returns rail for commuter rail marker color', () => {
+    expect(getIconName({ 'marker-color': '#7B388C' })).toBe('rail')
+  })
+
+  it('returns rail-amtrak for Amtrak routes', () => {
+    expect(getIconName({ route: 'Amtrak' })).toBe('rail-amtrak')
+    expect(getIconName({ route: 'Acela Express' })).toBe('rail-amtrak')
+    expect(getIconName({ route: 'Northeast Regional' })).toBe('rail-amtrak')
+  })
+
+  it('returns bus-silver for Silver Line', () => {
+    expect(getIconName({ route: 'SL1' })).toBe('bus-silver')
+  })
+
+  it('returns bus-yellow as default', () => {
+    expect(getIconName({})).toBe('bus-yellow')
+  })
 })
 
 describe('createIconForFeature caching', () => {

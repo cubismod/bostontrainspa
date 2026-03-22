@@ -8,6 +8,7 @@ import {
   setTrackedDisplayFromFeature,
   speedTierFromMph
 } from '../tracking'
+import type { VehicleFeature } from '../types'
 
 describe('buildTrackedVehicleDisplay', () => {
   it('returns route label, status, and speed separately when available', () => {
@@ -18,7 +19,7 @@ describe('buildTrackedVehicleDisplay', () => {
         status: 'IN_TRANSIT_TO',
         speed: 34
       }
-    })
+    } as VehicleFeature)
 
     expect(display).toEqual({
       label: 'Red -> Alewife',
@@ -34,7 +35,7 @@ describe('buildTrackedVehicleDisplay', () => {
         route: 'Green',
         status: 'STOPPED_AT'
       }
-    })
+    } as VehicleFeature)
 
     expect(display).toEqual({
       label: 'Green',
@@ -60,7 +61,7 @@ describe('buildTrackedVehicleDisplay', () => {
         status: 'IN_TRANSIT_TO',
         speed: 22
       }
-    })
+    } as VehicleFeature)
 
     expect(getTrackedStatus()).toBe('In Transit')
     expect(getTrackedSpeed()).toBe('22 mph')
@@ -71,7 +72,7 @@ describe('buildTrackedVehicleDisplay', () => {
         status: 'STOPPED_AT',
         speed: 0
       }
-    })
+    } as VehicleFeature)
 
     expect(getTrackedStatus()).toBe('Stopped')
     expect(getTrackedSpeed()).toBeNull()
