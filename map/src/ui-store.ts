@@ -1,0 +1,226 @@
+import Alpine from 'alpinejs'
+
+export type SseState = 'streaming' | 'connecting' | 'offline'
+
+export interface CountsRow {
+  key: string
+  label: string
+  RL: number
+  GL: number
+  BL: number
+  OL: number
+  SL: number
+  CR: number
+  total: number
+}
+
+export interface CountsTotals {
+  RL: number
+  GL: number
+  BL: number
+  OL: number
+  SL: number
+  CR: number
+  total: number
+}
+
+export interface AlertView {
+  id: string
+  header: string
+  effect: string
+  severityText: string
+  severityStyles: string
+  updatedAt: string
+}
+
+export interface TrackingDisplayState {
+  label: string
+  labelClasses: string
+  statusText: string
+  statusVisible: boolean
+  speedText: string
+  speedVisible: boolean
+  speedClasses: string
+  stopVisible: boolean
+}
+
+export interface UiStoreState {
+  modals: {
+    infoOpen: boolean
+    countsOpen: boolean
+    alertsOpen: boolean
+  }
+  sse: {
+    state: SseState
+    text: string
+    classes: string
+  }
+  tracking: TrackingDisplayState
+  followLocationActive: boolean
+  modeConflictText: string
+  counts: {
+    rows: CountsRow[]
+    totalsByLine: CountsTotals
+    error: string
+  }
+  alerts: {
+    items: AlertView[]
+    error: string
+  }
+}
+
+const sseTextByState: Record<SseState, string> = {
+  streaming: 'Streaming',
+  connecting: 'Connecting...',
+  offline: 'Offline'
+}
+
+const sseClassesByState: Record<SseState, string> = {
+  streaming: 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200',
+  connecting: 'border-sky-400/40 bg-sky-500/20 text-sky-200',
+  offline: 'border-slate-400/40 bg-slate-500/20 text-slate-200'
+}
+
+const defaultTracking: TrackingDisplayState = {
+  label: 'Off',
+  labelClasses: 'border-slate-400/40 bg-slate-500/20 text-slate-200',
+  statusText: '',
+  statusVisible: false,
+  speedText: '',
+  speedVisible: false,
+  speedClasses: 'border-slate-400/40 bg-slate-500/20 text-slate-200',
+  stopVisible: false
+}
+
+const defaultTotals: CountsTotals = {
+  RL: 0,
+  GL: 0,
+  BL: 0,
+  OL: 0,
+  SL: 0,
+  CR: 0,
+  total: 0
+}
+
+export function createUiStoreState(): UiStoreState {
+  return {
+    modals: {
+      infoOpen: false,
+      countsOpen: false,
+      alertsOpen: false
+    },
+    sse: {
+      state: 'connecting',
+      text: sseTextByState.connecting,
+      classes: sseClassesByState.connecting
+    },
+    tracking: { ...defaultTracking },
+    followLocationActive: false,
+    modeConflictText: '',
+    counts: {
+      rows: [],
+      totalsByLine: { ...defaultTotals },
+      error: ''
+    },
+    alerts: {
+      items: [],
+      error: ''
+    }
+  }
+}
+
+let uiState = createUiStoreState()
+let initialized = false
+
+export function initUiStore(): void {
+  if (initialized) return
+  ;(window as typeof window & { Alpine?: typeof Alpine }).Alpine = Alpine
+  Alpine.store('ui', uiState)
+  Alpine.start()
+  initialized = true
+}
+
+export function getUiStoreState(): UiStoreState {
+  if (!initialized) return uiState
+  return Alpine.store<UiStoreState>('ui')
+}
+
+export function setSseState(state: UiStoreState, next: SseState): boolean {
+  if (state.sse.state === next) return false
+  state.sse.state = next
+  state.sse.text = sseTextByState[next]
+  state.sse.classes = sseClassesByState[next]
+  return true
+}
+
+export function setModalState(
+  state: UiStoreState,
+  modal: 'infoOpen' | 'countsOpen' | 'alertsOpen',
+  isOpen: boolean
+): boolean {
+  if (state.modals[modal] === isOpen) return false
+  state.modals[modal] = isOpen
+  return true
+}
+
+export function setTrackingDisplayState(
+  state: UiStoreState,
+  next: TrackingDisplayState
+): boolean {
+  const current = state.tracking
+  if (
+    current.label === next.label &&
+    current.labelClasses === next.labelClasses &&
+    current.statusText === next.statusText &&
+    current.statusVisible === next.statusVisible &&
+    current.speedText === next.speedText &&
+    current.speedVisible === next.speedVisible &&
+    current.speedClasses === next.speedClasses &&
+    current.stopVisible === next.stopVisible
+  ) {
+    return false
+  }
+  state.tracking = { ...next }
+  return true
+}
+
+export function setFollowLocationActive(
+  state: UiStoreState,
+  isActive: boolean
+): boolean {
+  if (state.followLocationActive === isActive) return false
+  state.followLocationActive = isActive
+  return true
+}
+
+export function setModeConflictText(state: UiStoreState, text: string): boolean {
+  if (state.modeConflictText === text) return false
+  state.modeConflictText = text
+  return true
+}
+
+export function setCountsRows(
+  state: UiStoreState,
+  rows: CountsRow[],
+  totalsByLine: CountsTotals
+): void {
+  state.counts.rows = rows
+  state.counts.totalsByLine = { ...totalsByLine }
+  state.counts.error = ''
+}
+
+export function setCountsError(state: UiStoreState, message: string): void {
+  state.counts.rows = []
+  state.counts.totalsByLine = { ...defaultTotals }
+  state.counts.error = message
+}
+
+export function setAlertsItems(state: UiStoreState, items: AlertView[]): void {
+  state.alerts.items = items
+  state.alerts.error = ''
+}
+
+export function setAlertsError(state: UiStoreState, message: string): void {
+  state.alerts.items = []
+  state.alerts.error = message
+}

@@ -9,6 +9,7 @@
     "@maptiler/leaflet-maptilersdk": "^4.0.2",
     "@petoc/leaflet-double-touch-drag-zoom": "^1.0.3",
     "@sentry/browser": "^10.39.0",
+    "alpinejs": "^3.15.1",
     "@turf/along": "^7.2.0",
     "@turf/distance": "^7.2.0",
     "@turf/helpers": "^7.2.0",

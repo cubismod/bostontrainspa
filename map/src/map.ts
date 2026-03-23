@@ -52,6 +52,7 @@ import {
   updateSSEStatusUI,
   updateTrackingStatusUI
 } from './ui-state'
+import { getUiStoreState, initUiStore, setModeConflictText } from './ui-store'
 import { getCookie, return_colors, setCookie } from './utils'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
@@ -83,6 +84,8 @@ const map = L.map('map', {
   maxZoom: 50,
   zoomControl: false
 }).setView([42.36565, -71.05236], 13)
+
+initUiStore()
 
 initLeafletBottomOffset()
 
@@ -412,10 +415,7 @@ initPopupActions(document.getElementById('map')!, {
       followEl.checked = false
       setCookie('follow-location', 'false')
       const note = refs.modeConflict
-      if (note) {
-        note.textContent = 'Disabled Follow location while tracking a vehicle.'
-        note.style.display = 'inline'
-      }
+      if (note) setModeConflictText(getUiStoreState(), 'Disabled Follow location while tracking a vehicle.')
       const group =
         (followEl.closest('[data-control-group]') as HTMLElement) || null
       setFollowActiveState(group, false)
@@ -647,10 +647,7 @@ if (followLocationCheckbox) {
       // If user turns on follow location while tracking, stop tracking and inform
       if (trackedId()) {
         untrack(map, () => updateTrackingStatusUI())
-        if (note) {
-          note.textContent = 'Stopped tracking to follow your location.'
-          note.style.display = 'inline'
-        }
+        if (note) setModeConflictText(getUiStoreState(), 'Stopped tracking to follow your location.')
       }
       toggleLocationWatch(true)
       setCookie('follow-location', 'true')
@@ -661,8 +658,7 @@ if (followLocationCheckbox) {
       toggleLocationWatch(false)
       setCookie('follow-location', 'false')
       if (note) {
-        note.textContent = ''
-        note.style.display = 'none'
+        setModeConflictText(getUiStoreState(), '')
       }
       const group =
         (target.closest('[data-control-group]') as HTMLElement) || null

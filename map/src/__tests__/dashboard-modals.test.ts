@@ -18,10 +18,28 @@ describe('dashboard modal helpers', () => {
     })
 
     expect(result.rows).toHaveLength(2)
-    expect(result.rows[0]).toContain('Light Rail')
-    expect(result.rows[1]).toContain('Bus')
-    expect(result.rows[0]).toContain('>1<')
-    expect(result.rows[1]).toContain('>4<')
+    expect(result.rows[0]).toEqual({
+      key: 'light_rail',
+      label: 'Light Rail',
+      RL: 1,
+      GL: 2,
+      BL: 0,
+      OL: 0,
+      SL: 0,
+      CR: 0,
+      total: 3
+    })
+    expect(result.rows[1]).toEqual({
+      key: 'bus',
+      label: 'Bus',
+      RL: 0,
+      GL: 0,
+      BL: 0,
+      OL: 0,
+      SL: 4,
+      CR: 0,
+      total: 4
+    })
   })
 
   it('normalizes alerts payload shapes', () => {
