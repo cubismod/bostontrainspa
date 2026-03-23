@@ -131,7 +131,7 @@ body {
 
 /* Third-party hooks: Leaflet bottom controls */
 .leaflet-bottom {
-  bottom: 56px !important;
+  bottom: var(--leaflet-bottom-offset, 56px) !important;
 }
 
 /* ===== MBTA line colors ===== */

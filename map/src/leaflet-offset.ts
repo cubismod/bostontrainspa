@@ -1,0 +1,44 @@
+const LEAFLET_BOTTOM_OFFSET_VAR = '--leaflet-bottom-offset'
+const DEFAULT_LEAFLET_BOTTOM_OFFSET_PX = 56
+
+function getBottomMenuHeight(): number {
+  const bottomMenu = document.getElementById('bottom-menu')
+  if (!bottomMenu) return DEFAULT_LEAFLET_BOTTOM_OFFSET_PX
+
+  const { height } = bottomMenu.getBoundingClientRect()
+  if (!Number.isFinite(height) || height <= 0)
+    return DEFAULT_LEAFLET_BOTTOM_OFFSET_PX
+
+  return Math.ceil(height)
+}
+
+export function syncLeafletBottomOffset(): void {
+  document.documentElement.style.setProperty(
+    LEAFLET_BOTTOM_OFFSET_VAR,
+    `${getBottomMenuHeight()}px`
+  )
+}
+
+export function initLeafletBottomOffset(): void {
+  syncLeafletBottomOffset()
+
+  let rafId = 0
+  const scheduleSync = (): void => {
+    if (rafId !== 0) return
+    rafId = requestAnimationFrame(() => {
+      rafId = 0
+      syncLeafletBottomOffset()
+    })
+  }
+
+  window.addEventListener('resize', scheduleSync, { passive: true })
+  window.addEventListener('orientationchange', scheduleSync)
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const bottomMenu = document.getElementById('bottom-menu')
+    if (bottomMenu) {
+      const observer = new ResizeObserver(scheduleSync)
+      observer.observe(bottomMenu)
+    }
+  }
+}

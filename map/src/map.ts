@@ -26,6 +26,7 @@ import {
   shapesLayerGroups
 } from './layer-groups'
 import { hideMapLoadingOverlay, revealMap } from './loading-overlay'
+import { initLeafletBottomOffset } from './leaflet-offset'
 import {
   currentMarkers,
   handleMarkerPopupOpen,
@@ -82,6 +83,8 @@ const map = L.map('map', {
   maxZoom: 50,
   zoomControl: false
 }).setView([42.36565, -71.05236], 13)
+
+initLeafletBottomOffset()
 
 if (!isTouchDevice) {
   L.control
