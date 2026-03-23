@@ -1,3 +1,5 @@
+import { setMapLoadingOverlayVisible, type UiStoreState } from './ui-store'
+
 export const LOADING_OVERLAY_REMOVE_DELAY_MS = 350
 
 export function revealMap(mapElement: HTMLElement | null): void {
@@ -7,11 +9,12 @@ export function revealMap(mapElement: HTMLElement | null): void {
 }
 
 export function hideMapLoadingOverlay(
-  loadingOverlay: HTMLElement | null
+  loadingOverlay: HTMLElement | null,
+  state: UiStoreState
 ): void {
   if (!loadingOverlay) return
   loadingOverlay.classList.add('opacity-0', 'pointer-events-none')
   window.setTimeout(() => {
-    loadingOverlay.remove()
+    setMapLoadingOverlayVisible(state, false)
   }, LOADING_OVERLAY_REMOVE_DELAY_MS)
 }

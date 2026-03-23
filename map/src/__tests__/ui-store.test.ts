@@ -4,6 +4,10 @@ import {
   createUiStoreState,
   getUiStoreState,
   initUiStore,
+  setLayersHiddenWarningVisible,
+  setMapStyleToggleLabel,
+  setMapLoadingOverlayVisible,
+  setOffHoursWarningVisible,
   setSseState,
   setTrackingDisplayState
 } from '../ui-store'
@@ -51,10 +55,26 @@ describe('ui store update guards', () => {
   it('returns Alpine store proxy after init', () => {
     initUiStore()
 
-    const alpine = (window as Window & { Alpine?: { store: (name: string) => unknown } }).Alpine
+    const alpine = (
+      window as Window & { Alpine?: { store: (name: string) => unknown } }
+    ).Alpine
     const store = alpine?.store('ui')
 
     expect(store).toBeTruthy()
     expect(getUiStoreState()).toBe(store)
+  })
+
+  it('updates warning visibility and toggle labels in store', () => {
+    const state = createUiStoreState()
+
+    setMapLoadingOverlayVisible(state, false)
+    setOffHoursWarningVisible(state, true)
+    setLayersHiddenWarningVisible(state, true)
+    setMapStyleToggleLabel(state, 'Switch to Basic')
+
+    expect(state.mapLoadingOverlayVisible).toBe(false)
+    expect(state.offHoursWarningVisible).toBe(true)
+    expect(state.layersHiddenWarningVisible).toBe(true)
+    expect(state.mapStyleToggleLabel).toBe('Switch to Basic')
   })
 })

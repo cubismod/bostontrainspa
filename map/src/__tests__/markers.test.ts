@@ -1,6 +1,11 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 
-import { createIconForFeature, clearIconCache, getIconName } from '../markers'
+import {
+  clearIconCache,
+  createIconForFeature,
+  getIconName,
+  buildVehiclePopupContent
+} from '../markers'
 import type { VehicleFeature } from '../types'
 
 beforeEach(() => {
@@ -172,5 +177,33 @@ describe('createIconForFeature caching', () => {
     const redIcon = createIconForFeature(redFeature)
 
     expect(slIcon).not.toBe(redIcon)
+  })
+})
+
+describe('vehicle popup rendering', () => {
+  it('renders Alpine-driven popup template with action hooks', () => {
+    const feature: VehicleFeature = {
+      id: '1234',
+      geometry: {
+        type: 'Point',
+        coordinates: [-71.0599, 42.3601]
+      },
+      properties: {
+        route: 'Red',
+        status: 'IN_TRANSIT_TO',
+        stop: 'Park Street',
+        stop_eta: '3 min',
+        headsign: 'Alewife',
+        'marker-symbol': 'rail',
+        'marker-color': '#FA2D27'
+      }
+    }
+
+    const html = buildVehiclePopupContent(feature, [], false)
+
+    expect(html).toContain('x-data="window.__popupState(')
+    expect(html).toContain('x-text="route"')
+    expect(html).toContain('data-action="track-vehicle"')
+    expect(html).toContain(':data-vehicle-id="id"')
   })
 })

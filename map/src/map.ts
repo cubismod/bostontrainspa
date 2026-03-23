@@ -14,7 +14,9 @@ import { initDashboardModals } from './dashboard-modals'
 import { getDomRefs } from './dom-refs'
 import {
   createOverlayMaps,
+  checkAllVehicleLayersHidden,
   getLayerKeyFromDisplayName,
+  shouldShowOffHoursWarning,
   updateLayersWarning,
   updateOffHoursWarning
 } from './layer-control'
@@ -52,7 +54,15 @@ import {
   updateSSEStatusUI,
   updateTrackingStatusUI
 } from './ui-state'
-import { getUiStoreState, initUiStore, setModeConflictText } from './ui-store'
+import {
+  getUiStoreState,
+  initUiStore,
+  setDarkModeToggleLabel,
+  setLayersHiddenWarningVisible,
+  setMapStyleToggleLabel,
+  setModeConflictText,
+  setOffHoursWarningVisible
+} from './ui-store'
 import { getCookie, return_colors, setCookie } from './utils'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
@@ -228,6 +238,10 @@ function processVehicleData(
       hideMapLoading()
     }
     updateOffHoursWarning(currentMarkers.size)
+    setOffHoursWarningVisible(
+      getUiStoreState(),
+      shouldShowOffHoursWarning(currentMarkers.size)
+    )
     scheduleShapesLoad()
   })
 }
@@ -400,7 +414,7 @@ if (hasMapTilerKey && !slowConnection) {
 function hideMapLoading(): void {
   const refs = getDomRefs()
   revealMap(refs.mapEl)
-  hideMapLoadingOverlay(refs.mapLoadingOverlay)
+  hideMapLoadingOverlay(refs.mapLoadingOverlay, getUiStoreState())
 }
 
 // Event-delegated popup actions (replaces window globals)
@@ -415,7 +429,11 @@ initPopupActions(document.getElementById('map')!, {
       followEl.checked = false
       setCookie('follow-location', 'false')
       const note = refs.modeConflict
-      if (note) setModeConflictText(getUiStoreState(), 'Disabled Follow location while tracking a vehicle.')
+      if (note)
+        setModeConflictText(
+          getUiStoreState(),
+          'Disabled Follow location while tracking a vehicle.'
+        )
       const group =
         (followEl.closest('[data-control-group]') as HTMLElement) || null
       setFollowActiveState(group, false)
@@ -540,6 +558,10 @@ function rebuildOverlayControl() {
 rebuildOverlayControl()
 
 updateLayersWarning(layerStates)
+setLayersHiddenWarningVisible(
+  getUiStoreState(),
+  checkAllVehicleLayersHidden(layerStates)
+)
 
 hookZoom(map, () => latestFeatures)
 
@@ -587,6 +609,10 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   }
 
   updateLayersWarning(layerStates)
+  setLayersHiddenWarningVisible(
+    getUiStoreState(),
+    checkAllVehicleLayersHidden(layerStates)
+  )
 })
 
 // Function to start/stop location watching
@@ -647,7 +673,11 @@ if (followLocationCheckbox) {
       // If user turns on follow location while tracking, stop tracking and inform
       if (trackedId()) {
         untrack(map, () => updateTrackingStatusUI())
-        if (note) setModeConflictText(getUiStoreState(), 'Stopped tracking to follow your location.')
+        if (note)
+          setModeConflictText(
+            getUiStoreState(),
+            'Stopped tracking to follow your location.'
+          )
       }
       toggleLocationWatch(true)
       setCookie('follow-location', 'true')
@@ -672,6 +702,7 @@ initDashboardModals(vehicles_url)
 const toggleMapStyleButton = getDomRefs().toggleMapStyle
 if (toggleMapStyleButton) {
   let useStreets = false
+  setMapStyleToggleLabel(getUiStoreState(), 'Switch to Streets')
   toggleMapStyleButton.addEventListener('click', async () => {
     if (!mapTilerLayer) return
     useStreets = !useStreets
@@ -686,6 +717,10 @@ if (toggleMapStyleButton) {
     toggleMapStyleButton.textContent = useStreets
       ? 'Switch to Basic'
       : 'Switch to Streets'
+    setMapStyleToggleLabel(
+      getUiStoreState(),
+      useStreets ? 'Switch to Basic' : 'Switch to Streets'
+    )
 
     mapTilerLayer.setStyle(newStyle)
   })
@@ -693,6 +728,7 @@ if (toggleMapStyleButton) {
 
 const toggleDarkModeButton = getDomRefs().toggleDarkMode
 if (toggleDarkModeButton) {
+  setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
   toggleDarkModeButton.addEventListener('click', () => {
     const current = getEffectiveDarkMode()
     manualDarkMode = !current
@@ -709,5 +745,6 @@ if (toggleDarkModeButton) {
           : 'basic-v2'
       mapTilerLayer.setStyle(newStyle)
     }
+    setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
   })
 }

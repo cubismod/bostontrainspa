@@ -58,6 +58,11 @@ export interface UiStoreState {
   tracking: TrackingDisplayState
   followLocationActive: boolean
   modeConflictText: string
+  mapLoadingOverlayVisible: boolean
+  offHoursWarningVisible: boolean
+  layersHiddenWarningVisible: boolean
+  mapStyleToggleLabel: string
+  darkModeToggleLabel: string
   counts: {
     rows: CountsRow[]
     totalsByLine: CountsTotals
@@ -117,6 +122,11 @@ export function createUiStoreState(): UiStoreState {
     tracking: { ...defaultTracking },
     followLocationActive: false,
     modeConflictText: '',
+    mapLoadingOverlayVisible: true,
+    offHoursWarningVisible: false,
+    layersHiddenWarningVisible: false,
+    mapStyleToggleLabel: 'Switch to Streets',
+    darkModeToggleLabel: 'Toggle Dark Mode',
     counts: {
       rows: [],
       totalsByLine: { ...defaultTotals },
@@ -193,9 +203,57 @@ export function setFollowLocationActive(
   return true
 }
 
-export function setModeConflictText(state: UiStoreState, text: string): boolean {
+export function setModeConflictText(
+  state: UiStoreState,
+  text: string
+): boolean {
   if (state.modeConflictText === text) return false
   state.modeConflictText = text
+  return true
+}
+
+export function setMapLoadingOverlayVisible(
+  state: UiStoreState,
+  visible: boolean
+): boolean {
+  if (state.mapLoadingOverlayVisible === visible) return false
+  state.mapLoadingOverlayVisible = visible
+  return true
+}
+
+export function setOffHoursWarningVisible(
+  state: UiStoreState,
+  visible: boolean
+): boolean {
+  if (state.offHoursWarningVisible === visible) return false
+  state.offHoursWarningVisible = visible
+  return true
+}
+
+export function setLayersHiddenWarningVisible(
+  state: UiStoreState,
+  visible: boolean
+): boolean {
+  if (state.layersHiddenWarningVisible === visible) return false
+  state.layersHiddenWarningVisible = visible
+  return true
+}
+
+export function setMapStyleToggleLabel(
+  state: UiStoreState,
+  label: string
+): boolean {
+  if (state.mapStyleToggleLabel === label) return false
+  state.mapStyleToggleLabel = label
+  return true
+}
+
+export function setDarkModeToggleLabel(
+  state: UiStoreState,
+  label: string
+): boolean {
+  if (state.darkModeToggleLabel === label) return false
+  state.darkModeToggleLabel = label
   return true
 }
 

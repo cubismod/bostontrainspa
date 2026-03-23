@@ -82,7 +82,8 @@ const setTrackingDisplay = (
 export function updateTrackingStatusUI(): void {
   const refs = getDomRefs()
   const followGroup =
-    (refs.followLocation?.closest('[data-control-group]') as HTMLElement) || null
+    (refs.followLocation?.closest('[data-control-group]') as HTMLElement) ||
+    null
   const state = getUiStoreState()
   if (trackedId()) {
     const label = getTrackedLabel()
@@ -105,7 +106,10 @@ export function updateTrackingStatusUI(): void {
         state,
         'Disabled Follow location while tracking a vehicle.'
       )
-    } else if (!fl?.checked && state.modeConflictText.includes('Disabled Follow')) {
+    } else if (
+      !fl?.checked &&
+      state.modeConflictText.includes('Disabled Follow')
+    ) {
       setModeConflictText(state, '')
     }
     setFollowActiveState(followGroup, false)
@@ -125,8 +129,6 @@ export function updateTrackingStatusUI(): void {
   }
 }
 
-export function updateSSEStatusUI(
-  state: SseState
-): void {
+export function updateSSEStatusUI(state: SseState): void {
   setSseState(getUiStoreState(), state)
 }

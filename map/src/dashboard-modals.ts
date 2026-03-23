@@ -35,10 +35,7 @@ type ModalKey = 'infoOpen' | 'countsOpen' | 'alertsOpen'
 
 const modalStack: ModalKey[] = []
 
-const setModalOpen = (
-  modal: ModalKey,
-  isOpen: boolean
-): void => {
+const setModalOpen = (modal: ModalKey, isOpen: boolean): void => {
   const state = getUiStoreState()
   setModalState(state, modal, isOpen)
   if (isOpen) {
@@ -192,7 +189,9 @@ function initInfoModal(): void {
     const isOpening = !getUiStoreState().modals.infoOpen
     setModalOpen('infoOpen', isOpening)
   })
-  infoCloseButton.addEventListener('click', () => setModalOpen('infoOpen', false))
+  infoCloseButton.addEventListener('click', () =>
+    setModalOpen('infoOpen', false)
+  )
   infoBackdrop.addEventListener('click', () => setModalOpen('infoOpen', false))
 }
 
@@ -225,7 +224,9 @@ function initCountsModal(vehiclesUrl: string): void {
   countsCloseButton.addEventListener('click', () =>
     setModalOpen('countsOpen', false)
   )
-  countsBackdrop.addEventListener('click', () => setModalOpen('countsOpen', false))
+  countsBackdrop.addEventListener('click', () =>
+    setModalOpen('countsOpen', false)
+  )
 }
 
 function initAlertsModal(vehiclesUrl: string): void {
@@ -257,7 +258,9 @@ function initAlertsModal(vehiclesUrl: string): void {
   alertsCloseButton.addEventListener('click', () =>
     setModalOpen('alertsOpen', false)
   )
-  alertsBackdrop.addEventListener('click', () => setModalOpen('alertsOpen', false))
+  alertsBackdrop.addEventListener('click', () =>
+    setModalOpen('alertsOpen', false)
+  )
 }
 
 export function initDashboardModals(vehiclesUrl: string): void {
