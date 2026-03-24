@@ -13,10 +13,13 @@ function getBottomMenuHeight(): number {
 }
 
 export function syncLeafletBottomOffset(): void {
-  document.documentElement.style.setProperty(
-    LEAFLET_BOTTOM_OFFSET_VAR,
-    `${getBottomMenuHeight()}px`
-  )
+  const offset = `${getBottomMenuHeight()}px`
+
+  document.documentElement.style.setProperty(LEAFLET_BOTTOM_OFFSET_VAR, offset)
+
+  document.querySelectorAll<HTMLElement>('.leaflet-bottom').forEach((el) => {
+    el.style.setProperty('bottom', offset, 'important')
+  })
 }
 
 export function initLeafletBottomOffset(): void {
