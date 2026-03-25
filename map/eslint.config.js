@@ -29,8 +29,7 @@ export default [
           varsIgnorePattern: '^_',
           caughtErrors: 'none'
         }
-      ],
-      'import/order': 'off'
+      ]
     },
     settings: {
       'import/resolver': {

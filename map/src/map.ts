@@ -14,11 +14,9 @@ import { initDashboardModals } from './dashboard-modals'
 import { getDomRefs } from './dom-refs'
 import {
   createOverlayMaps,
-  checkAllVehicleLayersHidden,
   getLayerKeyFromDisplayName,
-  shouldShowOffHoursWarning,
-  updateLayersWarning,
-  updateOffHoursWarning
+  shouldShowLayersWarning,
+  shouldShowOffHoursWarning
 } from './layer-control'
 import {
   enableClustering,
@@ -237,7 +235,6 @@ function processVehicleData(
       mapLoading = false
       hideMapLoading()
     }
-    updateOffHoursWarning(currentMarkers.size)
     setOffHoursWarningVisible(
       getUiStoreState(),
       shouldShowOffHoursWarning(currentMarkers.size)
@@ -557,10 +554,9 @@ function rebuildOverlayControl() {
 
 rebuildOverlayControl()
 
-updateLayersWarning(layerStates)
 setLayersHiddenWarningVisible(
   getUiStoreState(),
-  checkAllVehicleLayersHidden(layerStates)
+  shouldShowLayersWarning(layerStates)
 )
 
 hookZoom(map, () => latestFeatures)
@@ -608,10 +604,9 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
     scheduleShapesLoad()
   }
 
-  updateLayersWarning(layerStates)
   setLayersHiddenWarningVisible(
     getUiStoreState(),
-    checkAllVehicleLayersHidden(layerStates)
+    shouldShowLayersWarning(layerStates)
   )
 })
 

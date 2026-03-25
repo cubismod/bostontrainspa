@@ -409,7 +409,10 @@ export function buildVehiclePopupContent(
     trackAction: isTracking ? 'untrack-vehicle' : 'track-vehicle',
     trackLabel
   }
-  const encodedState = encodeURIComponent(JSON.stringify(popupState))
+  const encodedState = encodeURIComponent(JSON.stringify(popupState)).replace(
+    /'/g,
+    '%27'
+  )
 
   return `<div class="${popupLayoutClasses.shell}" x-data="window.__popupState('${encodedState}')">
     <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}" x-text="route"></h4>

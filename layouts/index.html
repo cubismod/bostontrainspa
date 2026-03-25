@@ -1,5 +1,10 @@
 {{ define "head" }}
 <link rel="stylesheet" href="/app.css" />
+<style>
+  [x-cloak] {
+    display: none !important;
+  }
+</style>
 {{ end }} {{ define "main" }}
 <div x-data>
   <div class="fixed inset-0">
@@ -48,6 +53,7 @@
     id="off-hours-warning"
     class="absolute left-1/2 top-14 z-[700] -translate-x-1/2 rounded-md bg-blue-600/90 px-4 py-2 text-sm font-medium text-white shadow-lg"
     x-show="$store.ui.offHoursWarningVisible"
+    x-cloak
   >
     🌙 No vehicles are currently in service.
   </div>
@@ -56,6 +62,7 @@
     id="layers-hidden-warning"
     class="absolute left-1/2 top-14 z-[700] -translate-x-1/2 rounded-md bg-amber-500/90 px-4 py-2 text-sm font-medium text-white shadow-lg"
     x-show="$store.ui.layersHiddenWarningVisible"
+    x-cloak
   >
     ⚠️ All vehicle layers are hidden. Open the layers control (top right) to
     display transit vehicles.
@@ -108,6 +115,7 @@
             class="rounded-md border border-sky-400/40 bg-sky-500/20 px-1 py-0.5 text-[0.62rem] font-semibold text-sky-200"
             x-show="$store.ui.tracking.statusVisible"
             x-text="$store.ui.tracking.statusText"
+            x-cloak
           ></span>
           <span
             id="tracking-speed-text"
@@ -115,12 +123,14 @@
             x-show="$store.ui.tracking.speedVisible"
             :class="$store.ui.tracking.speedClasses"
             x-text="$store.ui.tracking.speedText"
+            x-cloak
           ></span>
         </span>
         <button
           id="tracking-stop-btn"
           class="appearance-none items-center justify-center rounded-md border border-red-500 bg-red-500/10 px-2 py-[2px] text-xs text-red-500 transition hover:bg-red-500 hover:text-white active:scale-95 max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[0.65rem]"
           x-show="$store.ui.tracking.stopVisible"
+          x-cloak
           aria-label="Stop tracking"
           title="Stop tracking"
         >
@@ -161,6 +171,7 @@
           class="text-xs text-slate-500 max-[480px]:text-[0.6rem]"
           x-show="$store.ui.modeConflictText"
           x-text="$store.ui.modeConflictText"
+          x-cloak
         ></span>
       </div>
     </div>

@@ -69,12 +69,6 @@ export function isOffHours(): boolean {
   return totalMinutes >= 90 && totalMinutes < 300
 }
 
-export function updateOffHoursWarning(vehicleCount: number): void {
-  const warning = document.getElementById('off-hours-warning')
-  if (!warning) return
-  warning.classList.toggle('hidden', !shouldShowOffHoursWarning(vehicleCount))
-}
-
 export function shouldShowOffHoursWarning(vehicleCount: number): boolean {
   return vehicleCount === 0 && isOffHours()
 }
@@ -84,14 +78,6 @@ export function checkAllVehicleLayersHidden(
 ): boolean {
   const anyVisible = vehicleLayerKeys.some((key) => layerStates[key] !== false)
   return !anyVisible
-}
-
-export function updateLayersWarning(
-  layerStates: Record<string, boolean>
-): void {
-  const warning = document.getElementById('layers-hidden-warning')
-  if (!warning) return
-  warning.classList.toggle('hidden', !shouldShowLayersWarning(layerStates))
 }
 
 export function shouldShowLayersWarning(

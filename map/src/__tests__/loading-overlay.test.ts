@@ -27,7 +27,7 @@ describe('loading overlay helpers', () => {
     expect(map.classList.contains('opacity-100')).toBe(true)
   })
 
-  it('fades and removes the loading overlay after the delay', () => {
+  it('fades the loading overlay and hides it after the delay', () => {
     const overlay = document.createElement('div')
     document.body.appendChild(overlay)
     const state = createUiStoreState()

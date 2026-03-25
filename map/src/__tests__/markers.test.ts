@@ -206,4 +206,26 @@ describe('vehicle popup rendering', () => {
     expect(html).toContain('data-action="track-vehicle"')
     expect(html).toContain(':data-vehicle-id="id"')
   })
+
+  it('escapes apostrophes in encoded popup state', () => {
+    const feature: VehicleFeature = {
+      id: '1234',
+      geometry: {
+        type: 'Point',
+        coordinates: [-71.0599, 42.3601]
+      },
+      properties: {
+        route: 'Red',
+        status: 'IN_TRANSIT_TO',
+        stop: "O'Brien Station",
+        headsign: "O'Brien",
+        'marker-symbol': 'rail',
+        'marker-color': '#FA2D27'
+      }
+    }
+
+    const html = buildVehiclePopupContent(feature, [], false)
+
+    expect(html).toContain('%27')
+  })
 })
