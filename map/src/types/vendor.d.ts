@@ -104,6 +104,16 @@ declare module 'leaflet.markercluster/dist/MarkerCluster.Default.css' {
   export default content
 }
 
+declare module 'alpinejs' {
+  interface AlpineLike {
+    start: () => void
+    store: <T>(name: string, value?: T) => T
+  }
+
+  const Alpine: AlpineLike
+  export default Alpine
+}
+
 declare const __APP_RELEASE__: string
 
 interface ImportMetaEnv {

@@ -15,8 +15,8 @@ import { getDomRefs } from './dom-refs'
 import {
   createOverlayMaps,
   getLayerKeyFromDisplayName,
-  updateLayersWarning,
-  updateOffHoursWarning
+  shouldShowLayersWarning,
+  shouldShowOffHoursWarning
 } from './layer-control'
 import {
   enableClustering,
@@ -52,6 +52,15 @@ import {
   updateSSEStatusUI,
   updateTrackingStatusUI
 } from './ui-state'
+import {
+  getUiStoreState,
+  initUiStore,
+  setDarkModeToggleLabel,
+  setLayersHiddenWarningVisible,
+  setMapStyleToggleLabel,
+  setModeConflictText,
+  setOffHoursWarningVisible
+} from './ui-store'
 import { getCookie, return_colors, setCookie } from './utils'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
@@ -84,6 +93,8 @@ const map = L.map('map', {
   zoomControl: false
 }).setView([42.36565, -71.05236], 13)
 
+initUiStore()
+
 initLeafletBottomOffset()
 
 if (!isTouchDevice) {
@@ -114,7 +125,13 @@ map.on('popupclose', () => {
 
 const { vehiclesUrl: vehicles_url, bosUrl: bos_url, mtKey } = getConfig()
 
-// Helper function to convert features object to array
+/**
+ * Normalizes vehicle collections from array or id-keyed object payloads into
+ * a flat array for downstream rendering.
+ *
+ * @param features - Vehicle collection in snapshot or map form.
+ * @returns Normalized feature array.
+ */
 function getFeaturesArray(
   features: VehicleFeature[] | Record<string, VehicleFeature> | null | undefined
 ): VehicleFeature[] {
@@ -131,6 +148,13 @@ let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 
+/**
+ * Applies one vehicle payload frame to map and UI state, including marker
+ * reconciliation, clustering transitions, tracking overlays, warnings, and
+ * deferred shape loading.
+ *
+ * @param data - Normalized SSE payload or null when unavailable.
+ */
 function processVehicleData(
   data: {
     type?: string
@@ -224,7 +248,10 @@ function processVehicleData(
       mapLoading = false
       hideMapLoading()
     }
-    updateOffHoursWarning(currentMarkers.size)
+    setOffHoursWarningVisible(
+      getUiStoreState(),
+      shouldShowOffHoursWarning(currentMarkers.size)
+    )
     scheduleShapesLoad()
   })
 }
@@ -302,6 +329,10 @@ function loadShapesOnce(): Promise<void> {
 }
 
 let shapesLoadScheduled = false
+/**
+ * Defers expensive shape loading until idle time (or timeout fallback) while
+ * ensures only one scheduled load attempt exists at a time.
+ */
 function scheduleShapesLoad(): void {
   if (baseLayerLoaded || shapesLoadScheduled || shapesLoadInFlight) return
   shapesLoadScheduled = true
@@ -397,7 +428,7 @@ if (hasMapTilerKey && !slowConnection) {
 function hideMapLoading(): void {
   const refs = getDomRefs()
   revealMap(refs.mapEl)
-  hideMapLoadingOverlay(refs.mapLoadingOverlay)
+  hideMapLoadingOverlay(refs.mapLoadingOverlay, getUiStoreState())
 }
 
 // Event-delegated popup actions (replaces window globals)
@@ -412,10 +443,11 @@ initPopupActions(document.getElementById('map')!, {
       followEl.checked = false
       setCookie('follow-location', 'false')
       const note = refs.modeConflict
-      if (note) {
-        note.textContent = 'Disabled Follow location while tracking a vehicle.'
-        note.style.display = 'inline'
-      }
+      if (note)
+        setModeConflictText(
+          getUiStoreState(),
+          'Disabled Follow location while tracking a vehicle.'
+        )
       const group =
         (followEl.closest('[data-control-group]') as HTMLElement) || null
       setFollowActiveState(group, false)
@@ -539,7 +571,10 @@ function rebuildOverlayControl() {
 
 rebuildOverlayControl()
 
-updateLayersWarning(layerStates)
+setLayersHiddenWarningVisible(
+  getUiStoreState(),
+  shouldShowLayersWarning(layerStates)
+)
 
 hookZoom(map, () => latestFeatures)
 
@@ -586,10 +621,18 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
     scheduleShapesLoad()
   }
 
-  updateLayersWarning(layerStates)
+  setLayersHiddenWarningVisible(
+    getUiStoreState(),
+    shouldShowLayersWarning(layerStates)
+  )
 })
 
-// Function to start/stop location watching
+/**
+ * Starts or stops high-accuracy geolocation watch mode and forwards updates
+ * into existing Leaflet `locationfound`/`locationerror` event flows.
+ *
+ * @param enabled - Whether continuous location following should be active.
+ */
 function toggleLocationWatch(enabled: boolean): void {
   if (enabled) {
     locationWatchID = navigator.geolocation.watchPosition(
@@ -647,10 +690,11 @@ if (followLocationCheckbox) {
       // If user turns on follow location while tracking, stop tracking and inform
       if (trackedId()) {
         untrack(map, () => updateTrackingStatusUI())
-        if (note) {
-          note.textContent = 'Stopped tracking to follow your location.'
-          note.style.display = 'inline'
-        }
+        if (note)
+          setModeConflictText(
+            getUiStoreState(),
+            'Stopped tracking to follow your location.'
+          )
       }
       toggleLocationWatch(true)
       setCookie('follow-location', 'true')
@@ -661,8 +705,7 @@ if (followLocationCheckbox) {
       toggleLocationWatch(false)
       setCookie('follow-location', 'false')
       if (note) {
-        note.textContent = ''
-        note.style.display = 'none'
+        setModeConflictText(getUiStoreState(), '')
       }
       const group =
         (target.closest('[data-control-group]') as HTMLElement) || null
@@ -676,6 +719,7 @@ initDashboardModals(vehicles_url)
 const toggleMapStyleButton = getDomRefs().toggleMapStyle
 if (toggleMapStyleButton) {
   let useStreets = false
+  setMapStyleToggleLabel(getUiStoreState(), 'Switch to Streets')
   toggleMapStyleButton.addEventListener('click', async () => {
     if (!mapTilerLayer) return
     useStreets = !useStreets
@@ -690,6 +734,10 @@ if (toggleMapStyleButton) {
     toggleMapStyleButton.textContent = useStreets
       ? 'Switch to Basic'
       : 'Switch to Streets'
+    setMapStyleToggleLabel(
+      getUiStoreState(),
+      useStreets ? 'Switch to Basic' : 'Switch to Streets'
+    )
 
     mapTilerLayer.setStyle(newStyle)
   })
@@ -697,6 +745,7 @@ if (toggleMapStyleButton) {
 
 const toggleDarkModeButton = getDomRefs().toggleDarkMode
 if (toggleDarkModeButton) {
+  setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
   toggleDarkModeButton.addEventListener('click', () => {
     const current = getEffectiveDarkMode()
     manualDarkMode = !current
@@ -713,5 +762,6 @@ if (toggleDarkModeButton) {
           : 'basic-v2'
       mapTilerLayer.setStyle(newStyle)
     }
+    setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
   })
 }

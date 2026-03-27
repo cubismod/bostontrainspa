@@ -1,6 +1,19 @@
+import {
+  getUiStoreState,
+  setAlertsError,
+  setAlertsItems,
+  setCountsError,
+  setCountsRows,
+  setModalState,
+  type AlertView,
+  type CountsRow,
+  type CountsTotals
+} from './ui-store'
+
 type CountsByType = Record<string, Record<string, number>>
 
 type AlertEntity = {
+  id?: string
   attributes?: {
     severity?: number
     header?: string
@@ -18,40 +31,62 @@ const vehicleTypeLabels: Record<string, string> = {
   bus: 'Bus'
 }
 
-const lineKeys = ['RL', 'GL', 'BL', 'OL', 'SL', 'CR']
+type ModalKey = 'infoOpen' | 'countsOpen' | 'alertsOpen'
 
-const modals: Array<{ modal: HTMLElement; backdrop: HTMLElement }> = []
+const modalStack: ModalKey[] = []
 
-const setModalOpen = (
-  modal: HTMLElement | null,
-  backdrop: HTMLElement | null,
-  isOpen: boolean
-): void => {
-  if (!modal || !backdrop) return
-  modal.classList.toggle('is-open', isOpen)
-  backdrop.classList.toggle('is-open', isOpen)
-  modal.setAttribute('aria-hidden', (!isOpen).toString())
-  backdrop.setAttribute('aria-hidden', (!isOpen).toString())
-  modal.hidden = !isOpen
-  backdrop.hidden = !isOpen
+/**
+ * Updates modal visibility in shared UI state while maintaining an LIFO stack
+ * of currently opened modals used by the global Escape-key handler.
+ *
+ * @param modal - Modal state key to toggle.
+ * @param isOpen - Whether the modal should be opened or closed.
+ */
+const setModalOpen = (modal: ModalKey, isOpen: boolean): void => {
+  const state = getUiStoreState()
+  setModalState(state, modal, isOpen)
+  if (isOpen) {
+    const index = modalStack.indexOf(modal)
+    if (index !== -1) {
+      modalStack.splice(index, 1)
+    }
+    modalStack.push(modal)
+    return
+  }
+  const index = modalStack.indexOf(modal)
+  if (index !== -1) {
+    modalStack.splice(index, 1)
+  }
 }
 
 export function buildCountsRows(countsByType: CountsByType): {
-  rows: string[]
+  rows: CountsRow[]
 } {
-  const rows: string[] = []
+  const rows: CountsRow[] = []
   for (const [type, counts] of Object.entries(countsByType)) {
-    const label = vehicleTypeLabels[type] || type
-    let cells = `<td class="py-3 pl-2 text-left text-slate-300">${label}</td>`
-    for (const line of lineKeys) {
-      cells += `<td class="py-3 pl-2 pr-2 text-right text-slate-200">${counts[line] || 0}</td>`
-    }
-    cells += `<td class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200">${counts.total || 0}</td>`
-    rows.push(cells)
+    rows.push({
+      key: type,
+      label: vehicleTypeLabels[type] || type,
+      RL: counts.RL || 0,
+      GL: counts.GL || 0,
+      BL: counts.BL || 0,
+      OL: counts.OL || 0,
+      SL: counts.SL || 0,
+      CR: counts.CR || 0,
+      total: counts.total || 0
+    })
   }
   return { rows }
 }
 
+/**
+ * Normalizes alert API responses so downstream code can always work with an
+ * array regardless of whether alerts are returned directly or nested under
+ * a `data` field.
+ *
+ * @param data - Unknown API response payload.
+ * @returns Array of alert entities, or an empty array when shape is invalid.
+ */
 export function normalizeAlertsResponse(data: unknown): AlertEntity[] {
   if (Array.isArray(data)) return data as AlertEntity[]
   if (typeof data === 'object' && data !== null && 'data' in data) {
@@ -74,9 +109,43 @@ export function getSeverityMeta(severity: number): {
   return { styles: 'border-sky-500 bg-sky-500/10', text: 'Info' }
 }
 
+function toCountsTotals(data: unknown): CountsTotals {
+  const maybeTotals = (data || {}) as Partial<CountsTotals>
+  return {
+    RL: maybeTotals.RL || 0,
+    GL: maybeTotals.GL || 0,
+    BL: maybeTotals.BL || 0,
+    OL: maybeTotals.OL || 0,
+    SL: maybeTotals.SL || 0,
+    CR: maybeTotals.CR || 0,
+    total: maybeTotals.total || 0
+  }
+}
+
+function toAlertView(alert: AlertEntity): AlertView {
+  const severity = alert.attributes?.severity || 0
+  const severityMeta = getSeverityMeta(severity)
+  const updatedAt = alert.attributes?.updated_at
+    ? new Date(alert.attributes.updated_at).toLocaleString('en-US', {
+        timeZone: 'America/New_York',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      })
+    : ''
+  return {
+    id: alert.id || `${alert.attributes?.header || 'alert'}-${updatedAt}`,
+    header: alert.attributes?.header || 'Alert',
+    effect: alert.attributes?.effect || '',
+    severityText: severityMeta.text,
+    severityStyles: severityMeta.styles,
+    updatedAt
+  }
+}
+
 async function fetchAndPopulateCounts(vehiclesUrl: string): Promise<void> {
-  const tbody = document.getElementById('counts-table-body')
-  if (!tbody) return
+  const state = getUiStoreState()
 
   try {
     const response = await fetch(`${vehiclesUrl}/vehicles/counts`)
@@ -86,50 +155,19 @@ async function fetchAndPopulateCounts(vehiclesUrl: string): Promise<void> {
     if (!data.success || !data.counts) throw new Error('Invalid response')
 
     const { rows } = buildCountsRows(data.counts as CountsByType)
-    tbody.innerHTML = ''
-    rows.forEach((cells) => {
-      const row = document.createElement('tr')
-      row.className = 'hover:bg-white/5'
-      row.innerHTML = cells
-      tbody.appendChild(row)
-    })
-
-    const totals = data.totals_by_line
-    ;(document.getElementById('total-rl') as HTMLElement).textContent = String(
-      totals.RL || 0
-    )
-    ;(document.getElementById('total-gl') as HTMLElement).textContent = String(
-      totals.GL || 0
-    )
-    ;(document.getElementById('total-bl') as HTMLElement).textContent = String(
-      totals.BL || 0
-    )
-    ;(document.getElementById('total-ol') as HTMLElement).textContent = String(
-      totals.OL || 0
-    )
-    ;(document.getElementById('total-sl') as HTMLElement).textContent = String(
-      totals.SL || 0
-    )
-    ;(document.getElementById('total-cr') as HTMLElement).textContent = String(
-      totals.CR || 0
-    )
-    ;(document.getElementById('total-all') as HTMLElement).textContent = String(
-      totals.total || 0
-    )
+    setCountsRows(state, rows, toCountsTotals(data.totals_by_line))
   } catch (error) {
     console.error('Failed to fetch vehicle counts:', error)
     Sentry.withScope((scope) => {
       scope.setContext('fetch', { endpoint: `${vehiclesUrl}/vehicles/counts` })
       Sentry.captureException(error)
     })
-    tbody.innerHTML =
-      '<tr><td colspan="8" class="py-4 text-center text-red-400">Failed to load counts</td></tr>'
+    setCountsError(state, 'Failed to load counts')
   }
 }
 
 async function fetchAndPopulateAlerts(vehiclesUrl: string): Promise<void> {
-  const container = document.getElementById('alerts-list')
-  if (!container) return
+  const state = getUiStoreState()
 
   try {
     const response = await fetch(`${vehiclesUrl}/alerts`)
@@ -137,57 +175,14 @@ async function fetchAndPopulateAlerts(vehiclesUrl: string): Promise<void> {
     const data = await response.json()
 
     const alerts = normalizeAlertsResponse(data)
-    if (alerts.length === 0) {
-      container.innerHTML =
-        '<p class="text-sm text-slate-400">No active alerts</p>'
-      return
-    }
-
-    container.innerHTML = ''
-
-    for (const alert of alerts) {
-      const severity = alert.attributes?.severity || 0
-      const severityMeta = getSeverityMeta(severity)
-
-      const alertEl = document.createElement('div')
-      alertEl.className = `rounded-lg border p-3 ${severityMeta.styles}`
-
-      const updatedAt = alert.attributes?.updated_at
-        ? new Date(alert.attributes.updated_at).toLocaleString('en-US', {
-            timeZone: 'America/New_York',
-            month: 'short',
-            day: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit'
-          })
-        : ''
-
-      const header = document.createElement('div')
-      header.className = 'flex items-center justify-between gap-2 mb-1'
-      header.innerHTML = `
-        <div class="flex flex-col gap-0.5">
-          <span class="text-xs font-semibold text-slate-300">${alert.attributes?.header || 'Alert'}</span>
-          ${updatedAt ? `<span class="text-[10px] text-slate-500">${updatedAt}</span>` : ''}
-        </div>
-        <span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/10 text-slate-300 shrink-0">${severityMeta.text}</span>
-      `
-
-      const body = document.createElement('p')
-      body.className = 'text-xs text-slate-400'
-      body.textContent = alert.attributes?.effect || ''
-
-      alertEl.appendChild(header)
-      alertEl.appendChild(body)
-      container.appendChild(alertEl)
-    }
+    setAlertsItems(state, alerts.map(toAlertView))
   } catch (error) {
     console.error('Failed to fetch alerts:', error)
     Sentry.withScope((scope) => {
       scope.setContext('fetch', { endpoint: `${vehiclesUrl}/alerts` })
       Sentry.captureException(error)
     })
-    container.innerHTML =
-      '<p class="text-sm text-red-400">Failed to load alerts</p>'
+    setAlertsError(state, 'Failed to load alerts')
   }
 }
 
@@ -206,19 +201,13 @@ function initInfoModal(): void {
   if (!infoButton || !infoModal || !infoBackdrop || !infoCloseButton) return
 
   infoButton.addEventListener('click', () => {
-    setModalOpen(
-      infoModal,
-      infoBackdrop,
-      !infoModal.classList.contains('is-open')
-    )
+    const isOpening = !getUiStoreState().modals.infoOpen
+    setModalOpen('infoOpen', isOpening)
   })
   infoCloseButton.addEventListener('click', () =>
-    setModalOpen(infoModal, infoBackdrop, false)
+    setModalOpen('infoOpen', false)
   )
-  infoBackdrop.addEventListener('click', () =>
-    setModalOpen(infoModal, infoBackdrop, false)
-  )
-  modals.push({ modal: infoModal, backdrop: infoBackdrop })
+  infoBackdrop.addEventListener('click', () => setModalOpen('infoOpen', false))
 }
 
 function initCountsModal(vehiclesUrl: string): void {
@@ -240,20 +229,19 @@ function initCountsModal(vehiclesUrl: string): void {
 
   let countsLoaded = false
   countsButton.addEventListener('click', () => {
-    const isOpening = !countsModal.classList.contains('is-open')
-    setModalOpen(countsModal, countsBackdrop, isOpening)
+    const isOpening = !getUiStoreState().modals.countsOpen
+    setModalOpen('countsOpen', isOpening)
     if (isOpening && !countsLoaded) {
       countsLoaded = true
       fetchAndPopulateCounts(vehiclesUrl)
     }
   })
   countsCloseButton.addEventListener('click', () =>
-    setModalOpen(countsModal, countsBackdrop, false)
+    setModalOpen('countsOpen', false)
   )
   countsBackdrop.addEventListener('click', () =>
-    setModalOpen(countsModal, countsBackdrop, false)
+    setModalOpen('countsOpen', false)
   )
-  modals.push({ modal: countsModal, backdrop: countsBackdrop })
 }
 
 function initAlertsModal(vehiclesUrl: string): void {
@@ -275,20 +263,19 @@ function initAlertsModal(vehiclesUrl: string): void {
 
   let alertsLoaded = false
   alertsButton.addEventListener('click', () => {
-    const isOpening = !alertsModal.classList.contains('is-open')
-    setModalOpen(alertsModal, alertsBackdrop, isOpening)
+    const isOpening = !getUiStoreState().modals.alertsOpen
+    setModalOpen('alertsOpen', isOpening)
     if (isOpening && !alertsLoaded) {
       alertsLoaded = true
       fetchAndPopulateAlerts(vehiclesUrl)
     }
   })
   alertsCloseButton.addEventListener('click', () =>
-    setModalOpen(alertsModal, alertsBackdrop, false)
+    setModalOpen('alertsOpen', false)
   )
   alertsBackdrop.addEventListener('click', () =>
-    setModalOpen(alertsModal, alertsBackdrop, false)
+    setModalOpen('alertsOpen', false)
   )
-  modals.push({ modal: alertsModal, backdrop: alertsBackdrop })
 }
 
 export function initDashboardModals(vehiclesUrl: string): void {
@@ -298,12 +285,8 @@ export function initDashboardModals(vehiclesUrl: string): void {
 
   document.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
-      for (const { modal, backdrop } of modals) {
-        if (modal.classList.contains('is-open')) {
-          setModalOpen(modal, backdrop, false)
-          break
-        }
-      }
+      const topModal = modalStack.pop()
+      if (topModal) setModalOpen(topModal, false)
     }
   })
 }

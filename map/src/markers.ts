@@ -129,6 +129,14 @@ export function getIconName(props: {
   }
 }
 
+/**
+ * Builds a Leaflet marker for one feature, including optional geometry
+ * snapping to route shapes and route-specific icon selection.
+ *
+ * @param feature - Vehicle or stop feature to render.
+ * @param latlng - Raw feature position.
+ * @returns Leaflet marker configured for map display.
+ */
 export function pointToLayer(
   feature: VehicleFeature,
   latlng: L.LatLng
@@ -256,6 +264,35 @@ export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
 // Global variable to store all vehicle features for stop predictions
 let allVehicleFeatures: VehicleFeature[] = []
 
+type PopupVehicleState = {
+  id: string
+  route: string
+  stopHtml: string
+  destination: string
+  status: string
+  vehicleId: string
+  eta: string
+  speed: string
+  occupancy: string
+  platform: string
+  updatedTime: string
+  alertsHtml: string
+  showTrack: boolean
+  trackAction: 'track-vehicle' | 'untrack-vehicle'
+  trackLabel: string
+}
+
+function ensurePopupStateFactory(): void {
+  if (typeof window === 'undefined') return
+  const popupWindow = window as typeof window & {
+    __popupState?: (encoded: string) => PopupVehicleState
+  }
+  if (typeof popupWindow.__popupState === 'function') return
+  popupWindow.__popupState = (encoded: string): PopupVehicleState => {
+    return JSON.parse(decodeURIComponent(encoded)) as PopupVehicleState
+  }
+}
+
 export function updateVehicleFeatures(features: VehicleFeature[]): void {
   allVehicleFeatures = features
 }
@@ -311,11 +348,23 @@ function getIncomingVehicles(stopName: string): VehicleFeature[] {
     .slice(0, 3) // Limit to next 3 incoming vehicles
 }
 
+/**
+ * Produces popup HTML for a vehicle by assembling display fields, route alert
+ * fragments, and serialized Alpine state used by event-delegated popup
+ * actions.
+ *
+ * @param feature - Vehicle feature represented by the popup.
+ * @param alerts - Cached service alerts used for route matching.
+ * @param isTracking - Whether this vehicle is currently tracked.
+ * @returns Popup HTML markup.
+ */
 export function buildVehiclePopupContent(
   feature: VehicleFeature,
   alerts: Alert[],
   isTracking: boolean = false
 ): string {
+  ensurePopupStateFactory()
+
   const update_time = new Date(feature.properties['update_time'] || Date.now())
 
   let speed = ''
@@ -323,17 +372,17 @@ export function buildVehiclePopupContent(
     feature.properties['speed'] &&
     feature.properties['status'] != 'STOPPED_AT'
   ) {
-    speed = `<div><span class="${popupColorClasses.labelText} font-medium">Speed:</span> <span class="${popupColorClasses.valueText}">${feature.properties.speed} mph</span>${feature.properties['approximate_speed'] ? ' <span class="text-xs text-amber-800">(approximate)</span>' : ''}</div>`
+    speed = `${feature.properties.speed} mph${feature.properties['approximate_speed'] ? ' (approximate)' : ''}`
   }
 
   let occupancy = ''
   if (feature.properties['occupancy_status']) {
-    occupancy = `<div><span class="${popupColorClasses.labelText} font-medium">Occupancy:</span> <span class="${popupColorClasses.valueText}">${feature.properties['occupancy_status']}</span></div>`
+    occupancy = feature.properties['occupancy_status']
   }
 
   let eta = ''
   if (feature.properties['stop_eta']) {
-    eta = `<div><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}">${feature.properties['stop_eta']}</span></div>`
+    eta = feature.properties['stop_eta']
   }
 
   let platform_prediction = ''
@@ -341,7 +390,7 @@ export function buildVehiclePopupContent(
     !feature.properties.stop?.toLowerCase().includes('track') &&
     feature.properties['platform_prediction']
   ) {
-    platform_prediction = `<div><span class="${popupColorClasses.labelText} font-medium">Platform:</span> <span class="${popupColorClasses.valueText}">${feature.properties['platform_prediction']}</span></div>`
+    platform_prediction = feature.properties['platform_prediction']
   }
 
   let stopDisplay = feature.properties.stop || ''
@@ -361,27 +410,46 @@ export function buildVehiclePopupContent(
   const idStr = String(feature.id ?? '')
   const trackLabel = isTracking ? 'Stop tracking' : 'Track vehicle'
 
-  let vehicleId = ''
-  if (feature?.id) {
-    vehicleId = `<div><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}">${feature.id}</span></div>`
+  const popupState: PopupVehicleState = {
+    id: idStr,
+    route: feature.properties.route || '',
+    stopHtml: stopDisplay,
+    destination: feature.properties.headsign || feature.properties.stop || '',
+    status: niceStatus(feature.properties.status || ''),
+    vehicleId: feature?.id ? String(feature.id) : '',
+    eta,
+    speed,
+    occupancy,
+    platform: platform_prediction,
+    updatedTime: update_time.toLocaleTimeString(),
+    alertsHtml,
+    showTrack: !isAmtrakRoute(feature.properties.route),
+    trackAction: isTracking ? 'untrack-vehicle' : 'track-vehicle',
+    trackLabel
   }
+  const encodedState = encodeURIComponent(JSON.stringify(popupState)).replace(
+    /'/g,
+    '%27'
+  )
 
-  const trackLink = isAmtrakRoute(feature.properties.route)
-    ? ''
-    : `<div class="${popupColorClasses.trackDivider}"><a href="#" class="popup-link text-sm font-semibold" data-action="${isTracking ? 'untrack-vehicle' : 'track-vehicle'}" data-vehicle-id="${idStr}">${trackLabel}</a></div>`
-
-  return `<div class="${popupLayoutClasses.shell}">
-    <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}">${feature.properties.route}</h4>
+  return `<div class="${popupLayoutClasses.shell}" x-data="window.__popupState('${encodedState}')">
+    <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}" x-text="route"></h4>
     <div class="space-y-1 text-sm">
-      <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> ${stopDisplay}</div>
-      <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}">${feature.properties.headsign || feature.properties.stop}</span></div>
-      <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}">${niceStatus(feature.properties.status || '')}</span></div>
-      ${vehicleId}
-      ${eta}${speed}${occupancy}${platform_prediction}
+      <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> <span x-html="stopHtml"></span></div>
+      <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
+      <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}" x-text="status"></span></div>
+      <div x-show="vehicleId"><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}" x-text="vehicleId"></span></div>
+      <div x-show="eta"><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}" x-text="eta"></span></div>
+      <div x-show="speed"><span class="${popupColorClasses.labelText} font-medium">Speed:</span> <span class="${popupColorClasses.valueText}" x-text="speed"></span></div>
+      <div x-show="occupancy"><span class="${popupColorClasses.labelText} font-medium">Occupancy:</span> <span class="${popupColorClasses.valueText}" x-text="occupancy"></span></div>
+      <div x-show="platform"><span class="${popupColorClasses.labelText} font-medium">Platform:</span> <span class="${popupColorClasses.valueText}" x-text="platform"></span></div>
     </div>
-    ${alertsHtml}
-    <div class="mt-2 text-xs ${popupColorClasses.updatedText}">Updated: ${update_time.toLocaleTimeString()}</div>
-    ${trackLink}
+    <div x-show="alertsHtml" x-html="alertsHtml"></div>
+    <div class="mt-2 text-xs ${popupColorClasses.updatedText}">Updated: <span x-text="updatedTime"></span></div>
+    <div class="${popupColorClasses.trackDivider}" x-show="showTrack">
+      <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'track-vehicle'" data-action="track-vehicle" :data-vehicle-id="id" x-text="trackLabel"></a>
+      <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'untrack-vehicle'" data-action="untrack-vehicle" x-text="trackLabel"></a>
+    </div>
   </div>`
 }
 

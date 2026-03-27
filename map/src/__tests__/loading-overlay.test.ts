@@ -5,6 +5,7 @@ import {
   hideMapLoadingOverlay,
   revealMap
 } from '../loading-overlay'
+import { createUiStoreState, setMapLoadingOverlayVisible } from '../ui-store'
 
 describe('loading overlay helpers', () => {
   beforeEach(() => {
@@ -26,11 +27,13 @@ describe('loading overlay helpers', () => {
     expect(map.classList.contains('opacity-100')).toBe(true)
   })
 
-  it('fades and removes the loading overlay after the delay', () => {
+  it('fades the loading overlay and hides it after the delay', () => {
     const overlay = document.createElement('div')
     document.body.appendChild(overlay)
+    const state = createUiStoreState()
+    setMapLoadingOverlayVisible(state, true)
 
-    hideMapLoadingOverlay(overlay)
+    hideMapLoadingOverlay(overlay, state)
 
     expect(overlay.classList.contains('opacity-0')).toBe(true)
     expect(overlay.classList.contains('pointer-events-none')).toBe(true)
@@ -38,6 +41,7 @@ describe('loading overlay helpers', () => {
 
     vi.advanceTimersByTime(LOADING_OVERLAY_REMOVE_DELAY_MS)
 
-    expect(document.body.contains(overlay)).toBe(false)
+    expect(document.body.contains(overlay)).toBe(true)
+    expect(state.mapLoadingOverlayVisible).toBe(false)
   })
 })

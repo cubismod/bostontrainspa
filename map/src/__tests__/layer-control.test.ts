@@ -1,18 +1,14 @@
-import { describe, expect, it, beforeEach, vi, afterEach } from 'vitest'
+import { describe, expect, it, vi, afterEach } from 'vitest'
 
 import {
   checkAllVehicleLayersHidden,
   getLayerKeyFromDisplayName,
   isOffHours,
-  updateLayersWarning,
-  updateOffHoursWarning
+  shouldShowLayersWarning,
+  shouldShowOffHoursWarning
 } from '../layer-control'
 
 describe('layer-control helpers', () => {
-  beforeEach(() => {
-    document.body.innerHTML = '<div id="map"></div>'
-  })
-
   it('maps overlay labels to internal keys', () => {
     expect(getLayerKeyFromDisplayName('🟥 Red Line')).toBe('vehicles-red')
     expect(getLayerKeyFromDisplayName('🟣 Commuter Rail Routes')).toBe(
@@ -37,22 +33,19 @@ describe('layer-control helpers', () => {
     expect(checkAllVehicleLayersHidden({ 'vehicles-red': true })).toBe(false)
   })
 
-  it('creates and removes the hidden layers warning', () => {
-    const allHidden = {
-      'vehicles-red': false,
-      'vehicles-blue': false,
-      'vehicles-green': false,
-      'vehicles-orange': false,
-      'vehicles-silver': false,
-      'vehicles-commuter': false,
-      'vehicles-amtrak': false
-    }
-
-    updateLayersWarning(allHidden)
-    expect(document.getElementById('layers-hidden-warning')).not.toBeNull()
-
-    updateLayersWarning({ 'vehicles-red': true })
-    expect(document.getElementById('layers-hidden-warning')).toBeNull()
+  it('computes warning visibility flags without DOM access', () => {
+    expect(
+      shouldShowLayersWarning({
+        'vehicles-red': false,
+        'vehicles-blue': false,
+        'vehicles-green': false,
+        'vehicles-orange': false,
+        'vehicles-silver': false,
+        'vehicles-commuter': false,
+        'vehicles-amtrak': false
+      })
+    ).toBe(true)
+    expect(shouldShowLayersWarning({ 'vehicles-red': true })).toBe(false)
   })
 })
 
@@ -100,39 +93,14 @@ describe('isOffHours', () => {
   })
 })
 
-describe('updateOffHoursWarning', () => {
-  beforeEach(() => {
-    document.body.innerHTML = '<div id="map"></div>'
-  })
-
+describe('off-hours warning visibility', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
 
-  it('shows the banner when 0 vehicles and off-hours', () => {
-    vi.setSystemTime(new Date('2026-01-15T08:00:00Z')) // 03:00 EST
-    updateOffHoursWarning(0)
-    expect(document.getElementById('off-hours-warning')).not.toBeNull()
-  })
-
-  it('does not show when vehicles present even during off-hours', () => {
-    vi.setSystemTime(new Date('2026-01-15T08:00:00Z')) // 03:00 EST
-    updateOffHoursWarning(5)
-    expect(document.getElementById('off-hours-warning')).toBeNull()
-  })
-
-  it('does not show when 0 vehicles but outside off-hours', () => {
-    vi.setSystemTime(new Date('2026-01-15T15:00:00Z')) // 10:00 EST
-    updateOffHoursWarning(0)
-    expect(document.getElementById('off-hours-warning')).toBeNull()
-  })
-
-  it('removes an existing banner when vehicles appear', () => {
-    vi.setSystemTime(new Date('2026-01-15T08:00:00Z')) // 03:00 EST
-    updateOffHoursWarning(0)
-    expect(document.getElementById('off-hours-warning')).not.toBeNull()
-
-    updateOffHoursWarning(3)
-    expect(document.getElementById('off-hours-warning')).toBeNull()
+  it('computes off-hours warning visibility from input state', () => {
+    vi.setSystemTime(new Date('2026-01-15T08:00:00Z'))
+    expect(shouldShowOffHoursWarning(0)).toBe(true)
+    expect(shouldShowOffHoursWarning(3)).toBe(false)
   })
 })

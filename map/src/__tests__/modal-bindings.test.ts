@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+const templatePath = resolve(process.cwd(), '../layouts/index.html')
+
+describe('modal bindings', () => {
+  it('does not use boolean hidden bindings on Alpine modal state', () => {
+    const html = readFileSync(templatePath, 'utf8')
+
+    expect(html).not.toContain(':hidden="!$store.ui.modals.infoOpen"')
+    expect(html).not.toContain(':hidden="!$store.ui.modals.countsOpen"')
+    expect(html).not.toContain(':hidden="!$store.ui.modals.alertsOpen"')
+  })
+
+  it('defines a global x-cloak style', () => {
+    const html = readFileSync(templatePath, 'utf8')
+
+    expect(html).toContain('[x-cloak]')
+  })
+
+  it('uses x-cloak on x-show warning and tracking elements', () => {
+    const html = readFileSync(templatePath, 'utf8')
+
+    expect(html).toMatch(
+      /id="off-hours-warning"[\s\S]*x-show="\$store\.ui\.offHoursWarningVisible"[\s\S]*x-cloak/
+    )
+    expect(html).toMatch(
+      /id="layers-hidden-warning"[\s\S]*x-show="\$store\.ui\.layersHiddenWarningVisible"[\s\S]*x-cloak/
+    )
+    expect(html).toMatch(
+      /id="tracking-status-text"[\s\S]*x-show="\$store\.ui\.tracking\.statusVisible"[\s\S]*x-cloak/
+    )
+    expect(html).toMatch(
+      /id="tracking-speed-text"[\s\S]*x-show="\$store\.ui\.tracking\.speedVisible"[\s\S]*x-cloak/
+    )
+    expect(html).toMatch(
+      /id="tracking-stop-btn"[\s\S]*x-show="\$store\.ui\.tracking\.stopVisible"[\s\S]*x-cloak/
+    )
+    expect(html).toMatch(
+      /id="mode-conflict"[\s\S]*x-show="\$store\.ui\.modeConflictText"[\s\S]*x-cloak/
+    )
+  })
+})

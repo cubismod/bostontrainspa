@@ -41,7 +41,8 @@ describe('marker popup refresh', () => {
     handleMarkerPopupOpen(marker as any)
 
     const popupHtml = String(marker?.getPopup()?.getContent() || '')
-    expect(popupHtml).toContain('In Transit')
-    expect(popupHtml).toContain('20 mph')
+    expect(popupHtml).toContain('window.__popupState(')
+    expect(decodeURIComponent(popupHtml)).toContain('In Transit')
+    expect(decodeURIComponent(popupHtml)).toContain('20 mph')
   })
 })

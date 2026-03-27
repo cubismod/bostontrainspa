@@ -69,21 +69,8 @@ export function isOffHours(): boolean {
   return totalMinutes >= 90 && totalMinutes < 300
 }
 
-export function updateOffHoursWarning(vehicleCount: number): void {
-  let warning = document.getElementById('off-hours-warning')
-  if (vehicleCount === 0 && isOffHours()) {
-    if (!warning) {
-      warning = document.createElement('div')
-      warning.id = 'off-hours-warning'
-      warning.className =
-        'absolute left-1/2 -translate-x-1/2 z-[700] bg-blue-600/90 text-white px-4 py-2 rounded-md shadow-lg text-sm font-medium'
-      warning.style.top = '3.5rem'
-      warning.textContent = '🌙 No vehicles are currently in service.'
-      document.getElementById('map')?.appendChild(warning)
-    }
-  } else {
-    warning?.remove()
-  }
+export function shouldShowOffHoursWarning(vehicleCount: number): boolean {
+  return vehicleCount === 0 && isOffHours()
 }
 
 export function checkAllVehicleLayersHidden(
@@ -93,21 +80,8 @@ export function checkAllVehicleLayersHidden(
   return !anyVisible
 }
 
-export function updateLayersWarning(
+export function shouldShowLayersWarning(
   layerStates: Record<string, boolean>
-): void {
-  let warning = document.getElementById('layers-hidden-warning')
-  if (checkAllVehicleLayersHidden(layerStates)) {
-    if (!warning) {
-      warning = document.createElement('div')
-      warning.id = 'layers-hidden-warning'
-      warning.className =
-        'absolute left-1/2 -translate-x-1/2 z-[700] bg-amber-500/90 text-white px-4 py-2 rounded-md shadow-lg text-sm font-medium'
-      warning.textContent =
-        '⚠️ All vehicle layers are hidden. Open the layers control (top right) to display transit vehicles.'
-      document.getElementById('map')?.appendChild(warning)
-    }
-  } else {
-    warning?.remove()
-  }
+): boolean {
+  return checkAllVehicleLayersHidden(layerStates)
 }
