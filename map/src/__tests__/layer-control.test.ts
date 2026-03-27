@@ -9,7 +9,6 @@ import {
 } from '../layer-control'
 
 describe('layer-control helpers', () => {
-
   it('maps overlay labels to internal keys', () => {
     expect(getLayerKeyFromDisplayName('🟥 Red Line')).toBe('vehicles-red')
     expect(getLayerKeyFromDisplayName('🟣 Commuter Rail Routes')).toBe(

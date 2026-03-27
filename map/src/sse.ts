@@ -50,9 +50,9 @@ export function createVehicleSSE(
   const SSE_THROTTLE_MS = 250
   let tabHidden = false
 
-/**
- * Parses one SSE payload and normalizes it into the callback contract,
- * including state map reconciliation for delta payloads.
+  /**
+   * Parses one SSE payload and normalizes it into the callback contract,
+   * including state map reconciliation for delta payloads.
    *
    * @param raw - Raw event payload string from EventSource.
    */
