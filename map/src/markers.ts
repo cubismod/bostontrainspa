@@ -129,6 +129,14 @@ export function getIconName(props: {
   }
 }
 
+/**
+ * Builds a Leaflet marker for one feature, including optional geometry
+ * snapping to route shapes and route-specific icon selection.
+ *
+ * @param feature - Vehicle or stop feature to render.
+ * @param latlng - Raw feature position.
+ * @returns Leaflet marker configured for map display.
+ */
 export function pointToLayer(
   feature: VehicleFeature,
   latlng: L.LatLng
@@ -340,6 +348,16 @@ function getIncomingVehicles(stopName: string): VehicleFeature[] {
     .slice(0, 3) // Limit to next 3 incoming vehicles
 }
 
+/**
+ * Produces popup HTML for a vehicle by assembling display fields, route alert
+ * fragments, and serialized Alpine state used by event-delegated popup
+ * actions.
+ *
+ * @param feature - Vehicle feature represented by the popup.
+ * @param alerts - Cached service alerts used for route matching.
+ * @param isTracking - Whether this vehicle is currently tracked.
+ * @returns Popup HTML markup.
+ */
 export function buildVehiclePopupContent(
   feature: VehicleFeature,
   alerts: Alert[],

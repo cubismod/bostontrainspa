@@ -10,6 +10,16 @@ const sleep = (delayMs: number): Promise<void> =>
     window.setTimeout(resolve, delayMs)
   })
 
+/**
+ * Retries an async operation with exponential backoff until it succeeds or the
+ * retry limit is reached.
+ *
+ * @typeParam T - Operation return type.
+ * @param operation - Async operation to run.
+ * @param options - Retry policy and callback hooks.
+ * @returns The successful operation result.
+ * @throws The final operation error after retry attempts are exhausted.
+ */
 export async function retryAsync<T>(
   operation: () => Promise<T>,
   options: RetryOptions

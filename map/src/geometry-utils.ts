@@ -250,6 +250,17 @@ export function snapVehicleToRoute(
   return result
 }
 
+/**
+ * Projects a vehicle position onto the nearest eligible route geometry and
+ * applies route-specific snapping thresholds to avoid unrealistic jumps.
+ *
+ * @param vehicleLatLng - Raw reported vehicle position.
+ * @param routeShapes - Candidate route polylines from the active layer group.
+ * @param vehicleStatus - Optional status used to skip snapping for stopped vehicles.
+ * @param route - Route id/name used for exclusion and threshold rules.
+ * @param direction - Optional direction id used for shape filtering.
+ * @returns Snapped location when confidence is high, otherwise original position.
+ */
 function snapVehicleToRouteInternal(
   vehicleLatLng: L.LatLng,
   routeShapes: L.Polyline[],
@@ -424,6 +435,13 @@ function shouldSnapToGeometry(
   return distance <= 25
 }
 
+/**
+ * Extracts only polyline layers from a Leaflet layer group so geometry-based
+ * snapping ignores marker and tile layers.
+ *
+ * @param layerGroup - Layer group that may contain heterogeneous layer types.
+ * @returns Polyline layers representing route geometry.
+ */
 export function getShapesFromLayerGroup(
   layerGroup: L.LayerGroup
 ): L.Polyline[] {

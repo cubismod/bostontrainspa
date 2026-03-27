@@ -125,7 +125,13 @@ map.on('popupclose', () => {
 
 const { vehiclesUrl: vehicles_url, bosUrl: bos_url, mtKey } = getConfig()
 
-// Helper function to convert features object to array
+/**
+ * Normalizes vehicle collections from array or id-keyed object payloads into
+ * a flat array for downstream rendering.
+ *
+ * @param features - Vehicle collection in snapshot or map form.
+ * @returns Normalized feature array.
+ */
 function getFeaturesArray(
   features: VehicleFeature[] | Record<string, VehicleFeature> | null | undefined
 ): VehicleFeature[] {
@@ -142,6 +148,13 @@ let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 
+/**
+ * Applies one vehicle payload frame to map and UI state, including marker
+ * reconciliation, clustering transitions, tracking overlays, warnings, and
+ * deferred shape loading.
+ *
+ * @param data - Normalized SSE payload or null when unavailable.
+ */
 function processVehicleData(
   data: {
     type?: string
@@ -316,6 +329,10 @@ function loadShapesOnce(): Promise<void> {
 }
 
 let shapesLoadScheduled = false
+/**
+ * Defers expensive shape loading until idle time (or timeout fallback) while
+ * ensures only one scheduled load attempt exists at a time.
+ */
 function scheduleShapesLoad(): void {
   if (baseLayerLoaded || shapesLoadScheduled || shapesLoadInFlight) return
   shapesLoadScheduled = true
@@ -610,7 +627,12 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   )
 })
 
-// Function to start/stop location watching
+/**
+ * Starts or stops high-accuracy geolocation watch mode and forwards updates
+ * into existing Leaflet `locationfound`/`locationerror` event flows.
+ *
+ * @param enabled - Whether continuous location following should be active.
+ */
 function toggleLocationWatch(enabled: boolean): void {
   if (enabled) {
     locationWatchID = navigator.geolocation.watchPosition(

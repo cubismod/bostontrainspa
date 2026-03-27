@@ -19,6 +19,13 @@ function isMarkerLike(value: unknown): value is PopupSourceCandidate {
   )
 }
 
+/**
+ * Extracts the Leaflet marker-like source object from popup-open events across
+ * varying event shapes (`popup._source` vs `layer`) used by Leaflet plugins.
+ *
+ * @param event - Unknown popup open event payload.
+ * @returns Marker-like source when present, otherwise null.
+ */
 export function getPopupSourceMarker(
   event: unknown
 ): PopupSourceCandidate | null {

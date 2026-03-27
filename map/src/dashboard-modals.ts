@@ -35,6 +35,13 @@ type ModalKey = 'infoOpen' | 'countsOpen' | 'alertsOpen'
 
 const modalStack: ModalKey[] = []
 
+/**
+ * Updates modal visibility in shared UI state while maintaining an LIFO stack
+ * of currently opened modals used by the global Escape-key handler.
+ *
+ * @param modal - Modal state key to toggle.
+ * @param isOpen - Whether the modal should be opened or closed.
+ */
 const setModalOpen = (modal: ModalKey, isOpen: boolean): void => {
   const state = getUiStoreState()
   setModalState(state, modal, isOpen)
@@ -72,6 +79,14 @@ export function buildCountsRows(countsByType: CountsByType): {
   return { rows }
 }
 
+/**
+ * Normalizes alert API responses so downstream code can always work with an
+ * array regardless of whether alerts are returned directly or nested under
+ * a `data` field.
+ *
+ * @param data - Unknown API response payload.
+ * @returns Array of alert entities, or an empty array when shape is invalid.
+ */
 export function normalizeAlertsResponse(data: unknown): AlertEntity[] {
   if (Array.isArray(data)) return data as AlertEntity[]
   if (typeof data === 'object' && data !== null && 'data' in data) {

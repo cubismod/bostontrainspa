@@ -15,6 +15,13 @@ export let currentMarkers: Map<string | number, L.Marker> = new Map()
 const markerToLayerGroup: Map<L.Marker, L.LayerGroup> = new Map()
 const markerFeatureCache: Map<L.Marker, VehicleFeature> = new Map()
 
+/**
+ * Reconciles rendered markers against the latest vehicle features by updating
+ * existing markers in place, creating new markers for unseen vehicles, and
+ * removing markers no longer present in the feed.
+ *
+ * @param features - Latest vehicle features from the API.
+ */
 export function updateMarkers(features: VehicleFeature[]): void {
   const newMarkerIds = new Set<string>()
 
@@ -72,6 +79,13 @@ export function updateMarkers(features: VehicleFeature[]): void {
   }
 }
 
+/**
+ * Builds popup HTML for a vehicle marker using the latest cached alerts and
+ * current tracking state.
+ *
+ * @param feature - Vehicle feature represented by the popup.
+ * @returns Rendered popup markup.
+ */
 export function buildPopupContent(feature: VehicleFeature): string {
   return buildVehiclePopupContent(
     feature,
@@ -80,6 +94,12 @@ export function buildPopupContent(feature: VehicleFeature): string {
   )
 }
 
+/**
+ * Refreshes popup content when a marker popup opens so the displayed status
+ * reflects current alerts and tracking state.
+ *
+ * @param marker - Marker whose popup is being shown.
+ */
 export function handleMarkerPopupOpen(marker: L.Marker): void {
   const feature = markerFeatureCache.get(marker)
   if (feature) {

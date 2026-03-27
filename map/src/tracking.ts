@@ -60,6 +60,13 @@ export function speedTierFromMph(speedMph: number): SpeedTier {
   return 'very-fast'
 }
 
+/**
+ * Derives compact tracking panel fields from a vehicle feature while handling
+ * partial feeds and status-specific speed suppression.
+ *
+ * @param feature - Vehicle feature for the currently tracked vehicle.
+ * @returns Display payload or null when nothing useful can be shown.
+ */
 export function buildTrackedVehicleDisplay(
   feature: VehicleFeature | null
 ): TrackedVehicleDisplay | null {
@@ -187,6 +194,14 @@ export function refreshTrackedOverlays(
   updateTrackedOverlays(map, marker, f ?? null)
 }
 
+/**
+ * Positions and styles the tracked-vehicle halo/pulse overlays so they remain
+ * visually centered over custom marker icons across zoom levels.
+ *
+ * @param map - Active map instance.
+ * @param marker - Marker currently representing the tracked vehicle.
+ * @param feature - Latest feature used for route color and display metadata.
+ */
 export function updateTrackedOverlays(
   map: L.Map,
   marker: L.Marker,
@@ -276,6 +291,12 @@ export function updateTrackedOverlays(
   } catch {}
 }
 
+/**
+ * Temporarily increases overlay refresh frequency after tracking starts so
+ * CSS animation and position updates appear immediately responsive.
+ *
+ * @param tick - Overlay refresh callback.
+ */
 function startOverlayBoost(tick: () => void): void {
   stopOverlayBoost()
   overlayBoostInterval = window.setInterval(() => tick(), 100)

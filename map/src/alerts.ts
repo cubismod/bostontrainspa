@@ -47,6 +47,13 @@ export function getAlertsForRoute(alerts: Alert[], route: string): Alert[] {
   })
 }
 
+/**
+ * Renders one alert into styled HTML for marker popups, mapping MBTA severity
+ * levels into Tailwind utility classes with sensible fallbacks.
+ *
+ * @param alert - Alert to render.
+ * @returns HTML fragment for popup insertion.
+ */
 export function formatAlertForPopup(alert: Alert): string {
   const { header, severity } = alert.attributes
   const severityClass = alertSeverityToClass(severity)

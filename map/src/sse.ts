@@ -27,6 +27,15 @@ export interface VehicleSSE {
   handleVisibilityChange: () => void
 }
 
+/**
+ * Creates an SSE client that can consume both full snapshots and incremental
+ * vehicle deltas while protecting rendering work with throttling and
+ * exponential reconnect backoff.
+ *
+ * @param url - SSE endpoint URL.
+ * @param callbacks - UI integration hooks for payload handling and status.
+ * @returns Start/stop/visibility controls for the stream lifecycle.
+ */
 export function createVehicleSSE(
   url: string,
   callbacks: SSECallbacks
@@ -41,6 +50,12 @@ export function createVehicleSSE(
   const SSE_THROTTLE_MS = 250
   let tabHidden = false
 
+/**
+ * Parses one SSE payload and normalizes it into the callback contract,
+ * including state map reconciliation for delta payloads.
+   *
+   * @param raw - Raw event payload string from EventSource.
+   */
   function processSSEData(raw: string): void {
     if (!raw) return
     try {
@@ -77,6 +92,13 @@ export function createVehicleSSE(
     }
   }
 
+  /**
+   * Batches frequent SSE payloads to reduce render churn. When the tab is
+   * hidden, only the latest payload is kept so the client can catch up quickly
+   * after visibility resumes.
+   *
+   * @param raw - Raw event payload string from EventSource.
+   */
   function throttleSSEProcess(raw: string): void {
     if (tabHidden) {
       pendingSSEQueue.length = 0
@@ -127,6 +149,9 @@ export function createVehicleSSE(
     callbacks.onStatusChange('offline')
   }
 
+  /**
+   * Schedules a reconnect attempt with capped exponential backoff.
+   */
   function scheduleSSEReconnect(): void {
     if (sseReconnectTimer) return
     const delay = Math.min(sseBackoffMs, 30000)
