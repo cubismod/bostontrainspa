@@ -39,6 +39,12 @@ import { shouldPausePopupUpdates } from './popup-update-policy'
 import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
 import {
+  clearSavedTrackedVehicleId,
+  getSavedTrackedVehicleId,
+  maybeResumeSavedTracking,
+  saveTrackedVehicleId
+} from './tracking-cookie'
+import {
   hookZoom,
   setTrackedDisplayFromFeature,
   trackById,
@@ -59,9 +65,12 @@ import {
   setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setModeConflictText,
-  setOffHoursWarningVisible
+  setOffHoursWarningVisible,
+  setModalState,
+  setResumeTrackingMessage
 } from './ui-store'
 import { getCookie, return_colors, setCookie } from './utils'
+import { createResumeTrackingModalController } from './resume-tracking-modal'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN
@@ -147,6 +156,34 @@ let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
+let resumeTrackingPromptHandled = false
+
+const modalRefs = getDomRefs()
+const resumeTrackingModal = createResumeTrackingModalController({
+  backdrop: modalRefs.resumeTrackingModalBackdrop,
+  modal: modalRefs.resumeTrackingModal,
+  messageEl: modalRefs.resumeTrackingMessage,
+  continueButton: modalRefs.resumeTrackingContinue,
+  cancelButton: modalRefs.resumeTrackingCancel,
+  setOpen: (isOpen: boolean) => {
+    setModalState(getUiStoreState(), 'resumeTrackingOpen', isOpen)
+  }
+})
+
+function startTracking(id: string): void {
+  trackById(
+    id,
+    map,
+    () => latestFeatures,
+    () => updateTrackingStatusUI()
+  )
+  saveTrackedVehicleId(id)
+}
+
+function stopTracking(): void {
+  untrack(map, () => updateTrackingStatusUI())
+  clearSavedTrackedVehicleId()
+}
 
 /**
  * Applies one vehicle payload frame to map and UI state, including marker
@@ -161,7 +198,7 @@ function processVehicleData(
     features?: VehicleFeature[] | Record<string, VehicleFeature>
   } | null
 ): void {
-  requestAnimationFrame(() => {
+  requestAnimationFrame(async () => {
     if (!data) {
       console.warn('processVehicleData: data is null/undefined')
       return
@@ -174,6 +211,30 @@ function processVehicleData(
       return
     }
     updateVehicleFeatures(featuresArray)
+
+    if (!resumeTrackingPromptHandled) {
+      const savedTrackedVehicleId = getSavedTrackedVehicleId()
+      const handled = await maybeResumeSavedTracking({
+        savedVehicleId: savedTrackedVehicleId,
+        features: featuresArray,
+        isTrackingActive: Boolean(trackedId()),
+        confirmContinue: async (message) => {
+          setResumeTrackingMessage(getUiStoreState(), message)
+          return await resumeTrackingModal.prompt(message)
+        },
+        onResume: (id) => {
+          startTracking(id)
+        },
+        onDecline: () => {
+          clearSavedTrackedVehicleId()
+        }
+      })
+
+      if (handled || !savedTrackedVehicleId) {
+        resumeTrackingPromptHandled = true
+      }
+    }
+
     const pausePopupUpdates = shouldPausePopupUpdates({
       popupOpen,
       isTracking: Boolean(trackedId())
@@ -452,21 +513,16 @@ initPopupActions(document.getElementById('map')!, {
         (followEl.closest('[data-control-group]') as HTMLElement) || null
       setFollowActiveState(group, false)
     }
-    trackById(
-      id,
-      map,
-      () => latestFeatures,
-      () => updateTrackingStatusUI()
-    )
+    startTracking(id)
   },
   untrackVehicle: () => {
-    untrack(map, () => updateTrackingStatusUI())
+    stopTracking()
   }
 })
 
 const trackingStopBtn = getDomRefs().trackingStopBtn
 trackingStopBtn?.addEventListener('click', () => {
-  untrack(map, () => updateTrackingStatusUI())
+  stopTracking()
 })
 
 // Variables to store the user location circle and watch state
@@ -689,7 +745,7 @@ if (followLocationCheckbox) {
     if (target.checked) {
       // If user turns on follow location while tracking, stop tracking and inform
       if (trackedId()) {
-        untrack(map, () => updateTrackingStatusUI())
+        stopTracking()
         if (note)
           setModeConflictText(
             getUiStoreState(),

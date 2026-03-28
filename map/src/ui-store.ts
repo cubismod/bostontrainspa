@@ -49,6 +49,7 @@ export interface UiStoreState {
     infoOpen: boolean
     countsOpen: boolean
     alertsOpen: boolean
+    resumeTrackingOpen: boolean
   }
   sse: {
     state: SseState
@@ -63,6 +64,7 @@ export interface UiStoreState {
   layersHiddenWarningVisible: boolean
   mapStyleToggleLabel: string
   darkModeToggleLabel: string
+  resumeTrackingMessage: string
   counts: {
     rows: CountsRow[]
     totalsByLine: CountsTotals
@@ -112,7 +114,8 @@ export function createUiStoreState(): UiStoreState {
     modals: {
       infoOpen: false,
       countsOpen: false,
-      alertsOpen: false
+      alertsOpen: false,
+      resumeTrackingOpen: false
     },
     sse: {
       state: 'connecting',
@@ -127,6 +130,7 @@ export function createUiStoreState(): UiStoreState {
     layersHiddenWarningVisible: false,
     mapStyleToggleLabel: 'Switch to Streets',
     darkModeToggleLabel: 'Toggle Dark Mode',
+    resumeTrackingMessage: '',
     counts: {
       rows: [],
       totalsByLine: { ...defaultTotals },
@@ -165,11 +169,20 @@ export function setSseState(state: UiStoreState, next: SseState): boolean {
 
 export function setModalState(
   state: UiStoreState,
-  modal: 'infoOpen' | 'countsOpen' | 'alertsOpen',
+  modal: 'infoOpen' | 'countsOpen' | 'alertsOpen' | 'resumeTrackingOpen',
   isOpen: boolean
 ): boolean {
   if (state.modals[modal] === isOpen) return false
   state.modals[modal] = isOpen
+  return true
+}
+
+export function setResumeTrackingMessage(
+  state: UiStoreState,
+  message: string
+): boolean {
+  if (state.resumeTrackingMessage === message) return false
+  state.resumeTrackingMessage = message
   return true
 }
 

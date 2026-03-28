@@ -515,6 +515,55 @@
     </div>
   </div>
 
+  <div
+    id="resume-tracking-modal-backdrop"
+    class="fixed inset-0 z-[2500] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
+    :class="$store.ui.modals.resumeTrackingOpen ? 'is-open' : ''"
+    :aria-hidden="(!$store.ui.modals.resumeTrackingOpen).toString()"
+  ></div>
+  <div
+    id="resume-tracking-modal"
+    class="fixed left-1/2 top-1/2 z-[2600] hidden w-[min(92vw,420px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-sky-300/30 bg-slate-900/95 p-4 text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="resume-tracking-modal-title"
+    aria-describedby="resume-tracking-message"
+    :class="$store.ui.modals.resumeTrackingOpen ? 'is-open' : ''"
+    :aria-hidden="(!$store.ui.modals.resumeTrackingOpen).toString()"
+  >
+    <div role="document">
+      <div class="flex items-center justify-between gap-3">
+        <h2
+          id="resume-tracking-modal-title"
+          class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-200"
+        >
+          Resume Tracking
+        </h2>
+      </div>
+      <p
+        id="resume-tracking-message"
+        class="mt-3 text-sm text-slate-200"
+        x-text="$store.ui.resumeTrackingMessage"
+      ></p>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button
+          id="resume-tracking-cancel"
+          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          type="button"
+        >
+          No
+        </button>
+        <button
+          id="resume-tracking-continue"
+          class="inline-flex items-center rounded-full border border-sky-300/40 bg-sky-500/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-100 transition hover:border-sky-200/60 hover:bg-sky-500/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          type="button"
+        >
+          Yes
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="/app.js"></script>
 </div>
 {{ end }}

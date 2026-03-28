@@ -1,0 +1,81 @@
+import type { VehicleFeature } from './types'
+import { getCookie, setCookie } from './utils'
+
+const TRACKED_VEHICLE_COOKIE = 'tracked-vehicle-id'
+
+export function saveTrackedVehicleId(id: string): void {
+  setCookie(TRACKED_VEHICLE_COOKIE, encodeURIComponent(String(id)))
+}
+
+export function getSavedTrackedVehicleId(): string | null {
+  const raw = getCookie(TRACKED_VEHICLE_COOKIE)
+  if (!raw) return null
+
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(raw)
+    } catch {
+      return raw
+    }
+  })()
+
+  const trimmed = decoded.trim()
+  return trimmed ? trimmed : null
+}
+
+export function clearSavedTrackedVehicleId(): void {
+  setCookie(TRACKED_VEHICLE_COOKIE, '', -1)
+}
+
+export function findActiveSavedTrackedVehicle(
+  savedVehicleId: string,
+  features: VehicleFeature[]
+): VehicleFeature | null {
+  return (
+    features.find(
+      (feature: VehicleFeature) => String(feature.id) === String(savedVehicleId)
+    ) ?? null
+  )
+}
+
+export function buildResumeTrackingPrompt(feature: VehicleFeature): string {
+  const route = feature.properties?.route || 'Vehicle'
+  const headsign =
+    feature.properties?.headsign || feature.properties?.stop || ''
+  const label = headsign ? `${route} -> ${headsign}` : route
+  return `Continue tracking ${label}?`
+}
+
+type ResumeSavedTrackingArgs = {
+  savedVehicleId: string | null
+  features: VehicleFeature[]
+  isTrackingActive: boolean
+  confirmContinue: (message: string) => boolean | Promise<boolean>
+  onResume: (id: string) => void
+  onDecline: () => void
+}
+
+export async function maybeResumeSavedTracking({
+  savedVehicleId,
+  features,
+  isTrackingActive,
+  confirmContinue,
+  onResume,
+  onDecline
+}: ResumeSavedTrackingArgs): Promise<boolean> {
+  if (isTrackingActive || !savedVehicleId) return false
+
+  const activeFeature = findActiveSavedTrackedVehicle(savedVehicleId, features)
+  if (!activeFeature) return false
+
+  const shouldResume = await confirmContinue(
+    buildResumeTrackingPrompt(activeFeature)
+  )
+  if (shouldResume) {
+    onResume(String(activeFeature.id))
+    return true
+  }
+
+  onDecline()
+  return true
+}

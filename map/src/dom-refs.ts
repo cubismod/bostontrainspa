@@ -11,6 +11,11 @@ export interface DomRefs {
   mapLoadingOverlay: HTMLElement | null
   toggleMapStyle: HTMLButtonElement | null
   toggleDarkMode: HTMLButtonElement | null
+  resumeTrackingModalBackdrop: HTMLElement | null
+  resumeTrackingModal: HTMLElement | null
+  resumeTrackingMessage: HTMLElement | null
+  resumeTrackingContinue: HTMLButtonElement | null
+  resumeTrackingCancel: HTMLButtonElement | null
 }
 
 let cached: DomRefs | null = null
@@ -45,6 +50,17 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     toggleDarkMode: document.getElementById(
       'toggle-dark-mode'
+    ) as HTMLButtonElement | null,
+    resumeTrackingModalBackdrop: document.getElementById(
+      'resume-tracking-modal-backdrop'
+    ),
+    resumeTrackingModal: document.getElementById('resume-tracking-modal'),
+    resumeTrackingMessage: document.getElementById('resume-tracking-message'),
+    resumeTrackingContinue: document.getElementById(
+      'resume-tracking-continue'
+    ) as HTMLButtonElement | null,
+    resumeTrackingCancel: document.getElementById(
+      'resume-tracking-cancel'
     ) as HTMLButtonElement | null
   }
   return cached

@@ -1,4 +1,5 @@
 import * as L from 'leaflet'
+import * as Sentry from '@sentry/browser'
 
 function createClusterIcon(cluster: any, lineType: string): L.DivIcon {
   const childCount = cluster.getChildCount()
@@ -7,6 +8,61 @@ function createClusterIcon(cluster: any, lineType: string): L.DivIcon {
     className: `marker-cluster-icon marker-cluster-${lineType}`,
     iconSize: new L.Point(40, 40),
     iconAnchor: new L.Point(20, 20)
+  })
+}
+
+type MarkerClusterFactory = (options: {
+  maxClusterRadius: number
+  iconCreateFunction: (cluster: any) => L.DivIcon
+}) => L.LayerGroup
+
+type MarkerClusterSource = {
+  markerClusterGroup?: unknown
+}
+
+type ClusterFactoryAvailabilityContext = {
+  moduleHasFactory: boolean
+  globalHasFactory: boolean
+  hasWindowLeaflet: boolean
+}
+
+export function buildClusterFactoryAvailabilityContext(
+  leafletModule: MarkerClusterSource,
+  globalLeaflet: MarkerClusterSource | null
+): ClusterFactoryAvailabilityContext {
+  return {
+    moduleHasFactory: typeof leafletModule.markerClusterGroup === 'function',
+    globalHasFactory: Boolean(
+      globalLeaflet && typeof globalLeaflet.markerClusterGroup === 'function'
+    ),
+    hasWindowLeaflet: Boolean(globalLeaflet)
+  }
+}
+
+export function resolveMarkerClusterFactory(
+  leafletModule: MarkerClusterSource,
+  globalLeaflet: MarkerClusterSource | null
+): MarkerClusterFactory | null {
+  if (typeof leafletModule.markerClusterGroup === 'function') {
+    return leafletModule.markerClusterGroup as MarkerClusterFactory
+  }
+  if (globalLeaflet && typeof globalLeaflet.markerClusterGroup === 'function') {
+    return globalLeaflet.markerClusterGroup as MarkerClusterFactory
+  }
+  return null
+}
+
+export function createClusterLayerGroup(
+  lineType: string,
+  radius: number,
+  markerClusterFactory: MarkerClusterFactory | null
+): L.LayerGroup {
+  if (!markerClusterFactory) {
+    return L.layerGroup()
+  }
+  return markerClusterFactory({
+    maxClusterRadius: radius,
+    iconCreateFunction: (cluster: any) => createClusterIcon(cluster, lineType)
   })
 }
 
@@ -104,11 +160,30 @@ export async function enableClustering(map: L.Map): Promise<void> {
   ]).catch(() => {})
   await import('leaflet.markercluster')
 
+  const globalLeaflet =
+    typeof window !== 'undefined'
+      ? ((window as unknown as { L?: MarkerClusterSource }).L ?? null)
+      : null
+  const markerClusterFactory = resolveMarkerClusterFactory(
+    L as unknown as MarkerClusterSource,
+    globalLeaflet
+  )
+  if (!markerClusterFactory) {
+    Sentry.addBreadcrumb({
+      type: 'debug',
+      category: 'clustering',
+      message:
+        'MarkerCluster factory unavailable, falling back to plain layer groups',
+      data: buildClusterFactoryAvailabilityContext(
+        L as unknown as MarkerClusterSource,
+        globalLeaflet
+      ),
+      level: 'warning'
+    })
+  }
+
   const makeClusterGroup = (lineType: string, radius: number) =>
-    (L as any).markerClusterGroup({
-      maxClusterRadius: radius,
-      iconCreateFunction: (cluster: any) => createClusterIcon(cluster, lineType)
-    }) as L.LayerGroup
+    createClusterLayerGroup(lineType, radius, markerClusterFactory)
 
   const newGroups: Record<string, L.LayerGroup> = {
     red: makeClusterGroup('red', 30),
