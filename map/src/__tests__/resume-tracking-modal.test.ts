@@ -32,11 +32,10 @@ describe('resume tracking modal controller', () => {
 
     const resultPromise = controller.prompt('Continue tracking Red -> Alewife?')
 
-    expect(document.getElementById('resume-tracking-message')?.textContent).toBe(
-      'Continue tracking Red -> Alewife?'
-    )
+    expect(
+      document.getElementById('resume-tracking-message')?.textContent
+    ).toBe('Continue tracking Red -> Alewife?')
     expect(setOpen).toHaveBeenCalledWith(true)
-
     ;(
       document.getElementById('resume-tracking-continue') as HTMLButtonElement
     ).click()
@@ -68,7 +67,9 @@ describe('resume tracking modal controller', () => {
     })
 
     const resultPromise = controller.prompt('Continue tracking Red -> Alewife?')
-    ;(document.getElementById('resume-tracking-cancel') as HTMLButtonElement).click()
+    ;(
+      document.getElementById('resume-tracking-cancel') as HTMLButtonElement
+    ).click()
 
     await expect(resultPromise).resolves.toBe(false)
   })
@@ -83,8 +84,8 @@ describe('resume tracking modal controller', () => {
       setOpen: () => {}
     })
 
-    await expect(controller.prompt('Continue tracking Red -> Alewife?')).resolves.toBe(
-      false
-    )
+    await expect(
+      controller.prompt('Continue tracking Red -> Alewife?')
+    ).resolves.toBe(false)
   })
 })

@@ -210,12 +210,11 @@ export function updateTrackedOverlays(
   const iconObj = marker.getIcon ? (marker.getIcon() as L.Icon) : null
   const iconSize: L.Point = L.point(iconObj?.options?.iconSize || [0, 0])
   const iconAnchor: L.Point = L.point(
-    iconObj?.options?.iconAnchor || [iconSize.x / 2, iconSize.y]
+    iconObj?.options?.iconAnchor || [iconSize.x / 2, iconSize.y / 2]
   )
   const base = map.latLngToLayerPoint(marker.getLatLng())
-  const centerFactorY = 1.1
   const offsetX = iconSize.x / 2 - iconAnchor.x
-  const offsetY = iconSize.y * centerFactorY - iconAnchor.y
+  const offsetY = iconSize.y / 2 - iconAnchor.y
   const centerPoint = base.add(L.point(offsetX, offsetY))
   const centerLatLng = map.layerPointToLatLng(centerPoint)
 
