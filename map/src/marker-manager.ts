@@ -14,6 +14,45 @@ import { VehicleFeature } from './types'
 export let currentMarkers: Map<string | number, L.Marker> = new Map()
 const markerToLayerGroup: Map<L.Marker, L.LayerGroup> = new Map()
 const markerFeatureCache: Map<L.Marker, VehicleFeature> = new Map()
+const detachedMarkers: Set<L.Marker> = new Set()
+let mapRef: L.Map | null = null
+
+export function setMarkerManagerMap(map: L.Map): void {
+  mapRef = map
+}
+
+/**
+ * Removes a marker from its cluster group and places it directly on the map
+ * so it is always visible as an individual marker while being tracked.
+ */
+export function detachMarkerFromCluster(id: string | number): void {
+  if (!mapRef) return
+  const marker = currentMarkers.get(String(id))
+  if (!marker || detachedMarkers.has(marker)) return
+  const group = markerToLayerGroup.get(marker)
+  if (!group) return
+  group.removeLayer(marker)
+  detachedMarkers.add(marker)
+  marker.addTo(mapRef)
+}
+
+/**
+ * Returns a previously detached marker to its current cluster group and
+ * removes it from direct map placement.
+ */
+export function reattachMarkerToCluster(id: string | number): void {
+  if (!mapRef) return
+  const marker = currentMarkers.get(String(id))
+  if (!marker || !detachedMarkers.has(marker)) return
+  mapRef.removeLayer(marker)
+  detachedMarkers.delete(marker)
+  const feature = markerFeatureCache.get(marker)
+  if (feature?.properties?.route) {
+    const group = getLayerGroupForRoute(feature.properties.route)
+    group.addLayer(marker)
+    markerToLayerGroup.set(marker, group)
+  }
+}
 
 /**
  * Reconciles rendered markers against the latest vehicle features by updating
@@ -68,6 +107,10 @@ export function updateMarkers(features: VehicleFeature[]): void {
 
   for (const [markerKey, marker] of currentMarkers.entries()) {
     if (!newMarkerIds.has(String(markerKey))) {
+      if (detachedMarkers.has(marker) && mapRef) {
+        mapRef.removeLayer(marker)
+        detachedMarkers.delete(marker)
+      }
       const group = markerToLayerGroup.get(marker)
       if (group) {
         group.removeLayer(marker)

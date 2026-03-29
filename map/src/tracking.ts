@@ -1,7 +1,11 @@
 import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 
-import { currentMarkers } from './marker-manager'
+import {
+  currentMarkers,
+  detachMarkerFromCluster,
+  reattachMarkerToCluster
+} from './marker-manager'
 import type { VehicleFeature } from './types'
 import { niceStatus, return_colors } from './utils'
 
@@ -129,6 +133,7 @@ export function untrack(map: L.Map, updateStatus: () => void): void {
     data: { vehicleId: trackedVehicleId },
     level: 'info'
   })
+  if (trackedVehicleId) reattachMarkerToCluster(trackedVehicleId)
   trackedVehicleId = null
   trackedVehicleLabel = null
   trackedVehicleStatus = null
@@ -171,6 +176,7 @@ export function trackById(
   })
 
   if (marker) {
+    detachMarkerFromCluster(id)
     map.panTo(marker.getLatLng())
     updateTrackedOverlays(map, marker, feature ?? null)
     startOverlayBoost(() => refreshTrackedOverlays(map, getFeatures))

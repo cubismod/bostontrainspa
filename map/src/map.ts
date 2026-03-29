@@ -30,6 +30,7 @@ import { initLeafletBottomOffset } from './leaflet-offset'
 import {
   currentMarkers,
   handleMarkerPopupOpen,
+  setMarkerManagerMap,
   updateMarkers
 } from './marker-manager'
 import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
@@ -103,6 +104,8 @@ const map = L.map('map', {
 }).setView([42.36565, -71.05236], 13)
 
 initUiStore()
+
+setMarkerManagerMap(map)
 
 initLeafletBottomOffset()
 
