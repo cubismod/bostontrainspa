@@ -28,6 +28,12 @@ import {
 import { hideMapLoadingOverlay, revealMap } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
 import {
+  getSavedColorMode,
+  getSavedMapStyle,
+  saveColorMode,
+  saveMapStyle
+} from './map-preferences'
+import {
   currentMarkers,
   handleMarkerPopupOpen,
   setMarkerManagerMap,
@@ -446,10 +452,17 @@ if (sentryDsn) {
 }
 
 let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
-let manualDarkMode: boolean | null = null
+const savedColorMode = getSavedColorMode()
+let manualDarkMode: boolean | null =
+  savedColorMode === 'dark' ? true : savedColorMode === 'light' ? false : null
 const getEffectiveDarkMode = () => manualDarkMode ?? isDarkMode
+const savedMapStyle = getSavedMapStyle()
+let useStreets = savedMapStyle === 'streets'
 const getCurrentStyle = () => {
   const dark = getEffectiveDarkMode()
+  if (useStreets) {
+    return dark ? 'streets-v2-dark' : 'streets-v2'
+  }
   return dark ? 'basic-v2-dark' : 'basic-v2'
 }
 let mapTilerLayer: (L.Layer & { setStyle: (style: string) => void }) | null =
@@ -777,11 +790,13 @@ initDashboardModals(vehicles_url)
 
 const toggleMapStyleButton = getDomRefs().toggleMapStyle
 if (toggleMapStyleButton) {
-  let useStreets = false
-  setMapStyleToggleLabel(getUiStoreState(), 'Switch to Streets')
+  const initialMapStyleLabel = useStreets
+    ? 'Switch to Basic'
+    : 'Switch to Streets'
+  setMapStyleToggleLabel(getUiStoreState(), initialMapStyleLabel)
   toggleMapStyleButton.addEventListener('click', async () => {
-    if (!mapTilerLayer) return
     useStreets = !useStreets
+    saveMapStyle(useStreets ? 'streets' : 'basic')
     const dark = getEffectiveDarkMode()
     const newStyle = useStreets
       ? dark
@@ -798,7 +813,9 @@ if (toggleMapStyleButton) {
       useStreets ? 'Switch to Basic' : 'Switch to Streets'
     )
 
-    mapTilerLayer.setStyle(newStyle)
+    if (mapTilerLayer) {
+      mapTilerLayer.setStyle(newStyle)
+    }
   })
 }
 
@@ -809,6 +826,7 @@ if (toggleDarkModeButton) {
     const current = getEffectiveDarkMode()
     manualDarkMode = !current
     const dark = !current
+    saveColorMode(dark ? 'dark' : 'light')
 
     if (mapTilerLayer) {
       const isStreets = toggleMapStyleButton?.textContent === 'Switch to Basic'

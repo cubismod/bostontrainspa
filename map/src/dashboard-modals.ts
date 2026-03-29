@@ -109,6 +109,27 @@ export function getSeverityMeta(severity: number): {
   return { styles: 'border-sky-500 bg-sky-500/10', text: 'Info' }
 }
 
+export function formatRelativeAlertTime(timestamp: string): string {
+  const parsed = Date.parse(timestamp)
+  if (Number.isNaN(parsed)) return ''
+
+  const elapsedMs = Date.now() - parsed
+  if (elapsedMs < 60_000) return 'just now'
+
+  const elapsedMinutes = Math.floor(elapsedMs / 60_000)
+  if (elapsedMinutes < 60) {
+    return `${elapsedMinutes} minute${elapsedMinutes === 1 ? '' : 's'} ago`
+  }
+
+  const elapsedHours = Math.floor(elapsedMinutes / 60)
+  if (elapsedHours < 24) {
+    return `${elapsedHours} hour${elapsedHours === 1 ? '' : 's'} ago`
+  }
+
+  const elapsedDays = Math.floor(elapsedHours / 24)
+  return `${elapsedDays} day${elapsedDays === 1 ? '' : 's'} ago`
+}
+
 function toCountsTotals(data: unknown): CountsTotals {
   const maybeTotals = (data || {}) as Partial<CountsTotals>
   return {
@@ -126,13 +147,7 @@ function toAlertView(alert: AlertEntity): AlertView {
   const severity = alert.attributes?.severity || 0
   const severityMeta = getSeverityMeta(severity)
   const updatedAt = alert.attributes?.updated_at
-    ? new Date(alert.attributes.updated_at).toLocaleString('en-US', {
-        timeZone: 'America/New_York',
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit'
-      })
+    ? formatRelativeAlertTime(alert.attributes.updated_at)
     : ''
   return {
     id: alert.id || `${alert.attributes?.header || 'alert'}-${updatedAt}`,
@@ -261,12 +276,12 @@ function initAlertsModal(vehiclesUrl: string): void {
   if (!alertsButton || !alertsModal || !alertsBackdrop || !alertsCloseButton)
     return
 
-  let alertsLoaded = false
+  void fetchAndPopulateAlerts(vehiclesUrl)
+
   alertsButton.addEventListener('click', () => {
     const isOpening = !getUiStoreState().modals.alertsOpen
     setModalOpen('alertsOpen', isOpening)
-    if (isOpening && !alertsLoaded) {
-      alertsLoaded = true
+    if (isOpening) {
       fetchAndPopulateAlerts(vehiclesUrl)
     }
   })
