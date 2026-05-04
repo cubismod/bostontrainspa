@@ -12,7 +12,13 @@ cd ..
 if command -v hugo >/dev/null 2>&1; then
   echo "Building Hugo site..."
   # Use --minify for a smaller output; remove if you need non-minified output for debugging
-  hugo --minify
+  if [ -n "${SITE_URL:-}" ]; then
+    hugo --minify --baseURL "$SITE_URL"
+  elif [ -n "${CF_PAGES_URL:-}" ]; then
+    hugo --minify --baseURL "$CF_PAGES_URL"
+  else
+    hugo --minify
+  fi
 else
   echo "Error: 'hugo' not found in PATH. Please install Hugo (extended) and try again." >&2
   exit 1

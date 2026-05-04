@@ -115,3 +115,13 @@ bostontraintrackerspa/
 ## Deployment
 
 Run `task build` and deploy the `public/` directory to any static hosting.
+
+For SEO, build with the production URL so Hugo emits absolute canonical URLs,
+Open Graph URLs, and sitemap entries:
+
+```sh
+SITE_URL=https://your-production-domain.example ./build.sh
+```
+
+On Cloudflare Pages, set `SITE_URL` to the public custom domain. The build script
+falls back to `CF_PAGES_URL` when `SITE_URL` is not set.

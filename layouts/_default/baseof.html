@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
   <head>
+    {{ $title := cond .IsHome .Title (printf "%s | %s" .Title site.Title) }} {{
+    $description := .Description | default site.Params.description }} {{ $image
+    := site.Params.social_image | default "/android-chrome-512x512.png" | absURL
+    }} {{ $publisher := site.Params.author | default site.Title }}
     <meta charset="UTF-8" />
     <meta
       name="viewport"
@@ -14,13 +18,44 @@
     />
     <meta name="apple-mobile-web-app-title" content="Train Tracker" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="description" content="Real-time MBTA transit map for Boston" />
-    <title>{{ .Title | default site.Title }}</title>
+    <meta name="description" content="{{ $description }}" />
+    <meta name="keywords" content="{{ site.Params.keywords }}" />
+    <meta name="author" content="{{ $publisher }}" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="{{ .Permalink }}" />
+    <title>{{ $title }}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="{{ site.Title }}" />
+    <meta property="og:title" content="{{ $title }}" />
+    <meta property="og:description" content="{{ $description }}" />
+    <meta property="og:url" content="{{ .Permalink }}" />
+    <meta property="og:image" content="{{ $image }}" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{ $title }}" />
+    <meta name="twitter:description" content="{{ $description }}" />
+    <meta name="twitter:image" content="{{ $image }}" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin />
     <link rel="preconnect" href="{{ site.Params.vehicles_url }}" crossorigin />
     <link rel="preconnect" href="{{ site.Params.bos_url }}" crossorigin />
+    <script type="application/ld+json">
+      {{ dict
+        "@context" "https://schema.org"
+        "@type" "WebApplication"
+        "name" "Boston Train Tracker"
+        "alternateName" (slice "MBTA Train Tracker" "MBTA Train Trackers" "Boston MBTA Tracker")
+        "url" .Permalink
+        "description" $description
+        "applicationCategory" "TravelApplication"
+        "operatingSystem" "Web"
+        "inLanguage" "en-US"
+        "areaServed" (dict "@type" "City" "name" "Boston")
+        "publisher" (dict "@type" "Person" "name" $publisher)
+        | jsonify | safeJS
+      }}
+    </script>
     <script>
       window.__CONFIG__ = {
         vehiclesUrl: "{{ site.Params.vehicles_url }}",
