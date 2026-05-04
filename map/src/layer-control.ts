@@ -80,6 +80,16 @@ export function checkAllVehicleLayersHidden(
   return !anyVisible
 }
 
+export function checkAllVehicleLayerGroupsHidden(
+  map: L.Map,
+  layerGroups: Record<string, L.LayerGroup>
+): boolean {
+  const anyVisible = Object.values(layerGroups).some((group) =>
+    map.hasLayer(group)
+  )
+  return !anyVisible
+}
+
 export function shouldShowLayersWarning(
   layerStates: Record<string, boolean>
 ): boolean {

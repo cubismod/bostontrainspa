@@ -13,9 +13,9 @@ import { getConfig } from './config'
 import { initDashboardModals } from './dashboard-modals'
 import { getDomRefs } from './dom-refs'
 import {
+  checkAllVehicleLayerGroupsHidden,
   createOverlayMaps,
   getLayerKeyFromDisplayName,
-  shouldShowLayersWarning,
   shouldShowOffHoursWarning
 } from './layer-control'
 import {
@@ -645,7 +645,7 @@ rebuildOverlayControl()
 
 setLayersHiddenWarningVisible(
   getUiStoreState(),
-  shouldShowLayersWarning(layerStates)
+  checkAllVehicleLayerGroupsHidden(map, layerGroups)
 )
 
 hookZoom(map, () => latestFeatures)
@@ -695,7 +695,7 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
 
   setLayersHiddenWarningVisible(
     getUiStoreState(),
-    shouldShowLayersWarning(layerStates)
+    checkAllVehicleLayerGroupsHidden(map, layerGroups)
   )
 })
 

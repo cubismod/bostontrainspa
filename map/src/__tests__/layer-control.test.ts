@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
+import type * as L from 'leaflet'
 
 import {
+  checkAllVehicleLayerGroupsHidden,
   checkAllVehicleLayersHidden,
   getLayerKeyFromDisplayName,
   isOffHours,
@@ -31,6 +33,36 @@ describe('layer-control helpers', () => {
     ).toBe(true)
 
     expect(checkAllVehicleLayersHidden({ 'vehicles-red': true })).toBe(false)
+  })
+
+  it('detects visible vehicle layers from the actual map state', () => {
+    const visibleLayer = {} as L.LayerGroup
+    const hiddenLayer = {} as L.LayerGroup
+    const map = {
+      hasLayer: vi.fn((layer: L.LayerGroup) => layer === visibleLayer)
+    } as unknown as L.Map
+
+    expect(
+      checkAllVehicleLayerGroupsHidden(map, {
+        red: hiddenLayer,
+        blue: visibleLayer
+      })
+    ).toBe(false)
+
+    expect(map.hasLayer).toHaveBeenCalledWith(visibleLayer)
+  })
+
+  it('detects when no vehicle layer groups are on the map', () => {
+    const map = {
+      hasLayer: vi.fn(() => false)
+    } as unknown as L.Map
+
+    expect(
+      checkAllVehicleLayerGroupsHidden(map, {
+        red: {} as L.LayerGroup,
+        blue: {} as L.LayerGroup
+      })
+    ).toBe(true)
   })
 
   it('computes warning visibility flags without DOM access', () => {
