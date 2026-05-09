@@ -89,7 +89,8 @@ function getIconCacheKey(
   route?: string,
   bearing?: number
 ): string {
-  return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearing ?? ''}`
+  const bearingKey = vehicleIconMode === 'triangle' ? `${bearing ?? ''}` : ''
+  return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}`
 }
 
 function getVehicleIconSize(feature: VehicleFeature): number {
