@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/browser'
 import along from '@turf/along'
+import bearing from '@turf/bearing'
 import distance from '@turf/distance'
 import { lineString, point } from '@turf/helpers'
 import length from '@turf/length'
@@ -133,12 +134,14 @@ function offsetPositionAlongRoute(
     // Get the line length and current position along the line
     const lineLength = length(line, { units: 'meters' })
     const shapePoint = point([snappedPoint.lng, snappedPoint.lat])
-    const nearestPoint = nearestPointOnLine(line, shapePoint)
+    const nearestPoint = nearestPointOnLine(line, shapePoint, {
+      units: 'meters'
+    })
 
-    // Calculate the distance along the line to the current position
+    // Turf returns location as distance along the line in the requested units.
     const location = Number(nearestPoint.properties.location)
     const distanceAlongLine =
-      isFinite(location) && !isNaN(location) ? location * lineLength : 0
+      isFinite(location) && !isNaN(location) ? location : 0
 
     // Calculate new position based on direction
     let newDistanceAlongLine: number
@@ -206,22 +209,11 @@ function normalizeBearing(bearing: number): number {
   return ((bearing % 360) + 360) % 360
 }
 
-function calculateBearing(
+function calculateRouteSegmentBearing(
   from: [number, number],
   to: [number, number]
 ): number {
-  const [fromLng, fromLat] = from
-  const [toLng, toLat] = to
-  const fromLatRad = (fromLat * Math.PI) / 180
-  const toLatRad = (toLat * Math.PI) / 180
-  const deltaLngRad = ((toLng - fromLng) * Math.PI) / 180
-
-  const y = Math.sin(deltaLngRad) * Math.cos(toLatRad)
-  const x =
-    Math.cos(fromLatRad) * Math.sin(toLatRad) -
-    Math.sin(fromLatRad) * Math.cos(toLatRad) * Math.cos(deltaLngRad)
-
-  return normalizeBearing((Math.atan2(y, x) * 180) / Math.PI)
+  return normalizeBearing(bearing(point(from), point(to)))
 }
 
 function getShapeLineCoordinates(shape: L.Polyline): number[][] {
@@ -247,7 +239,10 @@ function getSegmentBearingFromNearestPoint(
   const end = lineCoordinates[index + 1]
   if (!start || !end) return null
 
-  return calculateBearing(start as [number, number], end as [number, number])
+  return calculateRouteSegmentBearing(
+    start as [number, number],
+    end as [number, number]
+  )
 }
 
 export function getRouteAlignedBearing(
