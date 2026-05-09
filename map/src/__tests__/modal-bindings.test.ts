@@ -12,6 +12,7 @@ describe('modal bindings', () => {
     expect(html).not.toContain(':hidden="!$store.ui.modals.infoOpen"')
     expect(html).not.toContain(':hidden="!$store.ui.modals.countsOpen"')
     expect(html).not.toContain(':hidden="!$store.ui.modals.alertsOpen"')
+    expect(html).not.toContain(':hidden="!$store.ui.modals.themeOpen"')
   })
 
   it('defines a global x-cloak style', () => {
@@ -40,6 +41,20 @@ describe('modal bindings', () => {
     )
     expect(html).toMatch(
       /id="mode-conflict"[\s\S]*x-show="\$store\.ui\.modeConflictText"[\s\S]*x-cloak/
+    )
+  })
+
+  it('defines theme modal controls and Alpine bindings', () => {
+    const html = readFileSync(templatePath, 'utf8')
+
+    expect(html).toContain('id="theme-button"')
+    expect(html).toContain('id="theme-modal"')
+    expect(html).toContain('id="theme-modal-backdrop"')
+    expect(html).toContain('id="theme-custom-color"')
+    expect(html).toContain('id="theme-custom-apply"')
+    expect(html).toContain("$store.ui.modals.themeOpen ? 'is-open' : ''")
+    expect(html).toContain(
+      "$store.ui.appTheme.selectedValue === 'preset:commuter_rail'"
     )
   })
 })

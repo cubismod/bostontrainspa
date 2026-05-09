@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
+  getSavedAppTheme,
   getSavedClustering,
   getSavedColorMode,
+  getSavedCustomAppThemeColor,
   getSavedMapStyle,
   getSavedVehicleIconMode,
+  saveAppTheme,
   saveClustering,
   saveColorMode,
+  saveCustomAppThemeColor,
   saveMapStyle,
   saveVehicleIconMode
 } from '../map-preferences'
@@ -80,5 +84,34 @@ describe('map preferences cookie helpers', () => {
     saveClustering('enabled')
     expect(document.cookie).toContain('map-clustering=enabled')
     expect(getSavedClustering()).toBe('enabled')
+  })
+
+  it('reads and writes app theme cookies', () => {
+    expect(getSavedAppTheme()).toBeNull()
+
+    document.cookie = 'app-theme=invalid'
+    expect(getSavedAppTheme()).toBeNull()
+
+    saveAppTheme({ mode: 'preset', preset: 'commuter_rail' })
+    expect(document.cookie).toContain('app-theme=preset:commuter_rail')
+    expect(getSavedAppTheme()).toEqual({
+      mode: 'preset',
+      preset: 'commuter_rail'
+    })
+
+    saveAppTheme({ mode: 'custom' })
+    expect(document.cookie).toContain('app-theme=custom')
+    expect(getSavedAppTheme()).toEqual({ mode: 'custom' })
+  })
+
+  it('reads and writes normalized custom app theme colors', () => {
+    expect(getSavedCustomAppThemeColor()).toBeNull()
+
+    document.cookie = 'app-theme-custom-color=invalid'
+    expect(getSavedCustomAppThemeColor()).toBeNull()
+
+    saveCustomAppThemeColor('#abc')
+    expect(document.cookie).toContain('app-theme-custom-color=#AABBCC')
+    expect(getSavedCustomAppThemeColor()).toBe('#AABBCC')
   })
 })

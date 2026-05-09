@@ -1,6 +1,16 @@
 import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import {
+  APP_THEME_PRESETS,
+  DEFAULT_APP_THEME_SELECTION,
+  applyAppTheme,
+  getReadableForeground,
+  getThemeColor,
+  getThemeLabel,
+  normalizeHexColor,
+  type AppThemeSelection
+} from './app-theme'
 
 const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0
 
@@ -30,11 +40,15 @@ import { hideMapLoadingOverlay, revealMap } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
 import {
   getSavedClustering,
+  getSavedAppTheme,
   getSavedColorMode,
+  getSavedCustomAppThemeColor,
   getSavedMapStyle,
   getSavedVehicleIconMode,
+  saveAppTheme,
   saveClustering,
   saveColorMode,
+  saveCustomAppThemeColor,
   saveMapStyle,
   saveVehicleIconMode
 } from './map-preferences'
@@ -80,6 +94,7 @@ import {
 import {
   getUiStoreState,
   initUiStore,
+  setAppThemeDisplayState,
   setClusteringToggleLabel,
   setDarkModeToggleLabel,
   setLayersHiddenWarningVisible,
@@ -124,6 +139,9 @@ const map = L.map('map', {
 }).setView([42.36565, -71.05236], 13)
 
 initUiStore()
+
+let currentAppThemeSelection = getInitialAppThemeSelection()
+applyCurrentAppTheme()
 
 setVehicleIconMode(getSavedVehicleIconMode() || 'vehicle')
 
@@ -217,6 +235,93 @@ function getClusteringToggleLabel(): string {
 
 function refreshClusteringLabel(): void {
   setClusteringToggleLabel(getUiStoreState(), getClusteringToggleLabel())
+}
+
+function getInitialAppThemeSelection(): AppThemeSelection {
+  const savedTheme = getSavedAppTheme()
+  if (savedTheme?.mode === 'preset') {
+    return { mode: 'preset', preset: savedTheme.preset }
+  }
+
+  if (savedTheme?.mode === 'custom') {
+    const savedCustomColor = getSavedCustomAppThemeColor()
+    if (savedCustomColor) {
+      return { mode: 'custom', color: savedCustomColor }
+    }
+  }
+
+  return DEFAULT_APP_THEME_SELECTION
+}
+
+function applyCurrentAppTheme(customError = ''): void {
+  const activeColor = getThemeColor(currentAppThemeSelection)
+  const customColor =
+    currentAppThemeSelection.mode === 'custom'
+      ? activeColor
+      : getSavedCustomAppThemeColor() || activeColor
+
+  applyAppTheme(activeColor)
+  setAppThemeDisplayState(getUiStoreState(), {
+    selectedValue:
+      currentAppThemeSelection.mode === 'custom'
+        ? 'custom'
+        : `preset:${currentAppThemeSelection.preset}`,
+    activeLabel: getThemeLabel(currentAppThemeSelection),
+    activeColor,
+    activeForeground: getReadableForeground(activeColor),
+    customColor,
+    customError
+  })
+}
+
+function selectPresetAppTheme(
+  preset: AppThemeSelection & { mode: 'preset' }
+): void {
+  currentAppThemeSelection = preset
+  saveAppTheme(preset)
+  applyCurrentAppTheme()
+}
+
+function selectCustomAppTheme(color: string): void {
+  const normalized = normalizeHexColor(color)
+  if (!normalized) {
+    applyCurrentAppTheme('Enter a valid hex color, like #7B388C.')
+    return
+  }
+
+  currentAppThemeSelection = { mode: 'custom', color: normalized }
+  saveCustomAppThemeColor(normalized)
+  saveAppTheme({ mode: 'custom' })
+  applyCurrentAppTheme()
+}
+
+function initAppThemeControls(): void {
+  const refs = getDomRefs()
+  const presetInputs = document.querySelectorAll<HTMLInputElement>(
+    'input[name="app-theme-preset"]'
+  )
+
+  presetInputs.forEach((input) => {
+    input.addEventListener('change', () => {
+      const preset = APP_THEME_PRESETS.find(
+        (themePreset) => themePreset.key === input.value
+      )
+      if (!preset) return
+      selectPresetAppTheme({ mode: 'preset', preset: preset.key })
+    })
+  })
+
+  refs.themeCustomColor?.addEventListener('input', () => {
+    setAppThemeDisplayState(getUiStoreState(), {
+      ...getUiStoreState().appTheme,
+      customColor: refs.themeCustomColor?.value || '',
+      customError: ''
+    })
+  })
+
+  refs.themeCustomApply?.addEventListener('click', () => {
+    selectCustomAppTheme(refs.themeCustomColor?.value || '')
+  })
 }
 
 function disableMapClustering(): void {
@@ -840,6 +945,7 @@ if (followLocationCheckbox) {
 }
 
 initDashboardModals(vehicles_url)
+initAppThemeControls()
 
 const toggleMapStyleButton = getDomRefs().toggleMapStyle
 if (toggleMapStyleButton) {
@@ -905,8 +1011,7 @@ if (toggleVehicleIconsButton) {
 
   setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
   toggleVehicleIconsButton.addEventListener('click', () => {
-    const nextMode =
-      getVehicleIconMode() === 'vehicle' ? 'triangle' : 'vehicle'
+    const nextMode = getVehicleIconMode() === 'vehicle' ? 'triangle' : 'vehicle'
     setVehicleIconMode(nextMode)
     saveVehicleIconMode(nextMode)
     setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
