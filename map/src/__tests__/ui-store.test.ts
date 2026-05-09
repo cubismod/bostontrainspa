@@ -4,12 +4,15 @@ import {
   createUiStoreState,
   getUiStoreState,
   initUiStore,
+  setAppThemeDisplayState,
+  setClusteringToggleLabel,
   setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setMapLoadingOverlayVisible,
   setOffHoursWarningVisible,
   setSseState,
-  setTrackingDisplayState
+  setTrackingDisplayState,
+  setVehicleIconToggleLabel
 } from '../ui-store'
 
 describe('ui store update guards', () => {
@@ -71,10 +74,23 @@ describe('ui store update guards', () => {
     setOffHoursWarningVisible(state, true)
     setLayersHiddenWarningVisible(state, true)
     setMapStyleToggleLabel(state, 'Switch to Basic')
+    setVehicleIconToggleLabel(state, 'Use Vehicle Icons')
+    setClusteringToggleLabel(state, 'Enable Clustering')
+    setAppThemeDisplayState(state, {
+      selectedValue: 'preset:bus',
+      activeLabel: 'Bus',
+      activeColor: '#FFFF00',
+      activeForeground: '#000000',
+      customColor: '#7B388C',
+      customError: ''
+    })
 
     expect(state.mapLoadingOverlayVisible).toBe(false)
     expect(state.offHoursWarningVisible).toBe(true)
     expect(state.layersHiddenWarningVisible).toBe(true)
     expect(state.mapStyleToggleLabel).toBe('Switch to Basic')
+    expect(state.vehicleIconToggleLabel).toBe('Use Vehicle Icons')
+    expect(state.clusteringToggleLabel).toBe('Enable Clustering')
+    expect(state.appTheme.activeLabel).toBe('Bus')
   })
 })

@@ -44,11 +44,21 @@ export interface TrackingDisplayState {
   stopVisible: boolean
 }
 
+export interface AppThemeDisplayState {
+  selectedValue: string
+  activeLabel: string
+  activeColor: string
+  activeForeground: string
+  customColor: string
+  customError: string
+}
+
 export interface UiStoreState {
   modals: {
     infoOpen: boolean
     countsOpen: boolean
     alertsOpen: boolean
+    themeOpen: boolean
     resumeTrackingOpen: boolean
   }
   sse: {
@@ -64,6 +74,9 @@ export interface UiStoreState {
   layersHiddenWarningVisible: boolean
   mapStyleToggleLabel: string
   darkModeToggleLabel: string
+  vehicleIconToggleLabel: string
+  clusteringToggleLabel: string
+  appTheme: AppThemeDisplayState
   resumeTrackingMessage: string
   counts: {
     rows: CountsRow[]
@@ -115,6 +128,7 @@ export function createUiStoreState(): UiStoreState {
       infoOpen: false,
       countsOpen: false,
       alertsOpen: false,
+      themeOpen: false,
       resumeTrackingOpen: false
     },
     sse: {
@@ -130,6 +144,16 @@ export function createUiStoreState(): UiStoreState {
     layersHiddenWarningVisible: false,
     mapStyleToggleLabel: 'Switch to Streets',
     darkModeToggleLabel: 'Toggle Dark Mode',
+    vehicleIconToggleLabel: 'Use Direction Triangles',
+    clusteringToggleLabel: 'Disable Clustering',
+    appTheme: {
+      selectedValue: 'preset:commuter_rail',
+      activeLabel: 'Commuter Rail',
+      activeColor: '#7B388C',
+      activeForeground: '#FFFFFF',
+      customColor: '#7B388C',
+      customError: ''
+    },
     resumeTrackingMessage: '',
     counts: {
       rows: [],
@@ -169,7 +193,12 @@ export function setSseState(state: UiStoreState, next: SseState): boolean {
 
 export function setModalState(
   state: UiStoreState,
-  modal: 'infoOpen' | 'countsOpen' | 'alertsOpen' | 'resumeTrackingOpen',
+  modal:
+    | 'infoOpen'
+    | 'countsOpen'
+    | 'alertsOpen'
+    | 'themeOpen'
+    | 'resumeTrackingOpen',
   isOpen: boolean
 ): boolean {
   if (state.modals[modal] === isOpen) return false
@@ -267,6 +296,43 @@ export function setDarkModeToggleLabel(
 ): boolean {
   if (state.darkModeToggleLabel === label) return false
   state.darkModeToggleLabel = label
+  return true
+}
+
+export function setVehicleIconToggleLabel(
+  state: UiStoreState,
+  label: string
+): boolean {
+  if (state.vehicleIconToggleLabel === label) return false
+  state.vehicleIconToggleLabel = label
+  return true
+}
+
+export function setClusteringToggleLabel(
+  state: UiStoreState,
+  label: string
+): boolean {
+  if (state.clusteringToggleLabel === label) return false
+  state.clusteringToggleLabel = label
+  return true
+}
+
+export function setAppThemeDisplayState(
+  state: UiStoreState,
+  next: AppThemeDisplayState
+): boolean {
+  const current = state.appTheme
+  if (
+    current.selectedValue === next.selectedValue &&
+    current.activeLabel === next.activeLabel &&
+    current.activeColor === next.activeColor &&
+    current.activeForeground === next.activeForeground &&
+    current.customColor === next.customColor &&
+    current.customError === next.customError
+  ) {
+    return false
+  }
+  state.appTheme = { ...next }
   return true
 }
 

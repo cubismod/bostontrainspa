@@ -22,6 +22,7 @@ export interface VehicleFeature {
     headsign?: string
     platform_prediction?: string
     direction?: number
+    bearing?: number
   }
 }
 

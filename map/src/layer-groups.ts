@@ -151,6 +151,18 @@ export function isClusteringEnabled(): boolean {
   return clusteringEnabled
 }
 
+export function createPlainVehicleLayerGroups(): Record<string, L.LayerGroup> {
+  return {
+    red: L.layerGroup(),
+    blue: L.layerGroup(),
+    green: L.layerGroup(),
+    orange: L.layerGroup(),
+    silver: L.layerGroup(),
+    commuter: L.layerGroup(),
+    amtrak: L.layerGroup()
+  }
+}
+
 export async function enableClustering(map: L.Map): Promise<void> {
   if (clusteringEnabled) return
   // Load styles and plugin on demand to keep initial bundle light
@@ -216,4 +228,31 @@ export async function enableClustering(map: L.Map): Promise<void> {
   }
 
   clusteringEnabled = true
+}
+
+export function disableClustering(map: L.Map): void {
+  if (!clusteringEnabled) return
+
+  const newGroups = createPlainVehicleLayerGroups()
+
+  for (const key of Object.keys(layerGroups)) {
+    const oldGroup = layerGroups[key]
+    const newGroup = newGroups[key]
+    const wasOnMap = map.hasLayer(oldGroup)
+
+    const layers: L.Layer[] = []
+    oldGroup.eachLayer((layer) => layers.push(layer))
+    oldGroup.clearLayers()
+
+    layers.forEach((layer) => newGroup.addLayer(layer))
+
+    if (wasOnMap) {
+      map.removeLayer(oldGroup)
+      newGroup.addTo(map)
+    }
+
+    layerGroups[key] = newGroup
+  }
+
+  clusteringEnabled = false
 }

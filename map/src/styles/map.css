@@ -4,6 +4,18 @@
 @import 'leaflet.markercluster/dist/MarkerCluster.css';
 @import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
+:root {
+  --app-theme-color: #7b388c;
+  --app-theme-rgb: 123 56 140;
+  --app-theme-foreground: #ffffff;
+  --app-theme-foreground-rgb: 255 255 255;
+  --app-theme-focus: #ffffff;
+  --app-theme-focus-rgb: 255 255 255;
+  --app-theme-badge-bg: #ffffff;
+  --app-theme-badge-bg-rgb: 255 255 255;
+  --app-theme-badge-fg: #000000;
+}
+
 /* ===== Third-party hooks: map container sizing ===== */
 html,
 body {
@@ -20,6 +32,78 @@ body {
 
 #map.leaflet-container img.leaflet-tile {
   mix-blend-mode: normal !important;
+}
+
+/* ===== Application chrome theme ===== */
+.app-top-chrome {
+  background-color: var(--app-theme-color);
+}
+
+.app-safe-area-chrome {
+  background-color: var(--app-theme-color);
+}
+
+.app-bottom-menu {
+  background-color: rgb(var(--app-theme-rgb) / 0.96);
+  border-top-color: rgb(var(--app-theme-foreground-rgb) / 0.18);
+  color: var(--app-theme-foreground);
+}
+
+.app-chrome-button {
+  background-color: rgb(var(--app-theme-foreground-rgb) / 0.12);
+  border-color: rgb(var(--app-theme-foreground-rgb) / 0.36);
+  color: var(--app-theme-foreground);
+}
+
+.app-chrome-button:hover {
+  background-color: rgb(var(--app-theme-foreground-rgb) / 0.22);
+  border-color: rgb(var(--app-theme-foreground-rgb) / 0.62);
+}
+
+.app-chrome-button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--app-theme-color),
+    0 0 0 4px var(--app-theme-focus);
+}
+
+.app-theme-badge {
+  background-color: var(--app-theme-badge-bg);
+  border-color: rgb(var(--app-theme-badge-bg-rgb) / 0.72);
+  color: var(--app-theme-badge-fg);
+}
+
+.app-theme-warning {
+  background-color: var(--app-theme-color);
+  color: var(--app-theme-foreground);
+}
+
+.app-theme-status {
+  background-color: rgb(var(--app-theme-foreground-rgb) / 0.14);
+  border-color: rgb(var(--app-theme-foreground-rgb) / 0.48);
+  color: var(--app-theme-foreground);
+}
+
+.app-theme-swatch {
+  background-color: var(--app-theme-color);
+  border-color: rgb(var(--app-theme-foreground-rgb) / 0.6);
+}
+
+.app-chrome-icon {
+  filter: var(--app-theme-icon-filter, invert(1));
+}
+
+.app-theme-preset:has(input:checked) {
+  border-color: var(--app-theme-color);
+  background-color: rgb(var(--app-theme-rgb) / 0.18);
+}
+
+.app-chrome-muted-text {
+  color: var(--app-theme-foreground);
+}
+
+.app-chrome-subtle-text {
+  color: rgb(var(--app-theme-foreground-rgb) / 0.9);
 }
 
 /* ===== Third-party hooks: popup link ===== */
@@ -80,6 +164,49 @@ body {
 
 .marker-cluster-amtrak {
   background-color: #004887;
+}
+
+.vehicle-triangle-icon {
+  background: transparent;
+  border: 0;
+}
+
+.vehicle-triangle-icon__shape {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--vehicle-icon-bearing, 0deg));
+  transform-origin: center;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.65));
+}
+
+.vehicle-triangle-icon__shape::before,
+.vehicle-triangle-icon__shape::after,
+.vehicle-triangle-icon__fill {
+  position: absolute;
+  display: block;
+  content: '';
+  mask: url('/images/icons/triangle.svg') center / contain no-repeat;
+  -webkit-mask: url('/images/icons/triangle.svg') center / contain no-repeat;
+}
+
+.vehicle-triangle-icon__shape::before {
+  inset: 0;
+  background-color: #ffffff;
+  z-index: 0;
+}
+
+.vehicle-triangle-icon__shape::after {
+  inset: 2px;
+  background-color: #111827;
+  z-index: 1;
+}
+
+.vehicle-triangle-icon__fill {
+  inset: 4px;
+  background-color: var(--vehicle-icon-color, #3e2426);
+  z-index: 2;
 }
 
 /* ===== Third-party hooks: Leaflet control overrides ===== */

@@ -1,14 +1,18 @@
+import * as L from 'leaflet'
 import { describe, expect, it, beforeEach } from 'vitest'
 
 import {
   clearIconCache,
   createIconForFeature,
+  getVehicleIconMode,
   getIconName,
-  buildVehiclePopupContent
+  buildVehiclePopupContent,
+  setVehicleIconMode
 } from '../markers'
 import type { VehicleFeature } from '../types'
 
 beforeEach(() => {
+  setVehicleIconMode('vehicle')
   clearIconCache()
 })
 
@@ -177,6 +181,20 @@ describe('createIconForFeature caching', () => {
     const redIcon = createIconForFeature(redFeature)
 
     expect(slIcon).not.toBe(redIcon)
+  })
+
+  it('creates colored triangle icons using vehicle bearing', () => {
+    setVehicleIconMode('triangle')
+    const triangleFeature = createTestFeature({ bearing: 135 })
+
+    const icon = createIconForFeature(triangleFeature) as L.DivIcon
+
+    expect(getVehicleIconMode()).toBe('triangle')
+    expect(icon.options.className).toBe('vehicle-triangle-icon')
+    expect(String(icon.options.html)).toContain('--vehicle-icon-color: #FA2D27')
+    expect(String(icon.options.html)).toContain(
+      '--vehicle-icon-bearing: 135deg'
+    )
   })
 })
 

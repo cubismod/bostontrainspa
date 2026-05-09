@@ -5,8 +5,10 @@ import {
   buildVehiclePopupContent,
   createIconForFeature,
   getCachedAlerts,
+  getMarkerOpacity,
   onEachFeature,
-  pointToLayer
+  pointToLayer,
+  withRouteAlignedBearing
 } from './markers'
 import { isTracking } from './tracking'
 import { VehicleFeature } from './types'
@@ -19,6 +21,17 @@ let mapRef: L.Map | null = null
 
 export function setMarkerManagerMap(map: L.Map): void {
   mapRef = map
+}
+
+export function syncMarkerLayerGroups(): void {
+  for (const [marker, feature] of markerFeatureCache.entries()) {
+    if (feature.properties.route) {
+      markerToLayerGroup.set(
+        marker,
+        getLayerGroupForRoute(feature.properties.route)
+      )
+    }
+  }
 }
 
 /**
@@ -80,16 +93,18 @@ export function updateMarkers(features: VehicleFeature[]): void {
       feature.geometry.coordinates[0]
     )
     const existingMarker = currentMarkers.get(markerKey)
+    const renderFeature = withRouteAlignedBearing(feature, latlng)
 
     if (existingMarker) {
       existingMarker.setLatLng(latlng)
 
       markerFeatureCache.set(existingMarker, feature)
 
-      const newIcon = createIconForFeature(feature)
+      const newIcon = createIconForFeature(renderFeature)
       if (newIcon) {
         existingMarker.setIcon(newIcon)
       }
+      existingMarker.setOpacity(getMarkerOpacity(feature))
     } else {
       const marker = pointToLayer(feature, latlng)
       currentMarkers.set(markerKey, marker)

@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/browser'
 import along from '@turf/along'
+import bearing from '@turf/bearing'
 import distance from '@turf/distance'
 import { lineString, point } from '@turf/helpers'
 import length from '@turf/length'
@@ -8,6 +9,7 @@ import * as L from 'leaflet'
 
 const MAX_SNAP_DISTANCE = 100
 const COMMUTER_RAIL_TRAIN_LENGTH = 200
+const MAX_BEARING_DISTANCE = 100
 
 const snapCache = new Map<string, { result: L.LatLng; timestamp: number }>()
 const SNAP_CACHE_TTL = 5000
@@ -132,12 +134,14 @@ function offsetPositionAlongRoute(
     // Get the line length and current position along the line
     const lineLength = length(line, { units: 'meters' })
     const shapePoint = point([snappedPoint.lng, snappedPoint.lat])
-    const nearestPoint = nearestPointOnLine(line, shapePoint)
+    const nearestPoint = nearestPointOnLine(line, shapePoint, {
+      units: 'meters'
+    })
 
-    // Calculate the distance along the line to the current position
+    // Turf returns location as distance along the line in the requested units.
     const location = Number(nearestPoint.properties.location)
     const distanceAlongLine =
-      isFinite(location) && !isNaN(location) ? location * lineLength : 0
+      isFinite(location) && !isNaN(location) ? location : 0
 
     // Calculate new position based on direction
     let newDistanceAlongLine: number
@@ -199,6 +203,102 @@ function isValidLatLng(lat: number, lng: number): boolean {
     lng >= -180 &&
     lng <= 180
   )
+}
+
+function normalizeBearing(bearing: number): number {
+  return ((bearing % 360) + 360) % 360
+}
+
+function calculateRouteSegmentBearing(
+  from: [number, number],
+  to: [number, number]
+): number {
+  return normalizeBearing(bearing(point(from), point(to)))
+}
+
+function getShapeLineCoordinates(shape: L.Polyline): number[][] {
+  let coordinates = shape.getLatLngs()
+  if (coordinates.length > 0 && Array.isArray(coordinates[0])) {
+    coordinates = (coordinates as L.LatLng[][]).flat()
+  }
+
+  return (coordinates as L.LatLng[])
+    .filter(isValidCoordinate)
+    .map((coord) => [coord.lng, coord.lat])
+    .filter(([lng, lat]) => isValidLatLng(lat, lng))
+}
+
+function getSegmentBearingFromNearestPoint(
+  lineCoordinates: number[][],
+  nearestPoint: GeoJSON.Feature<GeoJSON.Point>
+): number | null {
+  const index = Number(nearestPoint.properties?.index)
+  if (!Number.isFinite(index)) return null
+
+  const start = lineCoordinates[index]
+  const end = lineCoordinates[index + 1]
+  if (!start || !end) return null
+
+  return calculateRouteSegmentBearing(
+    start as [number, number],
+    end as [number, number]
+  )
+}
+
+export function getRouteAlignedBearing(
+  vehicleLatLng: L.LatLng,
+  routeShapes: L.Polyline[],
+  vehicleStatus?: string,
+  route?: string,
+  direction?: number
+): number | null {
+  if (
+    !route ||
+    vehicleStatus === 'STOPPED_AT' ||
+    routeShapes.length === 0 ||
+    !isValidCoordinate(vehicleLatLng)
+  ) {
+    return null
+  }
+
+  if (
+    route.includes('Amtrak') ||
+    route.startsWith('Acela') ||
+    route.includes('Northeast Regional') ||
+    route.includes('Downeaster') ||
+    route.startsWith('SL')
+  ) {
+    return null
+  }
+
+  const vehiclePoint = point([vehicleLatLng.lng, vehicleLatLng.lat])
+  const relevantShapes = filterShapesByDirection(routeShapes, route, direction)
+  let closestBearing: number | null = null
+  let minDistance = Infinity
+
+  for (const shape of relevantShapes) {
+    const lineCoordinates = getShapeLineCoordinates(shape)
+    if (lineCoordinates.length < 2) continue
+
+    try {
+      const line = lineString(lineCoordinates)
+      const nearestPoint = nearestPointOnLine(line, vehiclePoint)
+      const dist = distance(vehiclePoint, nearestPoint, { units: 'meters' })
+      const bearing = getSegmentBearingFromNearestPoint(
+        lineCoordinates,
+        nearestPoint as GeoJSON.Feature<GeoJSON.Point>
+      )
+
+      if (bearing !== null && dist < minDistance) {
+        minDistance = dist
+        closestBearing = bearing
+      }
+    } catch (_e) {
+      continue
+    }
+  }
+
+  return minDistance <= MAX_BEARING_DISTANCE ? closestBearing : null
 }
 
 export function snapVehicleToRoute(

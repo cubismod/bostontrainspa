@@ -1,6 +1,16 @@
 import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import {
+  APP_THEME_PRESETS,
+  DEFAULT_APP_THEME_SELECTION,
+  applyAppTheme,
+  getReadableForeground,
+  getThemeColor,
+  getThemeLabel,
+  normalizeHexColor,
+  type AppThemeSelection
+} from './app-theme'
 
 const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0
 
@@ -19,6 +29,7 @@ import {
   shouldShowOffHoursWarning
 } from './layer-control'
 import {
+  disableClustering,
   enableClustering,
   getShapesLayerGroupForRoute,
   isClusteringEnabled,
@@ -28,18 +39,33 @@ import {
 import { hideMapLoadingOverlay, revealMap } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
 import {
+  getSavedClustering,
+  getSavedAppTheme,
   getSavedColorMode,
+  getSavedCustomAppThemeColor,
   getSavedMapStyle,
+  getSavedVehicleIconMode,
+  saveAppTheme,
+  saveClustering,
   saveColorMode,
-  saveMapStyle
+  saveCustomAppThemeColor,
+  saveMapStyle,
+  saveVehicleIconMode
 } from './map-preferences'
 import {
   currentMarkers,
   handleMarkerPopupOpen,
   setMarkerManagerMap,
+  syncMarkerLayerGroups,
   updateMarkers
 } from './marker-manager'
-import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
+import {
+  getVehicleIconMode,
+  onEachFeature,
+  pointToLayer,
+  setVehicleIconMode,
+  updateVehicleFeatures
+} from './markers'
 import { initPopupActions } from './popup-actions'
 import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
@@ -68,13 +94,16 @@ import {
 import {
   getUiStoreState,
   initUiStore,
+  setAppThemeDisplayState,
+  setClusteringToggleLabel,
   setDarkModeToggleLabel,
   setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setModeConflictText,
   setOffHoursWarningVisible,
   setModalState,
-  setResumeTrackingMessage
+  setResumeTrackingMessage,
+  setVehicleIconToggleLabel
 } from './ui-store'
 import { getCookie, return_colors, setCookie } from './utils'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
@@ -110,6 +139,11 @@ const map = L.map('map', {
 }).setView([42.36565, -71.05236], 13)
 
 initUiStore()
+
+let currentAppThemeSelection = getInitialAppThemeSelection()
+applyCurrentAppTheme()
+
+setVehicleIconMode(getSavedVehicleIconMode() || 'vehicle')
 
 setMarkerManagerMap(map)
 
@@ -166,6 +200,7 @@ let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 let resumeTrackingPromptHandled = false
+let clusteringAllowed = getSavedClustering() !== 'disabled'
 
 const modalRefs = getDomRefs()
 const resumeTrackingModal = createResumeTrackingModalController({
@@ -192,6 +227,144 @@ function startTracking(id: string): void {
 function stopTracking(): void {
   untrack(map, () => updateTrackingStatusUI())
   clearSavedTrackedVehicleId()
+}
+
+function getClusteringToggleLabel(): string {
+  return clusteringAllowed ? 'Disable Clustering' : 'Enable Clustering'
+}
+
+function refreshClusteringLabel(): void {
+  setClusteringToggleLabel(getUiStoreState(), getClusteringToggleLabel())
+}
+
+function getInitialAppThemeSelection(): AppThemeSelection {
+  const savedTheme = getSavedAppTheme()
+  if (savedTheme?.mode === 'preset') {
+    return { mode: 'preset', preset: savedTheme.preset }
+  }
+
+  if (savedTheme?.mode === 'custom') {
+    const savedCustomColor = getSavedCustomAppThemeColor()
+    if (savedCustomColor) {
+      return { mode: 'custom', color: savedCustomColor }
+    }
+  }
+
+  return DEFAULT_APP_THEME_SELECTION
+}
+
+function applyCurrentAppTheme(customError = ''): void {
+  const activeColor = getThemeColor(currentAppThemeSelection)
+  const customColor =
+    currentAppThemeSelection.mode === 'custom'
+      ? activeColor
+      : getSavedCustomAppThemeColor() || activeColor
+
+  applyAppTheme(activeColor)
+  setAppThemeDisplayState(getUiStoreState(), {
+    selectedValue:
+      currentAppThemeSelection.mode === 'custom'
+        ? 'custom'
+        : `preset:${currentAppThemeSelection.preset}`,
+    activeLabel: getThemeLabel(currentAppThemeSelection),
+    activeColor,
+    activeForeground: getReadableForeground(activeColor),
+    customColor,
+    customError
+  })
+}
+
+function selectPresetAppTheme(
+  preset: AppThemeSelection & { mode: 'preset' }
+): void {
+  currentAppThemeSelection = preset
+  saveAppTheme(preset)
+  applyCurrentAppTheme()
+}
+
+function selectCustomAppTheme(color: string): void {
+  const normalized = normalizeHexColor(color)
+  if (!normalized) {
+    applyCurrentAppTheme('Enter a valid hex color, like #7B388C.')
+    return
+  }
+
+  currentAppThemeSelection = { mode: 'custom', color: normalized }
+  saveCustomAppThemeColor(normalized)
+  saveAppTheme({ mode: 'custom' })
+  applyCurrentAppTheme()
+}
+
+function initAppThemeControls(): void {
+  const refs = getDomRefs()
+  const presetInputs = document.querySelectorAll<HTMLInputElement>(
+    'input[name="app-theme-preset"]'
+  )
+
+  presetInputs.forEach((input) => {
+    input.addEventListener('change', () => {
+      const preset = APP_THEME_PRESETS.find(
+        (themePreset) => themePreset.key === input.value
+      )
+      if (!preset) return
+      selectPresetAppTheme({ mode: 'preset', preset: preset.key })
+    })
+  })
+
+  refs.themeCustomColor?.addEventListener('input', () => {
+    setAppThemeDisplayState(getUiStoreState(), {
+      ...getUiStoreState().appTheme,
+      customColor: refs.themeCustomColor?.value || '',
+      customError: ''
+    })
+  })
+
+  refs.themeCustomApply?.addEventListener('click', () => {
+    selectCustomAppTheme(refs.themeCustomColor?.value || '')
+  })
+}
+
+function disableMapClustering(): void {
+  suppressOverlayEvents = true
+  try {
+    disableClustering(map)
+    syncMarkerLayerGroups()
+    rebuildOverlayControl()
+  } finally {
+    suppressOverlayEvents = false
+  }
+  setLayersHiddenWarningVisible(
+    getUiStoreState(),
+    checkAllVehicleLayerGroupsHidden(map, layerGroups)
+  )
+}
+
+function maybeEnableMapClustering(): void {
+  const CLUSTER_THRESHOLD = 20
+  const markerCount = currentMarkers.size
+  if (
+    !clusteringAllowed ||
+    markerCount <= CLUSTER_THRESHOLD ||
+    isClusteringEnabled()
+  ) {
+    return
+  }
+
+  suppressOverlayEvents = true
+  enableClustering(map)
+    .then(() => {
+      syncMarkerLayerGroups()
+      rebuildOverlayControl()
+    })
+    .catch((clusterErr: unknown) => {
+      Sentry.withScope((scope) => {
+        scope.setContext('clustering', { markerCount })
+        Sentry.captureException(clusterErr)
+      })
+    })
+    .finally(() => {
+      suppressOverlayEvents = false
+    })
 }
 
 /**
@@ -255,22 +428,7 @@ function processVehicleData(
       }
     }
     try {
-      const markerCount = currentMarkers.size
-      const CLUSTER_THRESHOLD = 20
-      if (markerCount > CLUSTER_THRESHOLD && !isClusteringEnabled()) {
-        suppressOverlayEvents = true
-        enableClustering(map)
-          .then(() => rebuildOverlayControl())
-          .catch((clusterErr: unknown) => {
-            Sentry.withScope((scope) => {
-              scope.setContext('clustering', { markerCount })
-              Sentry.captureException(clusterErr)
-            })
-          })
-          .finally(() => {
-            suppressOverlayEvents = false
-          })
-      }
+      maybeEnableMapClustering()
     } catch (clusterErr) {
       Sentry.withScope((scope) => {
         scope.setContext('clustering', { markerCount: currentMarkers.size })
@@ -787,6 +945,7 @@ if (followLocationCheckbox) {
 }
 
 initDashboardModals(vehicles_url)
+initAppThemeControls()
 
 const toggleMapStyleButton = getDomRefs().toggleMapStyle
 if (toggleMapStyleButton) {
@@ -840,5 +999,38 @@ if (toggleDarkModeButton) {
       mapTilerLayer.setStyle(newStyle)
     }
     setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
+  })
+}
+
+const toggleVehicleIconsButton = getDomRefs().toggleVehicleIcons
+if (toggleVehicleIconsButton) {
+  const getVehicleIconToggleLabel = () =>
+    getVehicleIconMode() === 'vehicle'
+      ? 'Use Direction Triangles'
+      : 'Use Vehicle Icons'
+
+  setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
+  toggleVehicleIconsButton.addEventListener('click', () => {
+    const nextMode = getVehicleIconMode() === 'vehicle' ? 'triangle' : 'vehicle'
+    setVehicleIconMode(nextMode)
+    saveVehicleIconMode(nextMode)
+    setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
+    updateMarkers(latestFeatures)
+  })
+}
+
+const toggleClusteringButton = getDomRefs().toggleClustering
+if (toggleClusteringButton) {
+  refreshClusteringLabel()
+  toggleClusteringButton.addEventListener('click', () => {
+    clusteringAllowed = !clusteringAllowed
+    saveClustering(clusteringAllowed ? 'enabled' : 'disabled')
+    refreshClusteringLabel()
+
+    if (clusteringAllowed) {
+      maybeEnableMapClustering()
+    } else {
+      disableMapClustering()
+    }
   })
 }

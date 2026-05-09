@@ -1,10 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
+  getSavedAppTheme,
+  getSavedClustering,
   getSavedColorMode,
+  getSavedCustomAppThemeColor,
   getSavedMapStyle,
+  getSavedVehicleIconMode,
+  saveAppTheme,
+  saveClustering,
   saveColorMode,
-  saveMapStyle
+  saveCustomAppThemeColor,
+  saveMapStyle,
+  saveVehicleIconMode
 } from '../map-preferences'
 
 describe('map preferences cookie helpers', () => {
@@ -46,5 +54,64 @@ describe('map preferences cookie helpers', () => {
 
     saveColorMode('dark')
     expect(document.cookie).toContain('map-color-mode=dark')
+  })
+
+  it('reads and writes vehicle icon mode cookies', () => {
+    expect(getSavedVehicleIconMode()).toBeNull()
+
+    document.cookie = 'vehicle-icon-mode=invalid'
+    expect(getSavedVehicleIconMode()).toBeNull()
+
+    saveVehicleIconMode('triangle')
+    expect(document.cookie).toContain('vehicle-icon-mode=triangle')
+    expect(getSavedVehicleIconMode()).toBe('triangle')
+
+    saveVehicleIconMode('vehicle')
+    expect(document.cookie).toContain('vehicle-icon-mode=vehicle')
+    expect(getSavedVehicleIconMode()).toBe('vehicle')
+  })
+
+  it('reads and writes clustering cookies', () => {
+    expect(getSavedClustering()).toBeNull()
+
+    document.cookie = 'map-clustering=invalid'
+    expect(getSavedClustering()).toBeNull()
+
+    saveClustering('disabled')
+    expect(document.cookie).toContain('map-clustering=disabled')
+    expect(getSavedClustering()).toBe('disabled')
+
+    saveClustering('enabled')
+    expect(document.cookie).toContain('map-clustering=enabled')
+    expect(getSavedClustering()).toBe('enabled')
+  })
+
+  it('reads and writes app theme cookies', () => {
+    expect(getSavedAppTheme()).toBeNull()
+
+    document.cookie = 'app-theme=invalid'
+    expect(getSavedAppTheme()).toBeNull()
+
+    saveAppTheme({ mode: 'preset', preset: 'commuter_rail' })
+    expect(document.cookie).toContain('app-theme=preset:commuter_rail')
+    expect(getSavedAppTheme()).toEqual({
+      mode: 'preset',
+      preset: 'commuter_rail'
+    })
+
+    saveAppTheme({ mode: 'custom' })
+    expect(document.cookie).toContain('app-theme=custom')
+    expect(getSavedAppTheme()).toEqual({ mode: 'custom' })
+  })
+
+  it('reads and writes normalized custom app theme colors', () => {
+    expect(getSavedCustomAppThemeColor()).toBeNull()
+
+    document.cookie = 'app-theme-custom-color=invalid'
+    expect(getSavedCustomAppThemeColor()).toBeNull()
+
+    saveCustomAppThemeColor('#abc')
+    expect(document.cookie).toContain('app-theme-custom-color=#AABBCC')
+    expect(getSavedCustomAppThemeColor()).toBe('#AABBCC')
   })
 })

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   buildClusterFactoryAvailabilityContext,
   createClusterLayerGroup,
+  createPlainVehicleLayerGroups,
   resolveMarkerClusterFactory
 } from '../layer-groups'
 
@@ -36,6 +37,21 @@ describe('layer-groups clustering safety', () => {
     const group = createClusterLayerGroup('red', 30, null)
     expect(group).toBeTruthy()
     expect(typeof group.addLayer).toBe('function')
+  })
+
+  it('creates plain vehicle layer groups for every vehicle category', () => {
+    const groups = createPlainVehicleLayerGroups()
+
+    expect(Object.keys(groups).sort()).toEqual([
+      'amtrak',
+      'blue',
+      'commuter',
+      'green',
+      'orange',
+      'red',
+      'silver'
+    ])
+    expect(typeof groups.red.addLayer).toBe('function')
   })
 
   it('builds breadcrumb context for missing cluster factory', () => {

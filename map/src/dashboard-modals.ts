@@ -31,7 +31,7 @@ const vehicleTypeLabels: Record<string, string> = {
   bus: 'Bus'
 }
 
-type ModalKey = 'infoOpen' | 'countsOpen' | 'alertsOpen'
+type ModalKey = 'infoOpen' | 'countsOpen' | 'alertsOpen' | 'themeOpen'
 
 const modalStack: ModalKey[] = []
 
@@ -293,10 +293,39 @@ function initAlertsModal(vehiclesUrl: string): void {
   )
 }
 
+function initThemeModal(): void {
+  const themeButton = document.getElementById(
+    'theme-button'
+  ) as HTMLButtonElement | null
+  const themeModal = document.getElementById(
+    'theme-modal'
+  ) as HTMLElement | null
+  const themeBackdrop = document.getElementById(
+    'theme-modal-backdrop'
+  ) as HTMLElement | null
+  const themeCloseButton = document.getElementById(
+    'theme-modal-close'
+  ) as HTMLButtonElement | null
+
+  if (!themeButton || !themeModal || !themeBackdrop || !themeCloseButton) return
+
+  themeButton.addEventListener('click', () => {
+    const isOpening = !getUiStoreState().modals.themeOpen
+    setModalOpen('themeOpen', isOpening)
+  })
+  themeCloseButton.addEventListener('click', () =>
+    setModalOpen('themeOpen', false)
+  )
+  themeBackdrop.addEventListener('click', () =>
+    setModalOpen('themeOpen', false)
+  )
+}
+
 export function initDashboardModals(vehiclesUrl: string): void {
   initInfoModal()
   initCountsModal(vehiclesUrl)
   initAlertsModal(vehiclesUrl)
+  initThemeModal()
 
   document.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape') {

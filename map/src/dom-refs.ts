@@ -11,6 +11,14 @@ export interface DomRefs {
   mapLoadingOverlay: HTMLElement | null
   toggleMapStyle: HTMLButtonElement | null
   toggleDarkMode: HTMLButtonElement | null
+  toggleVehicleIcons: HTMLButtonElement | null
+  toggleClustering: HTMLButtonElement | null
+  themeButton: HTMLButtonElement | null
+  themeModalBackdrop: HTMLElement | null
+  themeModal: HTMLElement | null
+  themeModalClose: HTMLButtonElement | null
+  themeCustomColor: HTMLInputElement | null
+  themeCustomApply: HTMLButtonElement | null
   resumeTrackingModalBackdrop: HTMLElement | null
   resumeTrackingModal: HTMLElement | null
   resumeTrackingMessage: HTMLElement | null
@@ -50,6 +58,26 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     toggleDarkMode: document.getElementById(
       'toggle-dark-mode'
+    ) as HTMLButtonElement | null,
+    toggleVehicleIcons: document.getElementById(
+      'toggle-vehicle-icons'
+    ) as HTMLButtonElement | null,
+    toggleClustering: document.getElementById(
+      'toggle-clustering'
+    ) as HTMLButtonElement | null,
+    themeButton: document.getElementById(
+      'theme-button'
+    ) as HTMLButtonElement | null,
+    themeModalBackdrop: document.getElementById('theme-modal-backdrop'),
+    themeModal: document.getElementById('theme-modal'),
+    themeModalClose: document.getElementById(
+      'theme-modal-close'
+    ) as HTMLButtonElement | null,
+    themeCustomColor: document.getElementById(
+      'theme-custom-color'
+    ) as HTMLInputElement | null,
+    themeCustomApply: document.getElementById(
+      'theme-custom-apply'
     ) as HTMLButtonElement | null,
     resumeTrackingModalBackdrop: document.getElementById(
       'resume-tracking-modal-backdrop'
