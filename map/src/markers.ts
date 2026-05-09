@@ -8,17 +8,22 @@ import {
   formatAlertForPopup
 } from './alerts'
 import { getConfig } from './config'
-import { getShapesFromLayerGroup, snapVehicleToRoute } from './geometry-utils'
+import {
+  getRouteAlignedBearing,
+  getShapesFromLayerGroup,
+  snapVehicleToRoute
+} from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { VehicleFeature } from './types'
-import { niceStatus } from './utils'
+import { niceStatus, return_colors } from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
 
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
+let vehicleIconMode: 'vehicle' | 'triangle' = 'vehicle'
 
-const iconCache = new Map<string, L.Icon>()
+const iconCache = new Map<string, L.Icon | L.DivIcon>()
 
 type PopupColorClasses = {
   headingText: string
@@ -67,13 +72,99 @@ export function clearIconCache(): void {
   iconCache.clear()
 }
 
+export function setVehicleIconMode(mode: 'vehicle' | 'triangle'): void {
+  if (vehicleIconMode === mode) return
+  vehicleIconMode = mode
+  clearIconCache()
+}
+
+export function getVehicleIconMode(): 'vehicle' | 'triangle' {
+  return vehicleIconMode
+}
+
 function getIconCacheKey(
   markerSymbol?: string,
   markerColor?: string,
   markerSize?: string,
-  route?: string
+  route?: string,
+  bearing?: number
 ): string {
-  return `${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}`
+  return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearing ?? ''}`
+}
+
+function getVehicleIconSize(feature: VehicleFeature): number {
+  let iconSize = 28
+  if (feature.properties['marker-symbol'] === 'bus') {
+    iconSize = 25
+  }
+  if (feature.properties['marker-size'] === 'small') {
+    iconSize = 27
+  }
+  return iconSize
+}
+
+function getVehicleLineColor(feature: VehicleFeature): string {
+  const color =
+    feature.properties['marker-color'] ||
+    return_colors(feature.properties.route || '')
+  return /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3e2426'
+}
+
+function getVehicleBearing(feature: VehicleFeature): number {
+  const bearing = feature.properties.bearing
+  if (typeof bearing !== 'number' || !Number.isFinite(bearing)) return 0
+  return ((bearing % 360) + 360) % 360
+}
+
+export function withRouteAlignedBearing(
+  feature: VehicleFeature,
+  latlng: L.LatLng
+): VehicleFeature {
+  if (
+    !feature.properties.route ||
+    feature.properties['marker-symbol'] === 'building'
+  ) {
+    return feature
+  }
+
+  try {
+    const shapesGroup = getShapesLayerGroupForRoute(feature.properties.route)
+    const routeShapes = getShapesFromLayerGroup(shapesGroup)
+    const routeBearing = getRouteAlignedBearing(
+      latlng,
+      routeShapes,
+      feature.properties.status,
+      feature.properties.route,
+      feature.properties.direction
+    )
+
+    if (routeBearing === null) {
+      return feature
+    }
+
+    return {
+      ...feature,
+      properties: {
+        ...feature.properties,
+        bearing: routeBearing
+      }
+    }
+  } catch (_error) {
+    return feature
+  }
+}
+
+function createTriangleIcon(feature: VehicleFeature): L.DivIcon {
+  const iconSize = Math.max(getVehicleIconSize(feature) + 8, 34)
+  const color = getVehicleLineColor(feature)
+  const bearing = getVehicleBearing(feature)
+
+  return L.divIcon({
+    className: 'vehicle-triangle-icon',
+    iconSize: L.point(iconSize, iconSize),
+    iconAnchor: L.point(iconSize / 2, iconSize / 2),
+    html: `<span class="vehicle-triangle-icon__shape" style="--vehicle-icon-color: ${color}; --vehicle-icon-bearing: ${bearing}deg;"><span class="vehicle-triangle-icon__fill"></span></span>`
+  })
 }
 
 export function getCachedAlerts(): Alert[] {
@@ -129,6 +220,13 @@ export function getIconName(props: {
   }
 }
 
+export function getMarkerOpacity(feature: VehicleFeature): number {
+  if (feature.properties['marker-symbol'] === 'building') {
+    return 1
+  }
+  return 1.0
+}
+
 /**
  * Builds a Leaflet marker for one feature, including optional geometry
  * snapping to route shapes and route-specific icon selection.
@@ -142,6 +240,7 @@ export function pointToLayer(
   latlng: L.LatLng
 ): L.Marker {
   let adjustedLatLng = latlng
+  let renderFeature = feature
 
   // Enable vehicle snapping to improve positioning accuracy
   if (
@@ -159,6 +258,7 @@ export function pointToLayer(
         feature.properties.route,
         feature.properties.direction
       )
+      renderFeature = withRouteAlignedBearing(feature, adjustedLatLng)
     } catch (error) {
       console.warn('Error snapping vehicle to route:', error)
       Sentry.withScope((scope) => {
@@ -175,7 +275,6 @@ export function pointToLayer(
   }
   let icon_size = 30
   let icon = 'bus-yellow'
-  let opacity = 1.0
   let zIndex = 0
   let status = ''
   let station = ''
@@ -183,11 +282,9 @@ export function pointToLayer(
   if (feature.properties['marker-symbol'] === 'building') {
     icon = 'entrance-alt1'
     icon_size = 18
-    opacity = 1
     zIndex = -10
   } else {
     if (feature.properties['marker-symbol'] === 'bus') {
-      opacity = 0.8
       icon_size = 25
     }
     if (feature.properties['marker-size'] === 'small') {
@@ -204,22 +301,27 @@ export function pointToLayer(
     station = feature.properties.stop || ''
   }
 
-  const leafletIcon = L.icon({
-    iconUrl: `/images/icons/${icon}.svg`,
-    iconSize: L.point(icon_size, icon_size)
-  })
+  const leafletIcon =
+    feature.properties['marker-symbol'] === 'building'
+      ? L.icon({
+          iconUrl: `/images/icons/${icon}.svg`,
+          iconSize: L.point(icon_size, icon_size)
+        })
+      : createIconForFeature(renderFeature)
 
   return L.marker(adjustedLatLng, {
-    icon: leafletIcon,
+    icon: leafletIcon || undefined,
     title: `${feature.id} ${feature.properties.route} ${status} ${station}`,
-    opacity: opacity,
+    opacity: getMarkerOpacity(feature),
     zIndexOffset: zIndex,
     riseOnHover: true,
     riseOffset: 2000
   })
 }
 
-export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
+export function createIconForFeature(
+  feature: VehicleFeature
+): L.Icon | L.DivIcon | null {
   if (feature.properties['marker-symbol'] === 'building') {
     return null
   }
@@ -228,7 +330,8 @@ export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
     feature.properties['marker-symbol'],
     feature.properties['marker-color'],
     feature.properties['marker-size'],
-    feature.properties.route
+    feature.properties.route,
+    feature.properties.bearing
   )
 
   const cached = iconCache.get(cacheKey)
@@ -236,21 +339,10 @@ export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
     return cached
   }
 
-  let icon_size = 28
-  let icon = 'bus-yellow'
-
-  if (feature.properties['marker-symbol'] === 'bus') {
-    icon_size = 25
-  }
-  if (feature.properties['marker-size'] === 'small') {
-    icon_size = 27
-  }
-  icon = getIconName(feature.properties)
-
-  const newIcon = L.icon({
-    iconUrl: `/images/icons/${icon}.svg`,
-    iconSize: L.point(icon_size, icon_size)
-  }) as L.Icon
+  const newIcon =
+    vehicleIconMode === 'triangle'
+      ? createTriangleIcon(feature)
+      : createVehicleIcon(feature)
 
   if (iconCache.size > 100) {
     const firstKey = iconCache.keys().next().value
@@ -259,6 +351,17 @@ export function createIconForFeature(feature: VehicleFeature): L.Icon | null {
   iconCache.set(cacheKey, newIcon)
 
   return newIcon
+}
+
+function createVehicleIcon(feature: VehicleFeature): L.Icon {
+  const icon_size = getVehicleIconSize(feature)
+  let icon = 'bus-yellow'
+  icon = getIconName(feature.properties)
+
+  return L.icon({
+    iconUrl: `/images/icons/${icon}.svg`,
+    iconSize: L.point(icon_size, icon_size)
+  }) as L.Icon
 }
 
 // Global variable to store all vehicle features for stop predictions

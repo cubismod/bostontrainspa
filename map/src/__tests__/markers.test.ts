@@ -1,14 +1,19 @@
+import * as L from 'leaflet'
 import { describe, expect, it, beforeEach } from 'vitest'
 
 import {
   clearIconCache,
   createIconForFeature,
+  getVehicleIconMode,
   getIconName,
-  buildVehiclePopupContent
+  getMarkerOpacity,
+  buildVehiclePopupContent,
+  setVehicleIconMode
 } from '../markers'
 import type { VehicleFeature } from '../types'
 
 beforeEach(() => {
+  setVehicleIconMode('vehicle')
   clearIconCache()
 })
 
@@ -177,6 +182,47 @@ describe('createIconForFeature caching', () => {
     const redIcon = createIconForFeature(redFeature)
 
     expect(slIcon).not.toBe(redIcon)
+  })
+
+  it('creates colored triangle icons using vehicle bearing', () => {
+    setVehicleIconMode('triangle')
+    const triangleFeature = createTestFeature({ bearing: 135 })
+
+    const icon = createIconForFeature(triangleFeature) as L.DivIcon
+
+    expect(getVehicleIconMode()).toBe('triangle')
+    expect(icon.options.className).toBe('vehicle-triangle-icon')
+    expect(String(icon.options.html)).toContain('--vehicle-icon-color: #FA2D27')
+    expect(String(icon.options.html)).toContain('--vehicle-icon-bearing: 135deg')
+  })
+})
+
+describe('marker opacity', () => {
+  it('renders buses and Silver Line vehicles fully opaque', () => {
+    const busFeature: VehicleFeature = {
+      id: 'bus-1',
+      geometry: {
+        type: 'Point',
+        coordinates: [-71.0599, 42.3601]
+      },
+      properties: {
+        route: '1',
+        'marker-symbol': 'bus',
+        'marker-color': '#FFC72C'
+      }
+    }
+    const silverLineFeature: VehicleFeature = {
+      ...busFeature,
+      id: 'sl-1',
+      properties: {
+        route: 'SL1',
+        'marker-symbol': 'bus',
+        'marker-color': '#9A9C9D'
+      }
+    }
+
+    expect(getMarkerOpacity(busFeature)).toBe(1)
+    expect(getMarkerOpacity(silverLineFeature)).toBe(1)
   })
 })
 

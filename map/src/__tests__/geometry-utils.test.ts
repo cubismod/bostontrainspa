@@ -1,7 +1,11 @@
 import * as L from 'leaflet'
 import { describe, expect, it } from 'vitest'
 
-import { getShapesFromLayerGroup, snapVehicleToRoute } from '../geometry-utils'
+import {
+  getRouteAlignedBearing,
+  getShapesFromLayerGroup,
+  snapVehicleToRoute
+} from '../geometry-utils'
 
 describe('getShapesFromLayerGroup', () => {
   it('should extract polylines from a layer group', () => {
@@ -197,6 +201,46 @@ describe('snapVehicleToRoute', () => {
       L.latLng(42.4601, -71.1589)
     )
     expect(distToPolyline1Start).toBeLessThan(distToPolyline2Start)
+  })
+})
+
+describe('getRouteAlignedBearing', () => {
+  it('returns the nearest route segment bearing when the vehicle is close to the route', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const northboundPolyline = L.polyline([
+      [42.36, -71.06],
+      [42.37, -71.06]
+    ])
+
+    const bearing = getRouteAlignedBearing(
+      vehicleLatLng,
+      [northboundPolyline],
+      'IN_TRANSIT_TO',
+      'Red',
+      0
+    )
+
+    expect(bearing).not.toBeNull()
+    expect(bearing as number).toBeGreaterThanOrEqual(0)
+    expect(bearing as number).toBeLessThan(5)
+  })
+
+  it('returns null when the vehicle is too far from route geometry', () => {
+    const vehicleLatLng = L.latLng(42.3605, -71.0595)
+    const distantPolyline = L.polyline([
+      [42.46, -71.16],
+      [42.47, -71.16]
+    ])
+
+    const bearing = getRouteAlignedBearing(
+      vehicleLatLng,
+      [distantPolyline],
+      'IN_TRANSIT_TO',
+      'Red',
+      0
+    )
+
+    expect(bearing).toBeNull()
   })
 })
 
