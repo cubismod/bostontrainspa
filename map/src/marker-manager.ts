@@ -23,6 +23,17 @@ export function setMarkerManagerMap(map: L.Map): void {
   mapRef = map
 }
 
+export function syncMarkerLayerGroups(): void {
+  for (const [marker, feature] of markerFeatureCache.entries()) {
+    if (feature.properties.route) {
+      markerToLayerGroup.set(
+        marker,
+        getLayerGroupForRoute(feature.properties.route)
+      )
+    }
+  }
+}
+
 /**
  * Removes a marker from its cluster group and places it directly on the map
  * so it is always visible as an individual marker while being tracked.

@@ -64,6 +64,8 @@ export interface UiStoreState {
   layersHiddenWarningVisible: boolean
   mapStyleToggleLabel: string
   darkModeToggleLabel: string
+  vehicleIconToggleLabel: string
+  clusteringToggleLabel: string
   resumeTrackingMessage: string
   counts: {
     rows: CountsRow[]
@@ -130,6 +132,8 @@ export function createUiStoreState(): UiStoreState {
     layersHiddenWarningVisible: false,
     mapStyleToggleLabel: 'Switch to Streets',
     darkModeToggleLabel: 'Toggle Dark Mode',
+    vehicleIconToggleLabel: 'Use Direction Triangles',
+    clusteringToggleLabel: 'Disable Clustering',
     resumeTrackingMessage: '',
     counts: {
       rows: [],
@@ -267,6 +271,24 @@ export function setDarkModeToggleLabel(
 ): boolean {
   if (state.darkModeToggleLabel === label) return false
   state.darkModeToggleLabel = label
+  return true
+}
+
+export function setVehicleIconToggleLabel(
+  state: UiStoreState,
+  label: string
+): boolean {
+  if (state.vehicleIconToggleLabel === label) return false
+  state.vehicleIconToggleLabel = label
+  return true
+}
+
+export function setClusteringToggleLabel(
+  state: UiStoreState,
+  label: string
+): boolean {
+  if (state.clusteringToggleLabel === label) return false
+  state.clusteringToggleLabel = label
   return true
 }
 

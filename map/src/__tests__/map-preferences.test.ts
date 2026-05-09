@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
+  getSavedClustering,
   getSavedColorMode,
   getSavedMapStyle,
+  getSavedVehicleIconMode,
+  saveClustering,
   saveColorMode,
-  saveMapStyle
+  saveMapStyle,
+  saveVehicleIconMode
 } from '../map-preferences'
 
 describe('map preferences cookie helpers', () => {
@@ -46,5 +50,35 @@ describe('map preferences cookie helpers', () => {
 
     saveColorMode('dark')
     expect(document.cookie).toContain('map-color-mode=dark')
+  })
+
+  it('reads and writes vehicle icon mode cookies', () => {
+    expect(getSavedVehicleIconMode()).toBeNull()
+
+    document.cookie = 'vehicle-icon-mode=invalid'
+    expect(getSavedVehicleIconMode()).toBeNull()
+
+    saveVehicleIconMode('triangle')
+    expect(document.cookie).toContain('vehicle-icon-mode=triangle')
+    expect(getSavedVehicleIconMode()).toBe('triangle')
+
+    saveVehicleIconMode('vehicle')
+    expect(document.cookie).toContain('vehicle-icon-mode=vehicle')
+    expect(getSavedVehicleIconMode()).toBe('vehicle')
+  })
+
+  it('reads and writes clustering cookies', () => {
+    expect(getSavedClustering()).toBeNull()
+
+    document.cookie = 'map-clustering=invalid'
+    expect(getSavedClustering()).toBeNull()
+
+    saveClustering('disabled')
+    expect(document.cookie).toContain('map-clustering=disabled')
+    expect(getSavedClustering()).toBe('disabled')
+
+    saveClustering('enabled')
+    expect(document.cookie).toContain('map-clustering=enabled')
+    expect(getSavedClustering()).toBe('enabled')
   })
 })

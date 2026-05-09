@@ -11,6 +11,8 @@ export interface DomRefs {
   mapLoadingOverlay: HTMLElement | null
   toggleMapStyle: HTMLButtonElement | null
   toggleDarkMode: HTMLButtonElement | null
+  toggleVehicleIcons: HTMLButtonElement | null
+  toggleClustering: HTMLButtonElement | null
   resumeTrackingModalBackdrop: HTMLElement | null
   resumeTrackingModal: HTMLElement | null
   resumeTrackingMessage: HTMLElement | null
@@ -50,6 +52,12 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     toggleDarkMode: document.getElementById(
       'toggle-dark-mode'
+    ) as HTMLButtonElement | null,
+    toggleVehicleIcons: document.getElementById(
+      'toggle-vehicle-icons'
+    ) as HTMLButtonElement | null,
+    toggleClustering: document.getElementById(
+      'toggle-clustering'
     ) as HTMLButtonElement | null,
     resumeTrackingModalBackdrop: document.getElementById(
       'resume-tracking-modal-backdrop'

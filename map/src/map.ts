@@ -19,6 +19,7 @@ import {
   shouldShowOffHoursWarning
 } from './layer-control'
 import {
+  disableClustering,
   enableClustering,
   getShapesLayerGroupForRoute,
   isClusteringEnabled,
@@ -28,18 +29,29 @@ import {
 import { hideMapLoadingOverlay, revealMap } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
 import {
+  getSavedClustering,
   getSavedColorMode,
   getSavedMapStyle,
+  getSavedVehicleIconMode,
+  saveClustering,
   saveColorMode,
-  saveMapStyle
+  saveMapStyle,
+  saveVehicleIconMode
 } from './map-preferences'
 import {
   currentMarkers,
   handleMarkerPopupOpen,
   setMarkerManagerMap,
+  syncMarkerLayerGroups,
   updateMarkers
 } from './marker-manager'
-import { onEachFeature, pointToLayer, updateVehicleFeatures } from './markers'
+import {
+  getVehicleIconMode,
+  onEachFeature,
+  pointToLayer,
+  setVehicleIconMode,
+  updateVehicleFeatures
+} from './markers'
 import { initPopupActions } from './popup-actions'
 import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
@@ -68,13 +80,15 @@ import {
 import {
   getUiStoreState,
   initUiStore,
+  setClusteringToggleLabel,
   setDarkModeToggleLabel,
   setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setModeConflictText,
   setOffHoursWarningVisible,
   setModalState,
-  setResumeTrackingMessage
+  setResumeTrackingMessage,
+  setVehicleIconToggleLabel
 } from './ui-store'
 import { getCookie, return_colors, setCookie } from './utils'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
@@ -110,6 +124,8 @@ const map = L.map('map', {
 }).setView([42.36565, -71.05236], 13)
 
 initUiStore()
+
+setVehicleIconMode(getSavedVehicleIconMode() || 'vehicle')
 
 setMarkerManagerMap(map)
 
@@ -166,6 +182,7 @@ let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 let resumeTrackingPromptHandled = false
+let clusteringAllowed = getSavedClustering() !== 'disabled'
 
 const modalRefs = getDomRefs()
 const resumeTrackingModal = createResumeTrackingModalController({
@@ -192,6 +209,57 @@ function startTracking(id: string): void {
 function stopTracking(): void {
   untrack(map, () => updateTrackingStatusUI())
   clearSavedTrackedVehicleId()
+}
+
+function getClusteringToggleLabel(): string {
+  return clusteringAllowed ? 'Disable Clustering' : 'Enable Clustering'
+}
+
+function refreshClusteringLabel(): void {
+  setClusteringToggleLabel(getUiStoreState(), getClusteringToggleLabel())
+}
+
+function disableMapClustering(): void {
+  suppressOverlayEvents = true
+  try {
+    disableClustering(map)
+    syncMarkerLayerGroups()
+    rebuildOverlayControl()
+  } finally {
+    suppressOverlayEvents = false
+  }
+  setLayersHiddenWarningVisible(
+    getUiStoreState(),
+    checkAllVehicleLayerGroupsHidden(map, layerGroups)
+  )
+}
+
+function maybeEnableMapClustering(): void {
+  const CLUSTER_THRESHOLD = 20
+  const markerCount = currentMarkers.size
+  if (
+    !clusteringAllowed ||
+    markerCount <= CLUSTER_THRESHOLD ||
+    isClusteringEnabled()
+  ) {
+    return
+  }
+
+  suppressOverlayEvents = true
+  enableClustering(map)
+    .then(() => {
+      syncMarkerLayerGroups()
+      rebuildOverlayControl()
+    })
+    .catch((clusterErr: unknown) => {
+      Sentry.withScope((scope) => {
+        scope.setContext('clustering', { markerCount })
+        Sentry.captureException(clusterErr)
+      })
+    })
+    .finally(() => {
+      suppressOverlayEvents = false
+    })
 }
 
 /**
@@ -255,22 +323,7 @@ function processVehicleData(
       }
     }
     try {
-      const markerCount = currentMarkers.size
-      const CLUSTER_THRESHOLD = 20
-      if (markerCount > CLUSTER_THRESHOLD && !isClusteringEnabled()) {
-        suppressOverlayEvents = true
-        enableClustering(map)
-          .then(() => rebuildOverlayControl())
-          .catch((clusterErr: unknown) => {
-            Sentry.withScope((scope) => {
-              scope.setContext('clustering', { markerCount })
-              Sentry.captureException(clusterErr)
-            })
-          })
-          .finally(() => {
-            suppressOverlayEvents = false
-          })
-      }
+      maybeEnableMapClustering()
     } catch (clusterErr) {
       Sentry.withScope((scope) => {
         scope.setContext('clustering', { markerCount: currentMarkers.size })
@@ -840,5 +893,39 @@ if (toggleDarkModeButton) {
       mapTilerLayer.setStyle(newStyle)
     }
     setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
+  })
+}
+
+const toggleVehicleIconsButton = getDomRefs().toggleVehicleIcons
+if (toggleVehicleIconsButton) {
+  const getVehicleIconToggleLabel = () =>
+    getVehicleIconMode() === 'vehicle'
+      ? 'Use Direction Triangles'
+      : 'Use Vehicle Icons'
+
+  setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
+  toggleVehicleIconsButton.addEventListener('click', () => {
+    const nextMode =
+      getVehicleIconMode() === 'vehicle' ? 'triangle' : 'vehicle'
+    setVehicleIconMode(nextMode)
+    saveVehicleIconMode(nextMode)
+    setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
+    updateMarkers(latestFeatures)
+  })
+}
+
+const toggleClusteringButton = getDomRefs().toggleClustering
+if (toggleClusteringButton) {
+  refreshClusteringLabel()
+  toggleClusteringButton.addEventListener('click', () => {
+    clusteringAllowed = !clusteringAllowed
+    saveClustering(clusteringAllowed ? 'enabled' : 'disabled')
+    refreshClusteringLabel()
+
+    if (clusteringAllowed) {
+      maybeEnableMapClustering()
+    } else {
+      disableMapClustering()
+    }
   })
 }
