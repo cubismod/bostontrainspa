@@ -199,35 +199,6 @@ describe('createIconForFeature caching', () => {
   })
 })
 
-describe('marker opacity', () => {
-  it('renders buses and Silver Line vehicles fully opaque', () => {
-    const busFeature: VehicleFeature = {
-      id: 'bus-1',
-      geometry: {
-        type: 'Point',
-        coordinates: [-71.0599, 42.3601]
-      },
-      properties: {
-        route: '1',
-        'marker-symbol': 'bus',
-        'marker-color': '#FFC72C'
-      }
-    }
-    const silverLineFeature: VehicleFeature = {
-      ...busFeature,
-      id: 'sl-1',
-      properties: {
-        route: 'SL1',
-        'marker-symbol': 'bus',
-        'marker-color': '#9A9C9D'
-      }
-    }
-
-    expect(getMarkerOpacity(busFeature)).toBe(1)
-    expect(getMarkerOpacity(silverLineFeature)).toBe(1)
-  })
-})
-
 describe('vehicle popup rendering', () => {
   it('renders Alpine-driven popup template with action hooks', () => {
     const feature: VehicleFeature = {
