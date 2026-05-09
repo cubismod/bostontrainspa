@@ -193,7 +193,9 @@ describe('createIconForFeature caching', () => {
     expect(getVehicleIconMode()).toBe('triangle')
     expect(icon.options.className).toBe('vehicle-triangle-icon')
     expect(String(icon.options.html)).toContain('--vehicle-icon-color: #FA2D27')
-    expect(String(icon.options.html)).toContain('--vehicle-icon-bearing: 135deg')
+    expect(String(icon.options.html)).toContain(
+      '--vehicle-icon-bearing: 135deg'
+    )
   })
 })
 

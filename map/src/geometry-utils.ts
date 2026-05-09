@@ -206,7 +206,10 @@ function normalizeBearing(bearing: number): number {
   return ((bearing % 360) + 360) % 360
 }
 
-function calculateBearing(from: [number, number], to: [number, number]): number {
+function calculateBearing(
+  from: [number, number],
+  to: [number, number]
+): number {
   const [fromLng, fromLat] = from
   const [toLng, toLat] = to
   const fromLatRad = (fromLat * Math.PI) / 180
@@ -244,10 +247,7 @@ function getSegmentBearingFromNearestPoint(
   const end = lineCoordinates[index + 1]
   if (!start || !end) return null
 
-  return calculateBearing(
-    start as [number, number],
-    end as [number, number]
-  )
+  return calculateBearing(start as [number, number], end as [number, number])
 }
 
 export function getRouteAlignedBearing(
