@@ -6,7 +6,6 @@ import {
   createIconForFeature,
   getVehicleIconMode,
   getIconName,
-  getMarkerOpacity,
   buildVehiclePopupContent,
   setVehicleIconMode
 } from '../markers'
