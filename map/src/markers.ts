@@ -111,10 +111,88 @@ function getVehicleLineColor(feature: VehicleFeature): string {
   return /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3e2426'
 }
 
+function normalizeBearing(bearing: number): number {
+  return ((bearing % 360) + 360) % 360
+}
+
+function getAngularDifference(a: number, b: number): number {
+  return Math.abs(((a - b + 540) % 360) - 180)
+}
+
+function getBearingBetweenPoints(
+  fromLat: number,
+  fromLng: number,
+  toLat: number,
+  toLng: number
+): number | null {
+  if (
+    !Number.isFinite(fromLat) ||
+    !Number.isFinite(fromLng) ||
+    !Number.isFinite(toLat) ||
+    !Number.isFinite(toLng)
+  ) {
+    return null
+  }
+
+  const fromLatRad = (fromLat * Math.PI) / 180
+  const toLatRad = (toLat * Math.PI) / 180
+  const deltaLngRad = ((toLng - fromLng) * Math.PI) / 180
+  const y = Math.sin(deltaLngRad) * Math.cos(toLatRad)
+  const x =
+    Math.cos(fromLatRad) * Math.sin(toLatRad) -
+    Math.sin(fromLatRad) * Math.cos(toLatRad) * Math.cos(deltaLngRad)
+
+  return normalizeBearing((Math.atan2(y, x) * 180) / Math.PI)
+}
+
+function getNextStopBearing(feature: VehicleFeature): number | null {
+  if (
+    feature.properties.status !== 'IN_TRANSIT_TO' &&
+    feature.properties.status !== 'INCOMING_AT'
+  ) {
+    return null
+  }
+
+  const vehicleCoords = feature.geometry.coordinates
+  const stopCoords = feature.properties['stop-coordinates']
+  if (!vehicleCoords || !stopCoords || stopCoords.length < 2) {
+    return null
+  }
+
+  const vehicleLatLng = L.latLng(vehicleCoords[1], vehicleCoords[0])
+  const stopLatLng = L.latLng(stopCoords[1], stopCoords[0])
+  const distanceToStopMeters = vehicleLatLng.distanceTo(stopLatLng)
+  if (distanceToStopMeters < 15) {
+    return null
+  }
+
+  return getBearingBetweenPoints(
+    vehicleLatLng.lat,
+    vehicleLatLng.lng,
+    stopLatLng.lat,
+    stopLatLng.lng
+  )
+}
+
 function getVehicleBearing(feature: VehicleFeature): number {
   const bearing = feature.properties.bearing
   if (typeof bearing !== 'number' || !Number.isFinite(bearing)) return 0
-  return ((bearing % 360) + 360) % 360
+  const normalizedBearing = normalizeBearing(bearing)
+  const nextStopBearing = getNextStopBearing(feature)
+
+  if (
+    nextStopBearing !== null &&
+    getAngularDifference(normalizedBearing, nextStopBearing) > 135
+  ) {
+    return normalizeBearing(normalizedBearing + 180)
+  }
+
+  return normalizedBearing
+}
+
+function hasVehicleBearing(feature: VehicleFeature): boolean {
+  const bearing = feature.properties.bearing
+  return typeof bearing === 'number' && Number.isFinite(bearing)
 }
 
 export function withRouteAlignedBearing(
@@ -125,6 +203,10 @@ export function withRouteAlignedBearing(
     !feature.properties.route ||
     feature.properties['marker-symbol'] === 'building'
   ) {
+    return feature
+  }
+
+  if (hasVehicleBearing(feature)) {
     return feature
   }
 
@@ -153,6 +235,47 @@ export function withRouteAlignedBearing(
   } catch (_error) {
     return feature
   }
+}
+
+export function getVehicleRenderState(
+  feature: VehicleFeature,
+  latlng: L.LatLng
+): { feature: VehicleFeature; latlng: L.LatLng } {
+  let adjustedLatLng = latlng
+  let renderFeature = feature
+
+  if (
+    feature.properties.route &&
+    feature.properties['marker-symbol'] !== 'building'
+  ) {
+    try {
+      const shapesGroup = getShapesLayerGroupForRoute(feature.properties.route)
+      const routeShapes = getShapesFromLayerGroup(shapesGroup)
+
+      adjustedLatLng = snapVehicleToRoute(
+        latlng,
+        routeShapes,
+        feature.properties.status,
+        feature.properties.route,
+        feature.properties.direction
+      )
+      renderFeature = withRouteAlignedBearing(feature, adjustedLatLng)
+    } catch (error) {
+      console.warn('Error snapping vehicle to route:', error)
+      Sentry.withScope((scope) => {
+        scope.setContext('snap_vehicle', {
+          vehicleId: String(feature.id ?? ''),
+          route: feature.properties.route,
+          vehicleStatus: feature.properties.status,
+          direction: feature.properties.direction
+        })
+        Sentry.captureException(error)
+      })
+      adjustedLatLng = latlng
+    }
+  }
+
+  return { feature: renderFeature, latlng: adjustedLatLng }
 }
 
 function createTriangleIcon(feature: VehicleFeature): L.DivIcon {
@@ -240,40 +363,9 @@ export function pointToLayer(
   feature: VehicleFeature,
   latlng: L.LatLng
 ): L.Marker {
-  let adjustedLatLng = latlng
-  let renderFeature = feature
-
-  // Enable vehicle snapping to improve positioning accuracy
-  if (
-    feature.properties.route &&
-    feature.properties['marker-symbol'] !== 'building'
-  ) {
-    try {
-      const shapesGroup = getShapesLayerGroupForRoute(feature.properties.route)
-      const routeShapes = getShapesFromLayerGroup(shapesGroup)
-
-      adjustedLatLng = snapVehicleToRoute(
-        latlng,
-        routeShapes,
-        feature.properties.status,
-        feature.properties.route,
-        feature.properties.direction
-      )
-      renderFeature = withRouteAlignedBearing(feature, adjustedLatLng)
-    } catch (error) {
-      console.warn('Error snapping vehicle to route:', error)
-      Sentry.withScope((scope) => {
-        scope.setContext('snap_vehicle', {
-          vehicleId: String(feature.id ?? ''),
-          route: feature.properties.route,
-          vehicleStatus: feature.properties.status,
-          direction: feature.properties.direction
-        })
-        Sentry.captureException(error)
-      })
-      adjustedLatLng = latlng
-    }
-  }
+  const renderState = getVehicleRenderState(feature, latlng)
+  const adjustedLatLng = renderState.latlng
+  const renderFeature = renderState.feature
   let icon_size = 30
   let icon = 'bus-yellow'
   let zIndex = 0

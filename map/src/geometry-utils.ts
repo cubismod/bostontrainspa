@@ -35,7 +35,6 @@ function filterShapesByDirection(
     return shapes
   }
 
-  // For rail routes with bidirectional tracks, filter by direction
   if (
     route.startsWith('Red') ||
     route.startsWith('Blue') ||
@@ -44,21 +43,26 @@ function filterShapesByDirection(
     route.startsWith('Mattapan') ||
     route.startsWith('CR')
   ) {
-    // If we have shape data with direction information, filter accordingly
-    // For now, return a subset based on direction (0 = outbound, 1 = inbound)
-    // This is a simplified approach - ideally shapes would have direction metadata
-
-    if (direction === 0) {
-      // Outbound - take first half of shapes (simplified)
-      return shapes.slice(0, Math.ceil(shapes.length / 2))
-    } else if (direction === 1) {
-      // Inbound - take second half of shapes (simplified)
-      return shapes.slice(Math.floor(shapes.length / 2))
-    }
+    const matchingShapes = shapes.filter(
+      (shape) => getShapeDirection(shape) === direction
+    )
+    return matchingShapes.length > 0 ? matchingShapes : shapes
   }
 
-  // For other routes or when direction filtering isn't applicable, return all shapes
   return shapes
+}
+
+function getShapeDirection(shape: L.Polyline): number | null {
+  const feature = (shape as L.Polyline & { feature?: GeoJSON.Feature }).feature
+  const properties = feature?.properties
+  if (!properties) return null
+
+  const rawDirection =
+    properties.direction_id ?? properties.direction ?? properties.directionId
+  const direction =
+    typeof rawDirection === 'string' ? Number(rawDirection) : rawDirection
+
+  return direction === 0 || direction === 1 ? direction : null
 }
 
 function offsetPositionAlongRoute(

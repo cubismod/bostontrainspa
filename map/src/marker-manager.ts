@@ -6,9 +6,9 @@ import {
   createIconForFeature,
   getCachedAlerts,
   getMarkerOpacity,
+  getVehicleRenderState,
   onEachFeature,
-  pointToLayer,
-  withRouteAlignedBearing
+  pointToLayer
 } from './markers'
 import { isTracking } from './tracking'
 import { VehicleFeature } from './types'
@@ -93,14 +93,14 @@ export function updateMarkers(features: VehicleFeature[]): void {
       feature.geometry.coordinates[0]
     )
     const existingMarker = currentMarkers.get(markerKey)
-    const renderFeature = withRouteAlignedBearing(feature, latlng)
+    const renderState = getVehicleRenderState(feature, latlng)
 
     if (existingMarker) {
-      existingMarker.setLatLng(latlng)
+      existingMarker.setLatLng(renderState.latlng)
 
       markerFeatureCache.set(existingMarker, feature)
 
-      const newIcon = createIconForFeature(renderFeature)
+      const newIcon = createIconForFeature(renderState.feature)
       if (newIcon) {
         existingMarker.setIcon(newIcon)
       }

@@ -242,6 +242,48 @@ describe('getRouteAlignedBearing', () => {
 
     expect(bearing).toBeNull()
   })
+
+  it('filters route bearings by explicit shape direction metadata', () => {
+    const vehicleLatLng = L.latLng(42.365, -71.06)
+    const northboundPolyline = L.polyline([
+      [42.36, -71.06],
+      [42.37, -71.06]
+    ])
+    const southboundPolyline = L.polyline([
+      [42.37, -71.06],
+      [42.36, -71.06]
+    ])
+    ;(
+      northboundPolyline as L.Polyline & {
+        feature: GeoJSON.Feature
+      }
+    ).feature = {
+      type: 'Feature',
+      properties: { direction_id: 0 },
+      geometry: { type: 'LineString', coordinates: [] }
+    }
+    ;(
+      southboundPolyline as L.Polyline & {
+        feature: GeoJSON.Feature
+      }
+    ).feature = {
+      type: 'Feature',
+      properties: { direction_id: 1 },
+      geometry: { type: 'LineString', coordinates: [] }
+    }
+
+    const bearing = getRouteAlignedBearing(
+      vehicleLatLng,
+      [northboundPolyline, southboundPolyline],
+      'IN_TRANSIT_TO',
+      'Red',
+      1
+    )
+
+    expect(bearing).not.toBeNull()
+    expect(bearing as number).toBeGreaterThan(175)
+    expect(bearing as number).toBeLessThan(185)
+  })
 })
 
 describe('snapVehicleToRoute caching', () => {

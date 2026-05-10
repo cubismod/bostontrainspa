@@ -7,7 +7,8 @@ import {
   getVehicleIconMode,
   getIconName,
   buildVehiclePopupContent,
-  setVehicleIconMode
+  setVehicleIconMode,
+  withRouteAlignedBearing
 } from '../markers'
 import type { VehicleFeature } from '../types'
 
@@ -195,6 +196,26 @@ describe('createIconForFeature caching', () => {
     expect(String(icon.options.html)).toContain(
       '--vehicle-icon-bearing: 135deg'
     )
+  })
+
+  it('flips triangle bearings that point opposite the next stop', () => {
+    setVehicleIconMode('triangle')
+    const triangleFeature = createTestFeature({
+      bearing: 270,
+      'stop-coordinates': [-71.0499, 42.3601]
+    })
+
+    const icon = createIconForFeature(triangleFeature) as L.DivIcon
+
+    expect(String(icon.options.html)).toContain('--vehicle-icon-bearing: 90deg')
+  })
+
+  it('keeps explicit vehicle bearings instead of replacing them with route geometry', () => {
+    const feature = createTestFeature({ bearing: 180 })
+
+    const aligned = withRouteAlignedBearing(feature, L.latLng(42.3601, -71.06))
+
+    expect(aligned.properties.bearing).toBe(180)
   })
 })
 
