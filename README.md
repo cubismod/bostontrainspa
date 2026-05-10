@@ -70,7 +70,7 @@ API endpoints are configured in `hugo.toml` and injected into the page as `windo
 
 ```toml
 [params]
-  vehicles_url = "https://imt.ryanwallace.cloud"
+  vehicles_url = "https://api.bostontraintracker.com"
   bos_url = "https://bos.ryanwallace.cloud"
   mt_key = ""  # MapTiler API key (optional, falls back to OSM tiles)
 ```
@@ -78,7 +78,7 @@ API endpoints are configured in `hugo.toml` and injected into the page as `windo
 For Vite dev server, set environment variables instead:
 
 ```sh
-VEHICLES_URL=https://imt.ryanwallace.cloud BOS_URL=https://bos.ryanwallace.cloud task dev:vite
+VEHICLES_URL=https://api.bostontraintracker.com BOS_URL=https://bos.ryanwallace.cloud task dev:vite
 ```
 
 ## Project Structure

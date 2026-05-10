@@ -23,7 +23,7 @@ describe('getConfig', () => {
 
   it('returns default URLs when no config is set', () => {
     const cfg = getConfig()
-    expect(cfg.vehiclesUrl).toBe('https://imt.ryanwallace.cloud')
+    expect(cfg.vehiclesUrl).toBe('https://api.bostontraintracker.com')
     expect(cfg.bosUrl).toBe('https://bos.ryanwallace.cloud')
     expect(cfg.mtKey).toBe('')
   })

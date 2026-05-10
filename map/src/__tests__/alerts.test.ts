@@ -67,16 +67,18 @@ describe('alerts', () => {
         json: () => Promise.resolve(mockResponse)
       })
 
-      const alerts = await fetchAlerts('https://imt.ryanwallace.cloud')
+      const alerts = await fetchAlerts('https://api.bostontraintracker.com')
 
-      expect(fetch).toHaveBeenCalledWith('https://imt.ryanwallace.cloud/alerts')
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.bostontraintracker.com/alerts'
+      )
       expect(alerts).toEqual(mockAlerts)
     })
 
     it('should return empty array on fetch error', async () => {
       global.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
 
-      const alerts = await fetchAlerts('https://imt.ryanwallace.cloud')
+      const alerts = await fetchAlerts('https://api.bostontraintracker.com')
 
       expect(alerts).toEqual([])
     })

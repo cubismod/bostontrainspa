@@ -119,7 +119,7 @@ export function getConfig(): AppConfig {
     vehiclesUrl:
       window.__CONFIG__?.vehiclesUrl ||
       import.meta.env.VEHICLES_URL ||
-      'https://imt.ryanwallace.cloud',
+      'https://api.bostontraintracker.com',
     bosUrl:
       window.__CONFIG__?.bosUrl ||
       import.meta.env.BOS_URL ||
