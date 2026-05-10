@@ -78,7 +78,9 @@ import {
   saveTrackedVehicleId
 } from './tracking-cookie'
 import {
+  chooseRandomTrackableTrain,
   hookZoom,
+  RANDOM_TRACK_INTERVAL_MS,
   setTrackedDisplayFromFeature,
   trackById,
   trackedId,
@@ -102,6 +104,7 @@ import {
   setModeConflictText,
   setOffHoursWarningVisible,
   setModalState,
+  setRandomTrackingState,
   setResumeTrackingMessage,
   setVehicleIconToggleLabel
 } from './ui-store'
@@ -201,6 +204,8 @@ let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 let resumeTrackingPromptHandled = false
 let clusteringAllowed = getSavedClustering() !== 'disabled'
+let randomTrackingEnabled = false
+let randomTrackingInterval: number | null = null
 
 const modalRefs = getDomRefs()
 const resumeTrackingModal = createResumeTrackingModalController({
@@ -214,19 +219,82 @@ const resumeTrackingModal = createResumeTrackingModalController({
   }
 })
 
-function startTracking(id: string): void {
+function refreshRandomTrackingState(): void {
+  setRandomTrackingState(getUiStoreState(), randomTrackingEnabled)
+}
+
+function startTracking(id: string, persist = true): void {
   trackById(
     id,
     map,
     () => latestFeatures,
     () => updateTrackingStatusUI()
   )
-  saveTrackedVehicleId(id)
+  if (persist) {
+    saveTrackedVehicleId(id)
+  } else {
+    clearSavedTrackedVehicleId()
+  }
 }
 
 function stopTracking(): void {
+  disableRandomTracking(false)
   untrack(map, () => updateTrackingStatusUI())
   clearSavedTrackedVehicleId()
+}
+
+function selectRandomTrackedTrain(): boolean {
+  const feature = chooseRandomTrackableTrain(latestFeatures, trackedId())
+  if (!feature?.id) return false
+  startTracking(String(feature.id), false)
+  setModeConflictText(getUiStoreState(), '')
+  return true
+}
+
+function enableRandomTracking(): void {
+  if (randomTrackingEnabled) return
+  const refs = getDomRefs()
+  const followEl = refs.followLocation
+  if (followEl?.checked) {
+    toggleLocationWatch(false)
+    followEl.checked = false
+    setCookie('follow-location', 'false')
+    const group =
+      (followEl.closest('[data-control-group]') as HTMLElement) || null
+    setFollowActiveState(group, false)
+  }
+
+  randomTrackingEnabled = true
+  refreshRandomTrackingState()
+  clearSavedTrackedVehicleId()
+  if (!selectRandomTrackedTrain()) {
+    setModeConflictText(
+      getUiStoreState(),
+      'Random mode is waiting for an active train.'
+    )
+  }
+  randomTrackingInterval = window.setInterval(
+    () => selectRandomTrackedTrain(),
+    RANDOM_TRACK_INTERVAL_MS
+  )
+}
+
+function disableRandomTracking(untrackCurrent: boolean): void {
+  if (randomTrackingInterval !== null) {
+    window.clearInterval(randomTrackingInterval)
+    randomTrackingInterval = null
+  }
+  if (!randomTrackingEnabled) return
+
+  randomTrackingEnabled = false
+  refreshRandomTrackingState()
+  if (getUiStoreState().modeConflictText.includes('Random mode')) {
+    setModeConflictText(getUiStoreState(), '')
+  }
+  if (untrackCurrent && trackedId()) {
+    untrack(map, () => updateTrackingStatusUI())
+    clearSavedTrackedVehicleId()
+  }
 }
 
 function getClusteringToggleLabel(): string {
@@ -393,6 +461,7 @@ function processVehicleData(
       return
     }
     updateVehicleFeatures(featuresArray)
+    latestFeatures = featuresArray
 
     if (!resumeTrackingPromptHandled) {
       const savedTrackedVehicleId = getSavedTrackedVehicleId()
@@ -434,6 +503,13 @@ function processVehicleData(
         scope.setContext('clustering', { markerCount: currentMarkers.size })
         Sentry.captureException(clusterErr)
       })
+    }
+    if (
+      randomTrackingEnabled &&
+      (!trackedId() ||
+        !featuresArray.some((feature) => String(feature.id) === trackedId()))
+    ) {
+      selectRandomTrackedTrain()
     }
     if (trackedId()) {
       const id = trackedId() as string
@@ -671,6 +747,7 @@ initPopupActions(document.getElementById('map')!, {
   moveToStop: (lat, lng) =>
     map.setView([lat, lng], Math.max(map.getZoom(), 16)),
   trackVehicle: (id) => {
+    disableRandomTracking(false)
     const refs = getDomRefs()
     const followEl = refs.followLocation
     if (followEl?.checked) {
@@ -698,6 +775,18 @@ const trackingStopBtn = getDomRefs().trackingStopBtn
 trackingStopBtn?.addEventListener('click', () => {
   stopTracking()
 })
+
+const randomTrackingButton = getDomRefs().toggleRandomTracking
+if (randomTrackingButton) {
+  refreshRandomTrackingState()
+  randomTrackingButton.addEventListener('click', () => {
+    if (randomTrackingEnabled) {
+      disableRandomTracking(true)
+    } else {
+      enableRandomTracking()
+    }
+  })
+}
 
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null

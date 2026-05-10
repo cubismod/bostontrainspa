@@ -10,6 +10,7 @@ import {
   setMapStyleToggleLabel,
   setMapLoadingOverlayVisible,
   setOffHoursWarningVisible,
+  setRandomTrackingState,
   setSseState,
   setTrackingDisplayState,
   setVehicleIconToggleLabel
@@ -76,6 +77,7 @@ describe('ui store update guards', () => {
     setMapStyleToggleLabel(state, 'Switch to Basic')
     setVehicleIconToggleLabel(state, 'Use Vehicle Icons')
     setClusteringToggleLabel(state, 'Enable Clustering')
+    setRandomTrackingState(state, true)
     setAppThemeDisplayState(state, {
       selectedValue: 'preset:bus',
       activeLabel: 'Bus',
@@ -91,6 +93,8 @@ describe('ui store update guards', () => {
     expect(state.mapStyleToggleLabel).toBe('Switch to Basic')
     expect(state.vehicleIconToggleLabel).toBe('Use Vehicle Icons')
     expect(state.clusteringToggleLabel).toBe('Enable Clustering')
+    expect(state.randomTrackingActive).toBe(true)
+    expect(state.randomTrackingToggleLabel).toBe('Random On')
     expect(state.appTheme.activeLabel).toBe('Bus')
   })
 })

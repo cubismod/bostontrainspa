@@ -76,6 +76,8 @@ export interface UiStoreState {
   darkModeToggleLabel: string
   vehicleIconToggleLabel: string
   clusteringToggleLabel: string
+  randomTrackingActive: boolean
+  randomTrackingToggleLabel: string
   appTheme: AppThemeDisplayState
   resumeTrackingMessage: string
   counts: {
@@ -146,6 +148,8 @@ export function createUiStoreState(): UiStoreState {
     darkModeToggleLabel: 'Toggle Dark Mode',
     vehicleIconToggleLabel: 'Use Direction Triangles',
     clusteringToggleLabel: 'Disable Clustering',
+    randomTrackingActive: false,
+    randomTrackingToggleLabel: 'Random',
     appTheme: {
       selectedValue: 'preset:commuter_rail',
       activeLabel: 'Commuter Rail',
@@ -242,6 +246,21 @@ export function setFollowLocationActive(
 ): boolean {
   if (state.followLocationActive === isActive) return false
   state.followLocationActive = isActive
+  return true
+}
+
+export function setRandomTrackingState(
+  state: UiStoreState,
+  isActive: boolean
+): boolean {
+  if (
+    state.randomTrackingActive === isActive &&
+    state.randomTrackingToggleLabel === (isActive ? 'Random On' : 'Random')
+  ) {
+    return false
+  }
+  state.randomTrackingActive = isActive
+  state.randomTrackingToggleLabel = isActive ? 'Random On' : 'Random'
   return true
 }
 

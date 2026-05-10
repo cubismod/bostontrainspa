@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildTrackedVehicleDisplay,
+  chooseRandomTrackableTrain,
   getTrackedSpeed,
   getTrackedSpeedTier,
   getTrackedStatus,
+  isRandomTrackableTrain,
   setTrackedDisplayFromFeature,
   speedTierFromMph
 } from '../tracking'
@@ -77,5 +79,52 @@ describe('buildTrackedVehicleDisplay', () => {
     expect(getTrackedStatus()).toBe('Stopped')
     expect(getTrackedSpeed()).toBeNull()
     expect(getTrackedSpeedTier()).toBeNull()
+  })
+
+  it('filters random tracking to active train routes', () => {
+    const red = {
+      id: 'red-1',
+      geometry: { type: 'Point', coordinates: [-71, 42] },
+      properties: { route: 'Red' }
+    } as VehicleFeature
+    const bus = {
+      id: 'bus-1',
+      geometry: { type: 'Point', coordinates: [-71, 42] },
+      properties: { route: '66', 'marker-symbol': 'bus' }
+    } as VehicleFeature
+    const silver = {
+      id: 'sl-1',
+      geometry: { type: 'Point', coordinates: [-71, 42] },
+      properties: { route: 'SL1', 'marker-symbol': 'bus' }
+    } as VehicleFeature
+    const stop = {
+      id: 'stop-1',
+      geometry: { type: 'Point', coordinates: [-71, 42] },
+      properties: { route: 'Red', 'marker-symbol': 'building' }
+    } as VehicleFeature
+
+    expect(isRandomTrackableTrain(red)).toBe(true)
+    expect(isRandomTrackableTrain(bus)).toBe(false)
+    expect(isRandomTrackableTrain(silver)).toBe(false)
+    expect(isRandomTrackableTrain(stop)).toBe(false)
+  })
+
+  it('chooses a different random train when another candidate exists', () => {
+    const features = [
+      {
+        id: 'red-1',
+        geometry: { type: 'Point', coordinates: [-71, 42] },
+        properties: { route: 'Red' }
+      },
+      {
+        id: 'orange-1',
+        geometry: { type: 'Point', coordinates: [-71, 42] },
+        properties: { route: 'Orange' }
+      }
+    ] as VehicleFeature[]
+
+    expect(chooseRandomTrackableTrain(features, 'red-1', () => 0)?.id).toBe(
+      'orange-1'
+    )
   })
 })

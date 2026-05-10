@@ -20,6 +20,8 @@ type TrackedVehicleDisplay = {
 
 export type SpeedTier = 'slow' | 'moderate' | 'fast' | 'very-fast'
 
+export const RANDOM_TRACK_INTERVAL_MS = 30_000
+
 let trackedVehicleId: string | null = null
 let trackedVehicleLabel: string | null = null
 let trackedVehicleStatus: string | null = null
@@ -62,6 +64,37 @@ export function speedTierFromMph(speedMph: number): SpeedTier {
   if (speedMph <= 30) return 'moderate'
   if (speedMph <= 50) return 'fast'
   return 'very-fast'
+}
+
+export function isRandomTrackableTrain(feature: VehicleFeature): boolean {
+  if (!feature?.id || feature.geometry?.type !== 'Point') return false
+  if (feature.properties?.['marker-symbol'] === 'building') return false
+
+  const route = feature.properties?.route || ''
+  return (
+    route.startsWith('Red') ||
+    route.startsWith('Mattapan') ||
+    route.startsWith('Blue') ||
+    route.startsWith('Green') ||
+    route.startsWith('Orange') ||
+    route.startsWith('CR')
+  )
+}
+
+export function chooseRandomTrackableTrain(
+  features: VehicleFeature[],
+  currentId: string | null = null,
+  random: () => number = Math.random
+): VehicleFeature | null {
+  const candidates = features.filter(isRandomTrackableTrain)
+  if (candidates.length === 0) return null
+
+  const freshCandidates =
+    candidates.length > 1 && currentId
+      ? candidates.filter((feature) => String(feature.id) !== String(currentId))
+      : candidates
+  const index = Math.floor(random() * freshCandidates.length)
+  return freshCandidates[Math.min(index, freshCandidates.length - 1)] ?? null
 }
 
 /**

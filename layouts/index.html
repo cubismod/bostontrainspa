@@ -160,6 +160,17 @@
         >
           Stop
         </button>
+        <button
+          id="toggle-random-tracking"
+          class="appearance-none items-center justify-center rounded-md border px-2 py-[2px] text-xs transition active:scale-95 max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[0.65rem]"
+          :class="$store.ui.randomTrackingActive ? 'border-sky-400 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30' : 'border-slate-400/40 bg-slate-500/10 text-slate-200 hover:bg-slate-500/20'"
+          x-text="$store.ui.randomTrackingToggleLabel"
+          type="button"
+          aria-label="Toggle random train tracking"
+          title="Toggle random train tracking"
+        >
+          Random
+        </button>
       </div>
 
       <div
