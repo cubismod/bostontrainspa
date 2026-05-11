@@ -11,7 +11,7 @@ map/dist/
 static/app.js
 static/app.css
 static/*.css
-static/*-*.js
+static/*.js
 
 # Environment
 .env

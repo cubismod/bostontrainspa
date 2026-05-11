@@ -108,6 +108,42 @@ describe('schematic map helpers', () => {
     expect(position?.point.lng).toBe(10)
   })
 
+  it('prefers mbta_stop_id over destination-like stop text', () => {
+    const lookup = new Map([
+      [
+        'green:place-balsq',
+        {
+          id: 'place-balsq',
+          routeKey: 'green' as const,
+          point: L.latLng(-20, 10)
+        }
+      ],
+      [
+        'green:place-mdftf',
+        {
+          id: 'place-mdftf',
+          routeKey: 'green' as const,
+          point: L.latLng(-10, 10)
+        }
+      ]
+    ])
+
+    const position = getSchematicPosition(
+      feature({
+        route: 'Green-E',
+        mbta_stop_id: 'place-balsq',
+        stop: 'Medford/Tufts - Green Line',
+        status: 'STOPPED_AT',
+        direction: 1,
+        headsign: 'Medford/Tufts'
+      }),
+      lookup
+    )
+
+    expect(position?.point.lat).toBe(-20)
+    expect(position?.point.lng).toBe(10)
+  })
+
   it('places in-transit trains midway between the previous and next stops', () => {
     const lookup = new Map([
       [
@@ -165,9 +201,7 @@ describe('schematic map helpers', () => {
       { point: L.latLng(-10, 10), bearing: 0 }
     ])
 
-    expect(positions.map((position) => position.point.lng)).toEqual([
-      8.6, 10, 11.4
-    ])
+    expect(positions.map((position) => position.point.lng)).toEqual([14, 10, 6])
     expect(positions.every((position) => position.point.lat === -10)).toBe(true)
     expect(positions.every((position) => position.bearing === 0)).toBe(true)
   })
@@ -181,8 +215,19 @@ describe('schematic map helpers', () => {
     )
     const lngs = positions.map((position) => position.point.lng)
 
-    expect(lngs[0]).toBeCloseTo(7.5)
+    expect(lngs[0]).toBeCloseTo(15)
     expect(lngs[3]).toBe(10)
-    expect(lngs[6]).toBeCloseTo(12.5)
+    expect(lngs[6]).toBeCloseTo(5)
+  })
+
+  it('separates opposite-direction vehicles at the same schematic point', () => {
+    const positions = offsetOverlappingPositionsForTest([
+      { point: L.latLng(-10, 10), bearing: 45 },
+      { point: L.latLng(-10, 10), bearing: 225 }
+    ])
+
+    expect(positions[0].point.equals(positions[1].point)).toBe(false)
+    expect(positions[0].bearing).toBe(45)
+    expect(positions[1].bearing).toBe(225)
   })
 })

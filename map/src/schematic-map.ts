@@ -30,8 +30,8 @@ type PositionedVehicle = {
 const SVG_URL = '/images/mbta_line_map.svg'
 const SVG_WIDTH = 257.96875
 const SVG_HEIGHT = 443.17707
-const OVERLAP_MAX_STEP_UNITS = 1.4
-const OVERLAP_MAX_SPREAD_UNITS = 5
+const OVERLAP_MAX_STEP_UNITS = 4
+const OVERLAP_MAX_SPREAD_UNITS = 10
 
 const routeLayerNames: RapidRouteKey[] = ['red', 'green', 'blue', 'orange']
 
@@ -524,20 +524,17 @@ function offsetOverlappingPositions(
   const adjusted = positions.map((position) => ({ ...position }))
   for (const indexes of groups.values()) {
     if (indexes.length < 2) continue
+    const groupBearing = positions[indexes[0]].bearing
     const step = Math.min(
       OVERLAP_MAX_STEP_UNITS,
       OVERLAP_MAX_SPREAD_UNITS / (indexes.length - 1)
     )
     indexes.forEach((positionIndex, groupIndex) => {
       const position = positions[positionIndex]
-      const offset = (groupIndex - (indexes.length - 1) / 2) * step
+      const offset = ((indexes.length - 1) / 2 - groupIndex) * step
       adjusted[positionIndex] = {
         ...position,
-        point: offsetPointPerpendicular(
-          position.point,
-          position.bearing,
-          offset
-        )
+        point: offsetPointPerpendicular(position.point, groupBearing, offset)
       }
     })
   }
@@ -578,7 +575,10 @@ export function getSchematicPosition(
   if (!routeKey || !graphKey) return null
 
   const graph = routeGraphs[graphKey]
-  const stopId = resolveStopId(feature.properties.stop)
+  const stopId =
+    resolveStopId(feature.properties.parent_stop_id) ??
+    resolveStopId(feature.properties.mbta_stop_id) ??
+    resolveStopId(feature.properties.stop)
   if (!graph || !stopId || !graph.includes(stopId)) return null
 
   const stop = stopLookup.get(`${routeKey}:${stopId}`)
