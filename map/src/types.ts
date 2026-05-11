@@ -17,7 +17,7 @@ export interface VehicleFeature {
     occupancy_status?: string
     carriages?: string[]
     stop_eta?: string
-    'stop-coordinates'?: number[]
+    'stop-coordinates'?: number[] | null
     name?: string
     headsign?: string
     platform_prediction?: string

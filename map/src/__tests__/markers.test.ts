@@ -210,6 +210,20 @@ describe('createIconForFeature caching', () => {
     expect(String(icon.options.html)).toContain('--vehicle-icon-bearing: 90deg')
   })
 
+  it('keeps triangle bearings when stop coordinates are null', () => {
+    setVehicleIconMode('triangle')
+    const triangleFeature = createTestFeature({
+      bearing: 270,
+      'stop-coordinates': null
+    })
+
+    const icon = createIconForFeature(triangleFeature) as L.DivIcon
+
+    expect(String(icon.options.html)).toContain(
+      '--vehicle-icon-bearing: 270deg'
+    )
+  })
+
   it('keeps explicit vehicle bearings instead of replacing them with route geometry', () => {
     const feature = createTestFeature({ bearing: 180 })
 

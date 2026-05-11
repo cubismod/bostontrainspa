@@ -145,6 +145,17 @@ function getBearingBetweenPoints(
   return normalizeBearing((Math.atan2(y, x) * 180) / Math.PI)
 }
 
+function hasValidCoordinatePair(
+  coordinates: number[] | null | undefined
+): coordinates is number[] {
+  return (
+    Array.isArray(coordinates) &&
+    coordinates.length >= 2 &&
+    Number.isFinite(coordinates[0]) &&
+    Number.isFinite(coordinates[1])
+  )
+}
+
 function getNextStopBearing(feature: VehicleFeature): number | null {
   if (
     feature.properties.status !== 'IN_TRANSIT_TO' &&
@@ -155,7 +166,10 @@ function getNextStopBearing(feature: VehicleFeature): number | null {
 
   const vehicleCoords = feature.geometry.coordinates
   const stopCoords = feature.properties['stop-coordinates']
-  if (!vehicleCoords || !stopCoords || stopCoords.length < 2) {
+  if (
+    !hasValidCoordinatePair(vehicleCoords) ||
+    !hasValidCoordinatePair(stopCoords)
+  ) {
     return null
   }
 
