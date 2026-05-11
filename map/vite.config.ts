@@ -23,17 +23,26 @@ export default defineConfig({
   build: {
     outDir: '../../static',
     emptyOutDir: false,
+    cssCodeSplit: false,
     rollupOptions: {
       external: [/^.*\.test\.ts$/],
-      input: resolve(
-        fileURLToPath(new URL('.', import.meta.url)),
-        'src/main.ts'
-      ),
+      input: {
+        app: resolve(
+          fileURLToPath(new URL('.', import.meta.url)),
+          'src/main.ts'
+        ),
+        schematic: resolve(
+          fileURLToPath(new URL('.', import.meta.url)),
+          'src/schematic-main.ts'
+        )
+      },
       output: {
-        entryFileNames: 'app.js',
+        entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',
         assetFileNames: (assetInfo) => {
-          if (assetInfo.names?.[0] === 'main.css') return 'app.css'
+          if (assetInfo.names?.some((name) => name.endsWith('.css'))) {
+            return 'app.css'
+          }
           return '[name].[ext]'
         },
         manualChunks: (id) => {

@@ -30,6 +30,24 @@ body {
   height: 100%;
 }
 
+.schematic-map {
+  width: 100%;
+  height: 100%;
+  background: #f8fafc;
+}
+
+.schematic-map.leaflet-container {
+  background: #f8fafc;
+}
+
+.schematic-map .leaflet-image-layer {
+  image-rendering: auto;
+}
+
+.schematic-vehicle-icon {
+  z-index: 500;
+}
+
 #map.leaflet-container img.leaflet-tile {
   mix-blend-mode: normal !important;
 }
