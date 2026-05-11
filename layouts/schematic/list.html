@@ -1,0 +1,54 @@
+{{ define "head" }}
+<link rel="stylesheet" href="/app.css" />
+{{ end }} {{ define "main" }}
+<main class="fixed inset-0 bg-slate-950 text-slate-100">
+  <section class="sr-only" aria-label="About beta schematic map">
+    <h1>Beta MBTA Schematic Map</h1>
+    <p>
+      A beta schematic rapid transit map showing live Red, Orange, Blue, Green,
+      and Mattapan train positions.
+    </p>
+  </section>
+
+  <div
+    class="app-top-chrome absolute left-0 right-0 top-0 z-[600] flex items-center justify-between gap-3 px-4 pb-2 text-sm font-semibold shadow-lg"
+    style="padding-top: max(0.5rem, env(safe-area-inset-top))"
+  >
+    <a
+      href="/"
+      class="app-chrome-button inline-flex h-8 items-center rounded-md border px-3 transition active:scale-95"
+      aria-label="Return to geographic map"
+      >Map</a
+    >
+    <span class="truncate">Schematic beta</span>
+    <span
+      id="schematic-sse-status"
+      class="inline-flex h-8 items-center rounded-md border border-slate-300/40 px-3 text-xs"
+      >Connecting</span
+    >
+  </div>
+
+  <div
+    class="absolute inset-0"
+    style="top: calc(3rem + env(safe-area-inset-top))"
+  >
+    <div id="map" class="schematic-map"></div>
+  </div>
+
+  <div
+    id="map-loading-overlay"
+    class="fixed inset-0 z-[2000] flex flex-col items-center justify-center gap-5 bg-slate-950/80 text-slate-100 opacity-100 transition-opacity duration-300 ease-out"
+    aria-live="polite"
+  >
+    <div
+      class="h-12 w-12 rounded-full border-4 border-slate-600 border-t-sky-300 animate-spin"
+      role="status"
+      aria-label="Loading"
+    ></div>
+    <span class="text-sm font-semibold uppercase tracking-[0.2em] animate-pulse"
+      >Loading schematic</span
+    >
+  </div>
+</main>
+<script type="module" src="/schematic.js"></script>
+{{ end }}
