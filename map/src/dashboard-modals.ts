@@ -22,8 +22,6 @@ type AlertEntity = {
   }
 }
 
-import * as Sentry from '@sentry/browser'
-
 const vehicleTypeLabels: Record<string, string> = {
   light_rail: 'Light Rail',
   heavy_rail: 'Heavy Rail',
@@ -173,10 +171,6 @@ async function fetchAndPopulateCounts(vehiclesUrl: string): Promise<void> {
     setCountsRows(state, rows, toCountsTotals(data.totals_by_line))
   } catch (error) {
     console.error('Failed to fetch vehicle counts:', error)
-    Sentry.withScope((scope) => {
-      scope.setContext('fetch', { endpoint: `${vehiclesUrl}/vehicles/counts` })
-      Sentry.captureException(error)
-    })
     setCountsError(state, 'Failed to load counts')
   }
 }
@@ -193,10 +187,6 @@ async function fetchAndPopulateAlerts(vehiclesUrl: string): Promise<void> {
     setAlertsItems(state, alerts.map(toAlertView))
   } catch (error) {
     console.error('Failed to fetch alerts:', error)
-    Sentry.withScope((scope) => {
-      scope.setContext('fetch', { endpoint: `${vehiclesUrl}/alerts` })
-      Sentry.captureException(error)
-    })
     setAlertsError(state, 'Failed to load alerts')
   }
 }

@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
@@ -111,28 +110,6 @@ import {
 import { getCookie, return_colors, setCookie } from './utils'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 // Amtrak helpers are lazy-loaded when the layer is enabled
-
-const sentryDsn = import.meta.env.VITE_SENTRY_DSN
-if (sentryDsn) {
-  Sentry.init({
-    dsn: sentryDsn,
-    environment: import.meta.env.MODE,
-    sendDefaultPii: false,
-    release: __APP_RELEASE__,
-    integrations: [
-      Sentry.browserTracingIntegration(),
-      Sentry.consoleLoggingIntegration(),
-      Sentry.httpClientIntegration(),
-      Sentry.replayIntegration(),
-      Sentry.replayCanvasIntegration()
-    ],
-    tracesSampleRate: 0.3,
-    replaysSessionSampleRate: 0.3,
-    replaysOnErrorSampleRate: 1.0,
-    enableLogs: true,
-    sampleRate: 0.4
-  })
-}
 
 const map = L.map('map', {
   doubleTouchDragZoom: isTouchDevice,
@@ -425,10 +402,7 @@ function maybeEnableMapClustering(): void {
       rebuildOverlayControl()
     })
     .catch((clusterErr: unknown) => {
-      Sentry.withScope((scope) => {
-        scope.setContext('clustering', { markerCount })
-        Sentry.captureException(clusterErr)
-      })
+      console.warn('Failed to enable marker clustering:', clusterErr)
     })
     .finally(() => {
       suppressOverlayEvents = false
@@ -499,10 +473,7 @@ function processVehicleData(
     try {
       maybeEnableMapClustering()
     } catch (clusterErr) {
-      Sentry.withScope((scope) => {
-        scope.setContext('clustering', { markerCount: currentMarkers.size })
-        Sentry.captureException(clusterErr)
-      })
+      console.warn('Failed to enable marker clustering:', clusterErr)
     }
     if (
       randomTrackingEnabled &&
@@ -533,12 +504,6 @@ function processVehicleData(
       }
       updateTrackingStatusUI()
     }
-    Sentry.setContext('map_state', {
-      markerCount: currentMarkers.size,
-      clusteringEnabled: isClusteringEnabled(),
-      isTracking: Boolean(trackedId()),
-      trackedVehicleId: trackedId()
-    })
     if (!buildingMarkers) {
       buildingMarkers = L.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
         pointToLayer:
@@ -673,17 +638,6 @@ const connection =
 const effectiveType = connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
-
-if (sentryDsn) {
-  Sentry.setTag('data_source', vehicles_url)
-  Sentry.setTag('map_provider', hasMapTilerKey ? 'maptiler' : 'openstreetmap')
-  Sentry.setTag('connection_type', connection?.effectiveType || 'unknown')
-  Sentry.setContext('app_config', {
-    vehicles_url,
-    bos_url,
-    mapTilerEnabled: hasMapTilerKey && !slowConnection
-  })
-}
 
 let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
 const savedColorMode = getSavedColorMode()
@@ -825,12 +779,6 @@ if (savedLayerStates) {
     layerStates = JSON.parse(savedLayerStates)
   } catch (_e) {
     console.warn('Failed to parse saved layer states, using defaults')
-    Sentry.withScope((scope) => {
-      scope.setContext('cookie_parse', {
-        cookieValueSnippet: savedLayerStates.slice(0, 200)
-      })
-      Sentry.captureException(_e)
-    })
   }
 }
 
@@ -845,10 +793,7 @@ Object.entries(layerGroups).forEach(([key, group]) => {
       import('./amtrak')
         .then((mod) => mod.fetchAmtrakData(bos_url))
         .catch((e) => {
-          Sentry.withScope((scope) => {
-            scope.setContext('amtrak_fetch', { url: bos_url })
-            Sentry.captureException(e)
-          })
+          console.warn('Failed to load Amtrak data:', e)
         })
     }
   } else {
@@ -915,24 +860,12 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
     setCookie('layer-visibility', JSON.stringify(layerStates))
   }
 
-  Sentry.addBreadcrumb({
-    type: 'user',
-    category: 'layer',
-    message: `Layer "${layerName}" ${isVisible ? 'enabled' : 'disabled'}`,
-    data: { layerName, isVisible, layerKey: layerKey || undefined },
-    level: 'info'
-  })
-
   // Lazy-load Amtrak data when layer is enabled
   if (layerName === '🚄 Amtrak' && isVisible) {
     import('./amtrak')
       .then((mod) => mod.fetchAmtrakData(bos_url))
       .catch((e) => {
         console.warn('Failed to load Amtrak module:', e)
-        Sentry.withScope((scope) => {
-          scope.setContext('amtrak_fetch', { url: bos_url })
-          Sentry.captureException(e)
-        })
       })
   }
   // Ensure shapes data is loaded when any routes overlay is enabled

@@ -1,5 +1,4 @@
 import * as L from 'leaflet'
-import * as Sentry from '@sentry/browser'
 
 function createClusterIcon(cluster: any, lineType: string): L.DivIcon {
   const childCount = cluster.getChildCount()
@@ -180,20 +179,6 @@ export async function enableClustering(map: L.Map): Promise<void> {
     L as unknown as MarkerClusterSource,
     globalLeaflet
   )
-  if (!markerClusterFactory) {
-    Sentry.addBreadcrumb({
-      type: 'debug',
-      category: 'clustering',
-      message:
-        'MarkerCluster factory unavailable, falling back to plain layer groups',
-      data: buildClusterFactoryAvailabilityContext(
-        L as unknown as MarkerClusterSource,
-        globalLeaflet
-      ),
-      level: 'warning'
-    })
-  }
-
   const makeClusterGroup = (lineType: string, radius: number) =>
     createClusterLayerGroup(lineType, radius, markerClusterFactory)
 

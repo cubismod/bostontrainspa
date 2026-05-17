@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/browser'
 import * as L from 'leaflet'
 
 import {
@@ -159,13 +158,6 @@ export function clearTrackingOverlays(map: L.Map): void {
 }
 
 export function untrack(map: L.Map, updateStatus: () => void): void {
-  Sentry.addBreadcrumb({
-    type: 'user',
-    category: 'tracking',
-    message: 'Stopped tracking vehicle',
-    data: { vehicleId: trackedVehicleId },
-    level: 'info'
-  })
   if (trackedVehicleId) reattachMarkerToCluster(trackedVehicleId)
   trackedVehicleId = null
   trackedVehicleLabel = null
@@ -196,18 +188,6 @@ export function trackById(
   const feature = feats.find(
     (x: VehicleFeature) => String(x.id) === String(trackedVehicleId)
   )
-  Sentry.addBreadcrumb({
-    type: 'user',
-    category: 'tracking',
-    message: 'Started tracking vehicle',
-    data: {
-      vehicleId: String(id),
-      route: feature?.properties?.route,
-      headsign: feature?.properties?.headsign
-    },
-    level: 'info'
-  })
-
   if (marker) {
     detachMarkerFromCluster(id)
     map.panTo(marker.getLatLng())

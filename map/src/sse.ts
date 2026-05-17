@@ -1,5 +1,3 @@
-import * as Sentry from '@sentry/browser'
-
 import type { VehicleFeature } from './types'
 import { applyDelta, isDeltaResponse } from './vehicle-delta'
 
@@ -63,32 +61,14 @@ export function createVehicleSSE(
       if (isDeltaResponse(data)) {
         const features = applyDelta(vehicleStateMap, data)
         callbacks.setLatestFeatures(features)
-        Sentry.setContext('sse_state', {
-          mode: 'delta',
-          vehicleCount: features.length,
-          deltaUpdatedCount: Object.keys(data.updated ?? {}).length,
-          deltaRemovedCount: (data.removed ?? []).length,
-          lastUpdateMs: Date.now()
-        })
         callbacks.onData({ type: 'FeatureCollection', features })
       } else {
         const features = callbacks.getFeaturesArray(data?.features)
         callbacks.setLatestFeatures(features)
-        Sentry.setContext('sse_state', {
-          mode: 'snapshot',
-          vehicleCount: features.length,
-          lastUpdateMs: Date.now()
-        })
         callbacks.onData(data)
       }
-    } catch (_e) {
-      Sentry.withScope((scope) => {
-        scope.setContext('sse_parse', {
-          payloadLength: raw.length,
-          payloadSnippet: raw.slice(0, 200)
-        })
-        Sentry.captureException(_e)
-      })
+    } catch {
+      console.warn('Failed to parse SSE payload')
     }
   }
 
@@ -155,13 +135,6 @@ export function createVehicleSSE(
   function scheduleSSEReconnect(): void {
     if (sseReconnectTimer) return
     const delay = Math.min(sseBackoffMs, 30000)
-    Sentry.addBreadcrumb({
-      type: 'info',
-      category: 'sse',
-      message: 'SSE reconnect scheduled',
-      data: { delayMs: delay },
-      level: 'info'
-    })
     sseReconnectTimer = window.setTimeout(() => {
       sseReconnectTimer = null
       startVehicleSSE()
@@ -180,13 +153,6 @@ export function createVehicleSSE(
       vehicleEventSource.onopen = () => {
         sseBackoffMs = 1000
         callbacks.onStatusChange('streaming')
-        Sentry.addBreadcrumb({
-          type: 'navigation',
-          category: 'sse',
-          message: 'SSE stream connected',
-          data: { url },
-          level: 'info'
-        })
       }
 
       vehicleEventSource.onmessage = (evt: MessageEvent) => {
@@ -201,13 +167,6 @@ export function createVehicleSSE(
       })
 
       vehicleEventSource.onerror = () => {
-        Sentry.addBreadcrumb({
-          type: 'error',
-          category: 'sse',
-          message: 'SSE stream error — reconnecting',
-          data: { backoffMs: sseBackoffMs },
-          level: 'warning'
-        })
         stopVehicleSSE()
         scheduleSSEReconnect()
       }
