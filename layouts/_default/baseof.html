@@ -69,7 +69,6 @@
     class="bg-gray-950 text-gray-100"
     style="padding-top: env(safe-area-inset-top)"
   >
-    {{ block "main" . }}{{ end }}
-    {{ partial "rybbit-analytics.html" . }}
+    {{ block "main" . }}{{ end }} {{ partial "rybbit-analytics.html" . }}
   </body>
 </html>

@@ -1,7 +1,7 @@
 {{ if and (not hugo.IsServer) site.Params.rybbit_site_id }}
-  <script
-    src="{{ site.Params.rybbit_instance_url | default "https://app.rybbit.io" }}/api/script.js"
-    data-site-id="{{ site.Params.rybbit_site_id }}"
-    defer
-  ></script>
+<script
+  src='{{ site.Params.rybbit_instance_url | default "https://app.rybbit.io" }}/api/script.js'
+  data-site-id="{{ site.Params.rybbit_site_id }}"
+  defer
+></script>
 {{ end }}
