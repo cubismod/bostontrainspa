@@ -156,4 +156,7 @@ export function applyAppTheme(color: string): void {
     '--app-theme-badge-fg',
     badgeForeground
   )
+  document
+    .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    ?.setAttribute('content', normalized)
 }

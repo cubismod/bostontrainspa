@@ -30,6 +30,7 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
+  background-color: var(--app-theme-color);
   font-family: var(--app-font-sans);
   font-feature-settings:
     'tnum' 1,
@@ -74,6 +75,10 @@ body {
 }
 
 .app-safe-area-chrome {
+  background-color: var(--app-theme-color);
+}
+
+.app-bottom-safe-area-chrome {
   background-color: var(--app-theme-color);
 }
 
