@@ -32,6 +32,40 @@ export function getLayerKeyFromDisplayName(
   return overlayLabelToKey[layerName]
 }
 
+export function getVehicleLayerKeyForRoute(route: string): string {
+  if (route.startsWith('Red') || route.startsWith('Mattapan')) {
+    return 'vehicles-red'
+  }
+  if (route.startsWith('Blue')) {
+    return 'vehicles-blue'
+  }
+  if (route.startsWith('Green')) {
+    return 'vehicles-green'
+  }
+  if (route.startsWith('Orange')) {
+    return 'vehicles-orange'
+  }
+  if (
+    route.startsWith('SL') ||
+    route.startsWith('74') ||
+    route.startsWith('75')
+  ) {
+    return 'vehicles-silver'
+  }
+  if (route.startsWith('CR')) {
+    return 'vehicles-commuter'
+  }
+  if (
+    route === 'Amtrak' ||
+    route.startsWith('Acela') ||
+    route.includes('Northeast Regional') ||
+    route.includes('Downeaster')
+  ) {
+    return 'vehicles-amtrak'
+  }
+  return 'vehicles-commuter'
+}
+
 export function createOverlayMaps(
   layerGroups: Record<string, L.LayerGroup>,
   shapesLayerGroups: Record<string, L.LayerGroup>

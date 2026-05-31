@@ -5,6 +5,13 @@
 @import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
 :root {
+  --app-font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --app-font-mono:
+    'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  --app-control-radius: 0.45rem;
+  --app-panel-radius: 0.7rem;
   --app-theme-color: #7b388c;
   --app-theme-rgb: 123 56 140;
   --app-theme-foreground: #ffffff;
@@ -23,6 +30,12 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
+  background-color: var(--app-theme-color);
+  font-family: var(--app-font-sans);
+  font-feature-settings:
+    'tnum' 1,
+    'cv02' 1,
+    'cv03' 1;
 }
 
 #map {
@@ -36,27 +49,68 @@ body {
 
 /* ===== Application chrome theme ===== */
 .app-top-chrome {
-  background-color: var(--app-theme-color);
+  min-height: 3rem;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 58%),
+    var(--app-theme-color);
+  box-shadow:
+    0 1px 0 rgb(var(--app-theme-foreground-rgb) / 0.22) inset,
+    0 10px 20px rgb(2 6 23 / 0.18);
+}
+
+.app-top-chrome::after {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  content: '';
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--app-theme-foreground-rgb) / 0.56),
+      transparent 42%
+    ),
+    rgb(var(--app-theme-foreground-rgb) / 0.18);
 }
 
 .app-safe-area-chrome {
   background-color: var(--app-theme-color);
 }
 
+.app-bottom-safe-area-chrome {
+  background-color: var(--app-theme-color);
+}
+
 .app-bottom-menu {
-  background-color: rgb(var(--app-theme-rgb) / 0.96);
-  border-top-color: rgb(var(--app-theme-foreground-rgb) / 0.18);
+  background:
+    linear-gradient(
+      180deg,
+      rgb(var(--app-theme-foreground-rgb) / 0.08),
+      transparent 22px
+    ),
+    rgb(var(--app-theme-rgb) / 0.96);
+  border-top-color: rgb(var(--app-theme-foreground-rgb) / 0.26);
   color: var(--app-theme-foreground);
+  box-shadow:
+    0 -2px 0 var(--app-theme-color),
+    0 -14px 30px rgb(2 6 23 / 0.18);
 }
 
 .app-chrome-button {
-  background-color: rgb(var(--app-theme-foreground-rgb) / 0.12);
-  border-color: rgb(var(--app-theme-foreground-rgb) / 0.36);
+  border-radius: 6px !important;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)),
+    rgb(var(--app-theme-foreground-rgb) / 0.08);
+  border-color: rgb(var(--app-theme-foreground-rgb) / 0.44);
   color: var(--app-theme-foreground);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.22) inset,
+    0 1px 2px rgb(0 0 0 / 0.24);
 }
 
 .app-chrome-button:hover {
-  background-color: rgb(var(--app-theme-foreground-rgb) / 0.22);
+  background-color: rgb(var(--app-theme-foreground-rgb) / 0.18);
   border-color: rgb(var(--app-theme-foreground-rgb) / 0.62);
 }
 
@@ -74,8 +128,18 @@ body {
 }
 
 .app-theme-warning {
-  background-color: var(--app-theme-color);
+  border: 1px solid rgb(255 255 255 / 0.32);
+  background:
+    linear-gradient(
+      90deg,
+      rgb(2 6 23 / 0.82),
+      rgb(var(--app-theme-rgb) / 0.92)
+    ),
+    var(--app-theme-color);
   color: var(--app-theme-foreground);
+  box-shadow:
+    0 0 0 2px rgb(2 6 23 / 0.2),
+    0 10px 22px rgb(2 6 23 / 0.28);
 }
 
 .app-theme-status {
@@ -104,6 +168,271 @@ body {
 
 .app-chrome-subtle-text {
   color: rgb(var(--app-theme-foreground-rgb) / 0.9);
+}
+
+[data-control-group] {
+  min-height: 1.75rem;
+  padding-left: 0;
+}
+
+.app-bottom-status {
+  align-content: center;
+}
+
+.app-bottom-chip {
+  font-family: var(--app-font-sans);
+  font-size: 0.7rem;
+  line-height: 1.15;
+}
+
+.app-status-pill {
+  cursor: default;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset;
+}
+
+.app-bottom-action-button {
+  min-height: 1.45rem;
+  cursor: pointer;
+  border-radius: var(--app-control-radius) !important;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.06)),
+    rgb(var(--app-theme-foreground-rgb) / 0.1) !important;
+  border-color: rgb(var(--app-theme-foreground-rgb) / 0.46) !important;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.22) inset,
+    0 1px 2px rgb(0 0 0 / 0.22);
+}
+
+.app-bottom-action-button:hover {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.1)),
+    rgb(var(--app-theme-foreground-rgb) / 0.16) !important;
+  border-color: rgb(var(--app-theme-foreground-rgb) / 0.68) !important;
+}
+
+.app-bottom-action-button.border-sky-400 {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.06)),
+    rgb(14 165 233 / 0.26) !important;
+  border-color: rgb(125 211 252 / 0.72) !important;
+}
+
+.app-bottom-action-button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--app-theme-color),
+    0 0 0 4px var(--app-theme-focus);
+}
+
+.app-tracking-cluster {
+  display: flex;
+  border-radius: var(--app-panel-radius);
+  background: rgb(var(--app-theme-foreground-rgb) / 0.08);
+  padding: 0.25rem;
+  box-shadow: 0 0 0 1px rgb(var(--app-theme-foreground-rgb) / 0.18) inset;
+}
+
+.app-tracking-cluster[style*='display: none'] {
+  display: none !important;
+}
+
+.app-bottom-actions {
+  flex-wrap: nowrap;
+}
+
+.app-bottom-actions .app-chrome-button {
+  flex: 0 0 auto;
+}
+
+.app-tracking-group-label {
+  align-self: center;
+  color: rgb(var(--app-theme-foreground-rgb) / 0.78);
+  font-weight: 700;
+}
+
+.app-labeled-chip {
+  gap: 0.35rem;
+}
+
+.app-labeled-chip::before {
+  content: attr(data-chip-label);
+  color: currentcolor;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  margin-right: 0.35rem;
+  opacity: 0.72;
+}
+
+.app-follow-control {
+  border-radius: var(--app-control-radius);
+  padding-block: 0.15rem;
+  padding-right: 0.35rem;
+}
+
+.app-follow-control.is-active {
+  background: rgb(var(--app-theme-foreground-rgb) / 0.14);
+  box-shadow:
+    0 0 0 1px rgb(var(--app-theme-foreground-rgb) / 0.34) inset,
+    0 0 0 3px rgb(var(--app-theme-rgb) / 0.2);
+}
+
+.app-follow-toggle {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent),
+    rgb(15 23 42 / 0.5);
+  box-shadow:
+    0 0 0 1px rgb(var(--app-theme-foreground-rgb) / 0.42) inset,
+    0 1px 2px rgb(0 0 0 / 0.24) inset;
+}
+
+.app-follow-toggle::after {
+  background: var(--app-theme-foreground);
+}
+
+#follow-location:checked + .app-follow-toggle {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent), #00a562;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.82) inset,
+    0 0 0 2px rgb(0 0 0 / 0.34);
+}
+
+#follow-location:checked + .app-follow-toggle::after {
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgb(2 6 23 / 0.18),
+    0 1px 4px rgb(0 0 0 / 0.28);
+}
+
+#follow-location:focus-visible + .app-follow-toggle {
+  box-shadow:
+    0 0 0 2px rgb(var(--app-theme-foreground-rgb) / 0.76) inset,
+    0 0 0 3px rgb(var(--app-theme-rgb) / 0.4);
+}
+
+@media (max-width: 480px) {
+  .app-bottom-status {
+    display: grid;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    justify-content: start;
+  }
+
+  .app-tracking-cluster {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    max-width: 100%;
+  }
+
+  .app-tracking-group-label {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+
+  #tracking-status {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    overflow: hidden;
+  }
+
+  #tracking-label {
+    flex: 1 0 100%;
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: normal;
+    line-height: 1.2;
+  }
+
+  #tracking-status-text,
+  #tracking-speed-text {
+    flex: 0 0 auto;
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+#sse-status,
+#tracking-label,
+#tracking-status-text,
+#tracking-speed-text {
+  border-radius: 4px !important;
+  font-family: var(--app-font-sans);
+  letter-spacing: normal;
+}
+
+#tracking-stop-btn,
+#toggle-random-tracking,
+#toggle-map-style,
+#toggle-dark-mode,
+#toggle-vehicle-icons,
+#toggle-clustering,
+#apply-custom-theme,
+#resume-tracking-confirm,
+#resume-tracking-dismiss {
+  border-radius: 4px !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+#map-loading-overlay span,
+#info-modal [class*='uppercase'],
+#theme-modal [class*='uppercase'],
+#counts-modal [class*='uppercase'],
+#alerts-modal [class*='uppercase'],
+#resume-tracking-modal [class*='uppercase'] {
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+#info-modal,
+#theme-modal,
+#counts-modal,
+#alerts-modal,
+#resume-tracking-modal {
+  border-radius: 8px !important;
+  border-color: rgb(255 255 255 / 0.22) !important;
+  background:
+    linear-gradient(90deg, var(--app-theme-color) 0 6px, transparent 6px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.055), transparent 96px), #111827 !important;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.42),
+    0 24px 60px rgb(0 0 0 / 0.44) !important;
+}
+
+#info-modal h2,
+#info-modal h3,
+#theme-modal h2,
+#counts-modal h2,
+#alerts-modal h2,
+#resume-tracking-modal h2 {
+  font-family: var(--app-font-sans);
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+#info-modal section,
+#theme-modal .app-theme-preset,
+#counts-modal table,
+#alerts-modal [class*='rounded-lg'],
+#resume-tracking-modal {
+  border-radius: 6px !important;
+}
+
+#info-modal section {
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.08), transparent 32px),
+    rgb(255 255 255 / 0.045) !important;
+}
+
+#info-modal dl > div,
+#theme-modal [class*='rounded-md'],
+#counts-modal tbody tr,
+#alerts-modal [class*='rounded-lg'] {
+  border-radius: 4px !important;
 }
 
 /* ===== Third-party hooks: popup link ===== */

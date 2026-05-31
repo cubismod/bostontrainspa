@@ -5,6 +5,7 @@ import {
   checkAllVehicleLayerGroupsHidden,
   checkAllVehicleLayersHidden,
   getLayerKeyFromDisplayName,
+  getVehicleLayerKeyForRoute,
   isOffHours,
   shouldShowLayersWarning,
   shouldShowOffHoursWarning
@@ -17,6 +18,14 @@ describe('layer-control helpers', () => {
       'routes-commuter'
     )
     expect(getLayerKeyFromDisplayName('Unknown')).toBeUndefined()
+  })
+
+  it('maps tracked vehicle routes to vehicle layer keys', () => {
+    expect(getVehicleLayerKeyForRoute('Red')).toBe('vehicles-red')
+    expect(getVehicleLayerKeyForRoute('Green-D')).toBe('vehicles-green')
+    expect(getVehicleLayerKeyForRoute('SL1')).toBe('vehicles-silver')
+    expect(getVehicleLayerKeyForRoute('CR-Worcester')).toBe('vehicles-commuter')
+    expect(getVehicleLayerKeyForRoute('Acela')).toBe('vehicles-amtrak')
   })
 
   it('detects when all vehicle layers are hidden', () => {

@@ -65,6 +65,17 @@ export function speedTierFromMph(speedMph: number): SpeedTier {
   return 'very-fast'
 }
 
+function trackedStatusLabel(status: string): string {
+  if (status === 'INCOMING_AT') return 'Incoming'
+  return niceStatus(status)
+}
+
+function formatTrackedStatus(status: string | undefined, stop: string): string {
+  if (!status) return ''
+  const label = trackedStatusLabel(status)
+  return stop ? `${label} @ ${stop}` : label
+}
+
 export function isRandomTrackableTrain(feature: VehicleFeature): boolean {
   if (!feature?.id || feature.geometry?.type !== 'Point') return false
   if (feature.properties?.['marker-symbol'] === 'building') return false
@@ -111,9 +122,8 @@ export function buildTrackedVehicleDisplay(
   const route = feature.properties?.route || ''
   const headsign =
     feature.properties?.headsign || feature.properties?.stop || ''
-  const statusText = feature.properties?.status
-    ? niceStatus(feature.properties.status)
-    : ''
+  const stop = feature.properties?.stop?.trim() || ''
+  const statusText = formatTrackedStatus(feature.properties?.status, stop)
   const rawSpeed = feature.properties?.speed
   const speedValue = Number(rawSpeed)
   const hasSpeed =

@@ -10,7 +10,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#020617" />
+    <meta name="theme-color" content="#7b388c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
@@ -65,10 +65,7 @@
     </script>
     {{ block "head" . }}{{ end }}
   </head>
-  <body
-    class="bg-gray-950 text-gray-100"
-    style="padding-top: env(safe-area-inset-top)"
-  >
+  <body class="text-gray-100" style="padding-top: env(safe-area-inset-top)">
     {{ block "main" . }}{{ end }} {{ partial "rybbit-analytics.html" . }}
   </body>
 </html>
