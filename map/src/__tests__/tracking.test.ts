@@ -19,16 +19,30 @@ describe('buildTrackedVehicleDisplay', () => {
         route: 'Red',
         headsign: 'Alewife',
         status: 'IN_TRANSIT_TO',
+        stop: 'South Station',
         speed: 34
       }
     } as VehicleFeature)
 
     expect(display).toEqual({
       label: 'Red -> Alewife',
-      status: 'In Transit',
+      status: 'In Transit @ South Station',
       speed: '34 mph',
       speedTier: 'fast'
     })
+  })
+
+  it('uses incoming language and next stop for incoming tracked vehicles', () => {
+    const display = buildTrackedVehicleDisplay({
+      properties: {
+        route: 'Red',
+        headsign: 'Ashmont',
+        status: 'INCOMING_AT',
+        stop: 'South Station'
+      }
+    } as VehicleFeature)
+
+    expect(display?.status).toBe('Incoming @ South Station')
   })
 
   it('omits speed when it is not available', () => {
@@ -61,11 +75,12 @@ describe('buildTrackedVehicleDisplay', () => {
     setTrackedDisplayFromFeature({
       properties: {
         status: 'IN_TRANSIT_TO',
+        stop: 'Park Street',
         speed: 22
       }
     } as VehicleFeature)
 
-    expect(getTrackedStatus()).toBe('In Transit')
+    expect(getTrackedStatus()).toBe('In Transit @ Park Street')
     expect(getTrackedSpeed()).toBe('22 mph')
     expect(getTrackedSpeedTier()).toBe('moderate')
 
