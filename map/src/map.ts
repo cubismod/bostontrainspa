@@ -22,9 +22,11 @@ import { getConfig } from './config'
 import { initDashboardModals } from './dashboard-modals'
 import { getDomRefs } from './dom-refs'
 import {
+  checkAllVehicleLayersHidden,
   checkAllVehicleLayerGroupsHidden,
   createOverlayMaps,
   getLayerKeyFromDisplayName,
+  getVehicleLayerKeyForRoute,
   shouldShowOffHoursWarning
 } from './layer-control'
 import {
@@ -72,6 +74,7 @@ import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
 import {
   clearSavedTrackedVehicleId,
+  findActiveSavedTrackedVehicle,
   getSavedTrackedVehicleId,
   maybeResumeSavedTracking,
   saveTrackedVehicleId
@@ -201,6 +204,10 @@ function refreshRandomTrackingState(): void {
 }
 
 function startTracking(id: string, persist = true): void {
+  const feature = latestFeatures.find(
+    (candidate) => String(candidate.id) === String(id)
+  )
+  ensureVehicleLayerVisibleForFeature(feature ?? null)
   trackById(
     id,
     map,
@@ -254,6 +261,27 @@ function enableRandomTracking(): void {
     () => selectRandomTrackedTrain(),
     RANDOM_TRACK_INTERVAL_MS
   )
+}
+
+function ensureVehicleLayerVisibleForFeature(
+  feature: VehicleFeature | null
+): void {
+  const route = feature?.properties?.route
+  if (!route) return
+
+  const layerKey = getVehicleLayerKeyForRoute(route)
+  const groupKey = layerKey.replace(/^vehicles-/, '')
+  const group = layerGroups[groupKey]
+  if (!group) return
+
+  if (!map.hasLayer(group)) {
+    group.addTo(map)
+  }
+  if (layerStates[layerKey] !== true) {
+    layerStates[layerKey] = true
+    setCookie('layer-visibility', JSON.stringify(layerStates))
+  }
+  setLayersHiddenWarningVisible(getUiStoreState(), false)
 }
 
 function disableRandomTracking(untrackCurrent: boolean): void {
@@ -380,7 +408,7 @@ function disableMapClustering(): void {
   }
   setLayersHiddenWarningVisible(
     getUiStoreState(),
-    checkAllVehicleLayerGroupsHidden(map, layerGroups)
+    !trackedId() && checkAllVehicleLayerGroupsHidden(map, layerGroups)
   )
 }
 
@@ -439,6 +467,12 @@ function processVehicleData(
 
     if (!resumeTrackingPromptHandled) {
       const savedTrackedVehicleId = getSavedTrackedVehicleId()
+      const activeSavedVehicle = savedTrackedVehicleId
+        ? findActiveSavedTrackedVehicle(savedTrackedVehicleId, featuresArray)
+        : null
+      if (activeSavedVehicle && checkAllVehicleLayersHidden(layerStates)) {
+        ensureVehicleLayerVisibleForFeature(activeSavedVehicle)
+      }
       const handled = await maybeResumeSavedTracking({
         savedVehicleId: savedTrackedVehicleId,
         features: featuresArray,
@@ -837,7 +871,8 @@ rebuildOverlayControl()
 
 setLayersHiddenWarningVisible(
   getUiStoreState(),
-  checkAllVehicleLayerGroupsHidden(map, layerGroups)
+  !getSavedTrackedVehicleId() &&
+    checkAllVehicleLayerGroupsHidden(map, layerGroups)
 )
 
 hookZoom(map, () => latestFeatures)
@@ -875,7 +910,7 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
 
   setLayersHiddenWarningVisible(
     getUiStoreState(),
-    checkAllVehicleLayerGroupsHidden(map, layerGroups)
+    !trackedId() && checkAllVehicleLayerGroupsHidden(map, layerGroups)
   )
 })
 
