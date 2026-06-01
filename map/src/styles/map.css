@@ -343,6 +343,10 @@ main h3 {
     0 0 0 4px var(--app-theme-focus);
 }
 
+.app-shuffle-on-icon {
+  transform: translateX(-0.03em) translateY(0.02em);
+}
+
 .app-tracking-cluster {
   display: flex;
   border-radius: var(--app-panel-radius);
