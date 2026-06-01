@@ -37,6 +37,15 @@
     format('truetype');
 }
 
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url('/fonts/MaterialSymbolsRounded-VariableFont_FILL,GRAD,opsz,wght.ttf')
+    format('truetype');
+}
+
 :root {
   --app-font-sans:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -84,6 +93,22 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+.material-symbols-rounded {
+  display: inline-block;
+  direction: ltr;
+  font-family: 'Material Symbols Rounded';
+  font-feature-settings: 'liga';
+  font-size: 1.25em;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1;
+  text-rendering: optimizeLegibility;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
 }
 
 .leaflet-container,
@@ -273,6 +298,12 @@ main h3 {
   line-height: 1.15;
 }
 
+.app-bottom-chip.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-size: 1rem;
+  font-weight: 400;
+}
+
 .app-status-pill {
   cursor: default;
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset;
@@ -343,10 +374,12 @@ main h3 {
 }
 
 .app-labeled-chip::before {
-  content: attr(data-chip-label);
+  content: attr(data-chip-icon);
   color: currentcolor;
-  font-size: 0.62rem;
-  font-weight: 700;
+  font-family: 'Material Symbols Rounded';
+  font-feature-settings: 'liga';
+  font-size: 0.88rem;
+  font-weight: 400;
   line-height: 1;
   margin-right: 0.35rem;
   opacity: 0.72;

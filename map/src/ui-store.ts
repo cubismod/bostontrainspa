@@ -66,6 +66,7 @@ export interface UiStoreState {
   sse: {
     state: SseState
     text: string
+    icon: string
     classes: string
   }
   tracking: TrackingDisplayState
@@ -95,9 +96,15 @@ export interface UiStoreState {
 }
 
 const sseTextByState: Record<SseState, string> = {
-  streaming: 'Streaming',
+  streaming: 'Live streaming data',
   connecting: 'Connecting...',
   offline: 'Offline'
+}
+
+const sseIconByState: Record<SseState, string> = {
+  streaming: 'sync',
+  connecting: 'hourglass',
+  offline: 'sync_disabled'
 }
 
 const sseClassesByState: Record<SseState, string> = {
@@ -139,6 +146,7 @@ export function createUiStoreState(): UiStoreState {
     sse: {
       state: 'connecting',
       text: sseTextByState.connecting,
+      icon: sseIconByState.connecting,
       classes: sseClassesByState.connecting
     },
     tracking: { ...defaultTracking },
@@ -195,6 +203,7 @@ export function setSseState(state: UiStoreState, next: SseState): boolean {
   if (state.sse.state === next) return false
   state.sse.state = next
   state.sse.text = sseTextByState[next]
+  state.sse.icon = sseIconByState[next]
   state.sse.classes = sseClassesByState[next]
   return true
 }
