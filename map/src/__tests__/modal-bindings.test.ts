@@ -53,8 +53,10 @@ describe('modal bindings', () => {
     expect(html).toContain('id="theme-custom-color"')
     expect(html).toContain('id="theme-custom-apply"')
     expect(html).toContain("$store.ui.modals.themeOpen ? 'is-open' : ''")
+    expect(html).toContain('x-for="group in $store.ui.themePresetGroups"')
+    expect(html).toContain(':value="preset.key"')
     expect(html).toContain(
-      "$store.ui.appTheme.selectedValue === 'preset:commuter_rail'"
+      ':checked="$store.ui.appTheme.selectedValue === `preset:${preset.key}`"'
     )
   })
 })

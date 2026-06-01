@@ -370,18 +370,21 @@ function selectCustomAppTheme(color: string): void {
 
 function initAppThemeControls(): void {
   const refs = getDomRefs()
-  const presetInputs = document.querySelectorAll<HTMLInputElement>(
-    'input[name="app-theme-preset"]'
-  )
 
-  presetInputs.forEach((input) => {
-    input.addEventListener('change', () => {
-      const preset = APP_THEME_PRESETS.find(
-        (themePreset) => themePreset.key === input.value
-      )
-      if (!preset) return
-      selectPresetAppTheme({ mode: 'preset', preset: preset.key })
-    })
+  refs.themeModal?.addEventListener('change', (event) => {
+    const input = event.target
+    if (
+      !(input instanceof HTMLInputElement) ||
+      input.name !== 'app-theme-preset'
+    ) {
+      return
+    }
+
+    const preset = APP_THEME_PRESETS.find(
+      (themePreset) => themePreset.key === input.value
+    )
+    if (!preset) return
+    selectPresetAppTheme({ mode: 'preset', preset: preset.key })
   })
 
   refs.themeCustomColor?.addEventListener('input', () => {

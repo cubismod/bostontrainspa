@@ -1,5 +1,7 @@
 import Alpine from 'alpinejs'
 
+import { APP_THEME_PRESET_GROUPS } from './app-theme'
+
 export type SseState = 'streaming' | 'connecting' | 'offline'
 
 export interface CountsRow {
@@ -78,6 +80,7 @@ export interface UiStoreState {
   clusteringToggleLabel: string
   randomTrackingActive: boolean
   randomTrackingToggleLabel: string
+  themePresetGroups: typeof APP_THEME_PRESET_GROUPS
   appTheme: AppThemeDisplayState
   resumeTrackingMessage: string
   counts: {
@@ -150,6 +153,7 @@ export function createUiStoreState(): UiStoreState {
     clusteringToggleLabel: 'Disable Clustering',
     randomTrackingActive: false,
     randomTrackingToggleLabel: 'Random',
+    themePresetGroups: APP_THEME_PRESET_GROUPS,
     appTheme: {
       selectedValue: 'preset:commuter_rail',
       activeLabel: 'Commuter Rail',

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
+  APP_THEME_PRESET_GROUPS,
   APP_THEME_PRESETS,
   applyAppTheme,
   getContrastRatio,
@@ -36,6 +37,28 @@ describe('app theme helpers', () => {
     )
     expect(getThemeColor({ mode: 'custom', color: '#123abc' })).toBe('#123ABC')
     expect(getThemeLabel({ mode: 'custom', color: '#123ABC' })).toBe('Custom')
+  })
+
+  it('includes grouped regional and Amtrak theme presets', () => {
+    expect(APP_THEME_PRESET_GROUPS.map((group) => group.label)).toMatchObject([
+      'MBTA Colors',
+      'Boston & Maine Colors',
+      'New York & New Haven',
+      'LRTA',
+      'GATRA',
+      'MEVA',
+      'MWRTA',
+      'PVTA',
+      'RIPTA',
+      'WRTA',
+      'Amtrak'
+    ])
+    expect(getThemeColor({ mode: 'preset', preset: 'lrta_red' })).toBe(
+      '#A01A2A'
+    )
+    expect(getThemeColor({ mode: 'preset', preset: 'amtrak_cmyk_teal' })).toBe(
+      '#005C7D'
+    )
   })
 
   it('chooses readable foreground colors', () => {

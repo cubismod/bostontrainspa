@@ -1,16 +1,106 @@
-export const APP_THEME_PRESETS = [
-  { key: 'blue', label: 'Blue', color: '#2F5DA6' },
-  { key: 'green', label: 'Green', color: '#008150' },
-  { key: 'orange', label: 'Orange', color: '#FD8A03' },
-  { key: 'red', label: 'Red', color: '#FA2D27' },
-  { key: 'silver', label: 'Silver', color: '#9A9C9D' },
-  { key: 'boat', label: 'Boat', color: '#0066FF' },
-  { key: 'capeflyer', label: 'CapeFLYER', color: '#78BC42' },
-  { key: 'bus', label: 'Bus', color: '#FFFF00' },
-  { key: 'commuter_rail', label: 'Commuter Rail', color: '#7B388C' }
+export interface AppThemePreset {
+  readonly key: string
+  readonly label: string
+  readonly color: string
+}
+
+export interface AppThemePresetGroup {
+  readonly label: string
+  readonly presets: readonly AppThemePreset[]
+}
+
+export const APP_THEME_PRESET_GROUPS: readonly AppThemePresetGroup[] = [
+  {
+    label: 'MBTA Colors',
+    presets: [
+      { key: 'blue', label: 'Blue', color: '#2F5DA6' },
+      { key: 'green', label: 'Green', color: '#008150' },
+      { key: 'orange', label: 'Orange', color: '#FD8A03' },
+      { key: 'red', label: 'Red', color: '#FA2D27' },
+      { key: 'silver', label: 'Silver', color: '#9A9C9D' },
+      { key: 'boat', label: 'Boat', color: '#0066FF' },
+      { key: 'capeflyer', label: 'CapeFLYER', color: '#78BC42' },
+      { key: 'bus', label: 'Bus', color: '#FFFF00' },
+      { key: 'commuter_rail', label: 'Commuter Rail', color: '#7B388C' }
+    ]
+  },
+  {
+    label: 'Boston & Maine Colors',
+    presets: [
+      { key: 'boston_maine_gold', label: 'Gold', color: '#F3B620' },
+      { key: 'boston_maine_maroon', label: 'Maroon', color: '#670E2C' }
+    ]
+  },
+  {
+    label: 'New York & New Haven',
+    presets: [{ key: 'new_haven_orange', label: 'Orange', color: '#E86234' }]
+  },
+  {
+    label: 'LRTA',
+    presets: [{ key: 'lrta_red', label: 'Red', color: '#A01A2A' }]
+  },
+  {
+    label: 'GATRA',
+    presets: [
+      { key: 'gatra_orange', label: 'Orange', color: '#F68E1C' },
+      { key: 'gatra_blue', label: 'Blue', color: '#0256A4' }
+    ]
+  },
+  {
+    label: 'MEVA',
+    presets: [
+      { key: 'meva_coral', label: 'Coral', color: '#E86443' },
+      { key: 'meva_yellow', label: 'Yellow', color: '#F8C83D' }
+    ]
+  },
+  {
+    label: 'MWRTA',
+    presets: [
+      { key: 'mwrta_green', label: 'Green', color: '#04B546' },
+      { key: 'mwrta_indigo', label: 'Indigo', color: '#3A3B9C' }
+    ]
+  },
+  {
+    label: 'PVTA',
+    presets: [
+      { key: 'pvta_purple', label: 'Purple', color: '#231376' },
+      { key: 'pvta_red', label: 'Red', color: '#A60025' }
+    ]
+  },
+  {
+    label: 'RIPTA',
+    presets: [
+      { key: 'ripta_blue', label: 'Blue', color: '#003656' },
+      { key: 'ripta_teal', label: 'Teal', color: '#70ABB1' }
+    ]
+  },
+  {
+    label: 'WRTA',
+    presets: [
+      { key: 'wrta_blue', label: 'Blue', color: '#025294' },
+      { key: 'wrta_red', label: 'Red', color: '#C22E1C' }
+    ]
+  },
+  {
+    label: 'Amtrak',
+    presets: [
+      { key: 'amtrak_deep_blue', label: 'Deep Blue', color: '#00537E' },
+      { key: 'amtrak_blue', label: 'Blue', color: '#0078B9' },
+      { key: 'amtrak_red', label: 'Red', color: '#EF3824' },
+      { key: 'amtrak_cmyk_teal', label: 'CMYK Teal', color: '#005C7D' },
+      { key: 'amtrak_cmyk_mint', label: 'CMYK Mint', color: '#81F0D7' },
+      { key: 'amtrak_cmyk_aqua', label: 'CMYK Aqua', color: '#00B991' },
+      { key: 'amtrak_cmyk_navy', label: 'CMYK Navy', color: '#002030' },
+      { key: 'amtrak_green', label: 'Green', color: '#004833' },
+      { key: 'amtrak_tan', label: 'Tan', color: '#BA9765' }
+    ]
+  }
 ] as const
 
-export type AppThemePresetKey = (typeof APP_THEME_PRESETS)[number]['key']
+export const APP_THEME_PRESETS: readonly AppThemePreset[] =
+  APP_THEME_PRESET_GROUPS.flatMap((group) => group.presets)
+
+export type AppThemePresetKey = string
 
 export type AppThemeSelection =
   | { mode: 'preset'; preset: AppThemePresetKey }
@@ -42,9 +132,7 @@ export function normalizeHexColor(value: string): string | null {
   return `#${hex.toUpperCase()}`
 }
 
-export function getPresetTheme(
-  presetKey: AppThemePresetKey
-): (typeof APP_THEME_PRESETS)[number] {
+export function getPresetTheme(presetKey: AppThemePresetKey): AppThemePreset {
   return (
     APP_THEME_PRESETS.find((preset) => preset.key === presetKey) ||
     APP_THEME_PRESETS[APP_THEME_PRESETS.length - 1]
