@@ -19,7 +19,7 @@ type TrackedVehicleDisplay = {
 
 export type SpeedTier = 'slow' | 'moderate' | 'fast' | 'very-fast'
 
-export const RANDOM_TRACK_INTERVAL_MS = 30_000
+export const RANDOM_TRACK_INTERVAL_MS = 10_000
 
 let trackedVehicleId: string | null = null
 let trackedVehicleLabel: string | null = null
