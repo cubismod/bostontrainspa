@@ -452,20 +452,6 @@ main h3 {
   letter-spacing: normal;
 }
 
-#tracking-stop-btn,
-#toggle-random-tracking,
-#toggle-map-style,
-#toggle-dark-mode,
-#toggle-vehicle-icons,
-#toggle-clustering,
-#apply-custom-theme,
-#resume-tracking-confirm,
-#resume-tracking-dismiss {
-  border-radius: 4px !important;
-  letter-spacing: normal !important;
-  text-transform: none !important;
-}
-
 #map-loading-overlay span,
 #info-modal [class*='uppercase'],
 #theme-modal [class*='uppercase'],
