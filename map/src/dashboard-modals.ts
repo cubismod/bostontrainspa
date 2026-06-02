@@ -29,7 +29,7 @@ const vehicleTypeLabels: Record<string, string> = {
   bus: 'Bus'
 }
 
-type ModalKey = 'infoOpen' | 'countsOpen' | 'alertsOpen' | 'themeOpen'
+type ModalKey = 'infoOpen' | 'countsOpen' | 'alertsOpen' | 'themeOpen' | 'nearbyOpen'
 
 const modalStack: ModalKey[] = []
 

@@ -509,7 +509,8 @@ main h3 {
 #theme-modal [class*='uppercase'],
 #counts-modal [class*='uppercase'],
 #alerts-modal [class*='uppercase'],
-#resume-tracking-modal [class*='uppercase'] {
+#resume-tracking-modal [class*='uppercase'],
+#nearby-modal [class*='uppercase'] {
   letter-spacing: normal !important;
   text-transform: none !important;
 }
@@ -518,7 +519,8 @@ main h3 {
 #theme-modal,
 #counts-modal,
 #alerts-modal,
-#resume-tracking-modal {
+#resume-tracking-modal,
+#nearby-modal {
   border-radius: 8px !important;
   border-color: rgb(255 255 255 / 0.22) !important;
   background:
@@ -533,7 +535,8 @@ main h3 {
 #theme-modal h2,
 #counts-modal h2,
 #alerts-modal h2,
-#resume-tracking-modal h2 {
+#resume-tracking-modal h2,
+#nearby-modal h2 {
   font-family: var(--app-font-heading);
   letter-spacing: normal !important;
   text-transform: none !important;
@@ -543,7 +546,8 @@ main h3 {
 #theme-modal-title,
 #counts-modal-title,
 #alerts-modal-title,
-#resume-tracking-modal-title {
+#resume-tracking-modal-title,
+#nearby-modal-title {
   font-family: var(--app-font-heading);
   font-size: 1.5rem !important;
   font-weight: 700 !important;

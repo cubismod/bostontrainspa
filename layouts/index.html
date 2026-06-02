@@ -299,6 +299,20 @@
       </button>
 
       <button
+        id="nearby-button"
+        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
+        aria-label="Nearby vehicles"
+        type="button"
+        title="Nearby vehicles"
+      >
+        <span
+          class="material-symbols-rounded"
+          aria-hidden="true"
+          >radar</span
+        >
+      </button>
+
+      <button
         id="info-button"
         class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
         aria-label="Info"
@@ -975,6 +989,91 @@
         >
           No
         </button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="nearby-modal-backdrop"
+    class="fixed inset-0 z-[2500] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
+    :class="$store.ui.modals.nearbyOpen ? 'is-open' : ''"
+    :aria-hidden="(!$store.ui.modals.nearbyOpen).toString()"
+  ></div>
+  <div
+    id="nearby-modal"
+    class="fixed left-1/2 top-1/2 z-[2600] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="nearby-modal-title"
+    :class="$store.ui.modals.nearbyOpen ? 'is-open' : ''"
+    :aria-hidden="(!$store.ui.modals.nearbyOpen).toString()"
+  >
+    <div role="document">
+      <div class="flex items-center justify-between gap-3">
+        <h2
+          id="nearby-modal-title"
+          class="text-xs font-semibold tracking-[0.2em] text-slate-300"
+        >
+          Nearby Vehicles
+        </h2>
+        <button
+          id="nearby-modal-close"
+          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          aria-label="Close"
+          type="button"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+          <span class="sr-only">Close</span>
+        </button>
+      </div>
+      <div id="nearby-list" class="mt-3 space-y-1">
+        <p
+          class="text-sm text-slate-400"
+          x-show="$store.ui.nearbyVehicles.length === 0"
+        >
+          <span
+            class="material-symbols-rounded align-[-0.2em]"
+            aria-hidden="true"
+            >radar</span
+          >
+          No vehicles in range
+        </p>
+        <template x-for="v in $store.ui.nearbyVehicles" :key="v.id">
+          <div
+            class="nearby-row flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition hover:border-white/15 hover:bg-white/5 active:scale-[0.98]"
+            :data-vehicle-id="v.id"
+            :data-lat="v.lat"
+            :data-lng="v.lng"
+          >
+            <span
+              class="inline-block h-3 w-3 shrink-0 rounded-full"
+              :style="`background-color: ${v.markerColor}`"
+            ></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline gap-2">
+                <span
+                  class="truncate text-sm font-semibold text-slate-100"
+                  x-text="v.route"
+                ></span>
+                <span
+                  class="truncate text-slate-400"
+                  x-text="v.headsign"
+                ></span>
+              </div>
+            </div>
+            <div class="shrink-0 text-right">
+              <div
+                class="text-slate-300"
+                x-text="v.distance.toFixed(1) + ' mi'"
+              ></div>
+              <div
+                class="text-[10px] text-slate-500"
+                x-show="v.speed !== null"
+                x-text="v.speed + ' mph'"
+              ></div>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
   </div>

@@ -20,6 +20,7 @@ if (isTouchDevice) {
 
 import { getConfig } from './config'
 import { initDashboardModals } from './dashboard-modals'
+import { initNearbyModal } from './nearby-modal'
 import { getDomRefs } from './dom-refs'
 import {
   checkAllVehicleLayersHidden,
@@ -1005,6 +1006,7 @@ if (followLocationCheckbox) {
 }
 
 initDashboardModals(vehicles_url)
+initNearbyModal(map, () => latestFeatures)
 initAppThemeControls()
 
 const toggleMapStyleButton = getDomRefs().toggleMapStyle
