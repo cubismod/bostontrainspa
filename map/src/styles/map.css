@@ -196,6 +196,9 @@ main h3 {
 }
 
 .app-bottom-menu {
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
   background:
     linear-gradient(
       180deg,
@@ -208,6 +211,15 @@ main h3 {
   box-shadow:
     0 -2px 0 var(--app-theme-color),
     0 -14px 30px rgb(2 6 23 / 0.18);
+  transition:
+    gap 180ms ease,
+    padding 180ms ease;
+}
+
+.app-bottom-menu.is-expanded {
+  gap: 0.65rem;
+  padding: 0.625rem 0.75rem;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 .app-chrome-button {
@@ -290,6 +302,8 @@ main h3 {
 
 .app-bottom-status {
   align-content: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  justify-items: center;
 }
 
 .app-bottom-chip {
@@ -307,6 +321,17 @@ main h3 {
 .app-status-pill {
   cursor: default;
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset;
+}
+
+.app-top-status {
+  color: var(--app-theme-foreground);
+  font-family: var(--app-font-sans);
+  letter-spacing: normal;
+}
+
+.app-top-status .material-symbols-rounded {
+  font-size: 1.35rem;
+  line-height: 1;
 }
 
 .app-bottom-action-button {
@@ -349,6 +374,8 @@ main h3 {
 
 .app-tracking-cluster {
   display: flex;
+  grid-column: 2;
+  max-width: min(100%, 54rem);
   border-radius: var(--app-panel-radius);
   background: rgb(var(--app-theme-foreground-rgb) / 0.08);
   padding: 0.25rem;
@@ -377,7 +404,7 @@ main h3 {
 .app-labeled-chip {
   display: inline-grid;
   grid-auto-flow: column;
-  grid-auto-columns: max-content;
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: 0.45rem;
   min-height: 1.5rem;
@@ -404,98 +431,104 @@ main h3 {
   padding-right: 0.6rem;
 }
 
-.app-follow-control {
-  border-radius: var(--app-control-radius);
-  padding-block: 0.15rem;
-  padding-right: 0.35rem;
+#tracking-status {
+  overflow: hidden;
 }
 
-.app-follow-control.is-active {
-  background: rgb(var(--app-theme-foreground-rgb) / 0.14);
-  box-shadow:
-    0 0 0 1px rgb(var(--app-theme-foreground-rgb) / 0.34) inset,
-    0 0 0 3px rgb(var(--app-theme-rgb) / 0.2);
+#tracking-label,
+#tracking-status-text {
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-.app-follow-toggle {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent),
-    rgb(15 23 42 / 0.5);
-  box-shadow:
-    0 0 0 1px rgb(var(--app-theme-foreground-rgb) / 0.42) inset,
-    0 1px 2px rgb(0 0 0 / 0.24) inset;
+#tracking-label {
+  flex: 1 1 18rem;
 }
 
-.app-follow-toggle::after {
-  background: var(--app-theme-foreground);
+#tracking-status-text {
+  flex: 1 1 14rem;
 }
 
-#follow-location:checked + .app-follow-toggle {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent), #00a562;
-  box-shadow:
-    0 0 0 2px rgb(255 255 255 / 0.82) inset,
-    0 0 0 2px rgb(0 0 0 / 0.34);
+#tracking-speed-text {
+  flex: 0 0 auto;
 }
 
-#follow-location:checked + .app-follow-toggle::after {
-  background: #ffffff;
-  box-shadow:
-    0 0 0 1px rgb(2 6 23 / 0.18),
-    0 1px 4px rgb(0 0 0 / 0.28);
+.app-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-#follow-location:focus-visible + .app-follow-toggle {
-  box-shadow:
-    0 0 0 2px rgb(var(--app-theme-foreground-rgb) / 0.76) inset,
-    0 0 0 3px rgb(var(--app-theme-rgb) / 0.4);
+.app-mode-conflict-group {
+  grid-column: 3;
+  justify-self: start;
 }
 
 @media (max-width: 480px) {
+  .app-bottom-menu {
+    gap: 0.3rem;
+    padding: 0.3rem 0.375rem;
+    padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+  }
+
+  .app-bottom-menu.is-expanded {
+    gap: 0.45rem;
+    padding: 0.45rem 0.375rem;
+    padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+  }
+
   .app-bottom-status {
     display: grid;
-    grid-template-columns: auto auto auto minmax(0, 1fr);
-    justify-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: center;
   }
 
   .app-tracking-cluster {
     display: grid;
     grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
     max-width: 100%;
   }
 
   .app-tracking-group-label {
-    grid-column: 1 / -1;
-    align-self: start;
+    grid-column: 1;
+    align-self: center;
   }
 
   #tracking-status {
-    display: flex;
+    grid-column: 2;
+    display: grid;
     flex: 1 1 auto;
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
     overflow: hidden;
   }
 
   #tracking-label {
-    flex: 1 0 100%;
-    max-width: none;
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: normal;
-    line-height: 1.2;
+    flex: none;
+    max-width: 100%;
   }
 
-  #tracking-status-text,
-  #tracking-speed-text {
-    flex: 0 0 auto;
+  #tracking-status-text {
+    flex: none;
     max-width: 100%;
-    white-space: normal;
+  }
+
+  #tracking-speed-text {
+    display: none;
+  }
+
+  #tracking-stop-btn {
+    grid-column: 3;
+  }
+
+  .app-mode-conflict-group {
+    grid-column: 1 / -1;
+    justify-self: center;
   }
 }
 
-#sse-status,
 #tracking-label,
 #tracking-status-text,
 #tracking-speed-text {
@@ -509,7 +542,8 @@ main h3 {
 #theme-modal [class*='uppercase'],
 #counts-modal [class*='uppercase'],
 #alerts-modal [class*='uppercase'],
-#resume-tracking-modal [class*='uppercase'] {
+#resume-tracking-modal [class*='uppercase'],
+#nearby-modal [class*='uppercase'] {
   letter-spacing: normal !important;
   text-transform: none !important;
 }
@@ -518,7 +552,8 @@ main h3 {
 #theme-modal,
 #counts-modal,
 #alerts-modal,
-#resume-tracking-modal {
+#resume-tracking-modal,
+#nearby-modal {
   border-radius: 8px !important;
   border-color: rgb(255 255 255 / 0.22) !important;
   background:
@@ -533,7 +568,8 @@ main h3 {
 #theme-modal h2,
 #counts-modal h2,
 #alerts-modal h2,
-#resume-tracking-modal h2 {
+#resume-tracking-modal h2,
+#nearby-modal h2 {
   font-family: var(--app-font-heading);
   letter-spacing: normal !important;
   text-transform: none !important;
@@ -543,7 +579,8 @@ main h3 {
 #theme-modal-title,
 #counts-modal-title,
 #alerts-modal-title,
-#resume-tracking-modal-title {
+#resume-tracking-modal-title,
+#nearby-modal-title {
   font-family: var(--app-font-heading);
   font-size: 1.5rem !important;
   font-weight: 700 !important;

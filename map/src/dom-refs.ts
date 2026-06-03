@@ -5,11 +5,12 @@ export interface DomRefs {
   trackingStatus: HTMLElement | null
   trackingStopBtn: HTMLButtonElement | null
   modeConflict: HTMLSpanElement | null
-  followLocation: HTMLInputElement | null
+  followLocation: HTMLButtonElement | null
   sseStatus: HTMLElement | null
   mapEl: HTMLElement | null
   mapLoadingOverlay: HTMLElement | null
   toggleMapStyle: HTMLButtonElement | null
+  useOpenStreetMap: HTMLButtonElement | null
   toggleDarkMode: HTMLButtonElement | null
   toggleVehicleIcons: HTMLButtonElement | null
   toggleClustering: HTMLButtonElement | null
@@ -50,12 +51,15 @@ export function getDomRefs(): DomRefs {
     ) as HTMLSpanElement | null,
     followLocation: document.getElementById(
       'follow-location'
-    ) as HTMLInputElement | null,
+    ) as HTMLButtonElement | null,
     sseStatus: document.getElementById('sse-status'),
     mapEl: document.getElementById('map'),
     mapLoadingOverlay: document.getElementById('map-loading-overlay'),
     toggleMapStyle: document.getElementById(
       'toggle-map-style'
+    ) as HTMLButtonElement | null,
+    useOpenStreetMap: document.getElementById(
+      'use-openstreetmap'
     ) as HTMLButtonElement | null,
     toggleDarkMode: document.getElementById(
       'toggle-dark-mode'

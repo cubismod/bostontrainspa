@@ -20,6 +20,7 @@ if (isTouchDevice) {
 
 import { getConfig } from './config'
 import { initDashboardModals } from './dashboard-modals'
+import { initNearbyModal } from './nearby-modal'
 import { getDomRefs } from './dom-refs'
 import {
   checkAllVehicleLayersHidden,
@@ -51,7 +52,8 @@ import {
   saveColorMode,
   saveCustomAppThemeColor,
   saveMapStyle,
-  saveVehicleIconMode
+  saveVehicleIconMode,
+  type MapStylePreference
 } from './map-preferences'
 import {
   currentMarkers,
@@ -239,12 +241,11 @@ function enableRandomTracking(): void {
   if (randomTrackingEnabled) return
   const refs = getDomRefs()
   const followEl = refs.followLocation
-  if (followEl?.checked) {
+  if (getUiStoreState().followLocationActive) {
     toggleLocationWatch(false)
-    followEl.checked = false
     setCookie('follow-location', 'false')
     const group =
-      (followEl.closest('[data-control-group]') as HTMLElement) || null
+      (followEl?.closest('[data-control-group]') as HTMLElement) || null
     setFollowActiveState(group, false)
   }
 
@@ -675,6 +676,7 @@ const connection =
 const effectiveType = connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
+const canUseMapTiler = hasMapTilerKey && !slowConnection
 
 let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
 const savedColorMode = getSavedColorMode()
@@ -682,7 +684,9 @@ let manualDarkMode: boolean | null =
   savedColorMode === 'dark' ? true : savedColorMode === 'light' ? false : null
 const getEffectiveDarkMode = () => manualDarkMode ?? isDarkMode
 const savedMapStyle = getSavedMapStyle()
-let useStreets = savedMapStyle === 'streets'
+let selectedMapStyle: MapStylePreference =
+  savedMapStyle || (canUseMapTiler ? 'basic' : 'openstreetmap')
+let useStreets = selectedMapStyle === 'streets'
 const getCurrentStyle = () => {
   const dark = getEffectiveDarkMode()
   if (useStreets) {
@@ -690,41 +694,102 @@ const getCurrentStyle = () => {
   }
   return dark ? 'basic-v2-dark' : 'basic-v2'
 }
-let mapTilerLayer: (L.Layer & { setStyle: (style: string) => void }) | null =
-  null
+type MapTilerBaseLayer = L.Layer & { setStyle: (style: string) => void }
 
-if (hasMapTilerKey && !slowConnection) {
-  // Use MapTiler when key is available
-  import('@maptiler/leaflet-maptilersdk')
-    .then(({ MaptilerLayer }) => {
-      mapTilerLayer = new MaptilerLayer({
-        apiKey: mtKey,
-        style: getCurrentStyle()
-      }).addTo(map)
-      // Fallback hide if tiles don't trigger load quickly
-      setTimeout(() => hideMapLoading(), 800)
-    })
-    .catch(() => {
-      // Fallback to OpenStreetMap if MapTiler fails to load
-      const raster = L.tileLayer(
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {
-          attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }
-      )
-      raster.on('load', hideMapLoading)
-      raster.addTo(map)
-    })
-} else {
-  // Use OpenStreetMap when no MapTiler key or on slow connections
-  const raster = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+const OPENSTREETMAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const OPENSTREETMAP_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+
+let mapTilerLayer: MapTilerBaseLayer | null = null
+let mapTilerLayerPromise: Promise<MapTilerBaseLayer | null> | null = null
+let openStreetMapLayer: L.TileLayer | null = null
+
+function createOpenStreetMapLayer(): L.TileLayer {
+  const raster = L.tileLayer(OPENSTREETMAP_TILE_URL, {
+    attribution: OPENSTREETMAP_ATTRIBUTION
   })
   raster.on('load', hideMapLoading)
-  raster.addTo(map)
+  return raster
 }
+
+function showOpenStreetMapLayer(): void {
+  if (mapTilerLayer && map.hasLayer(mapTilerLayer)) {
+    map.removeLayer(mapTilerLayer)
+  }
+  if (!openStreetMapLayer) {
+    openStreetMapLayer = createOpenStreetMapLayer()
+  }
+  if (!map.hasLayer(openStreetMapLayer)) {
+    openStreetMapLayer.addTo(map)
+  }
+}
+
+async function ensureMapTilerLayer(): Promise<MapTilerBaseLayer | null> {
+  if (!canUseMapTiler) return null
+  if (mapTilerLayer) return mapTilerLayer
+  if (!mapTilerLayerPromise) {
+    mapTilerLayerPromise = import('@maptiler/leaflet-maptilersdk')
+      .then(({ MaptilerLayer }) => {
+        mapTilerLayer = new MaptilerLayer({
+          apiKey: mtKey,
+          style: getCurrentStyle()
+        })
+        // Fallback hide if tiles don't trigger load quickly
+        setTimeout(() => hideMapLoading(), 800)
+        return mapTilerLayer
+      })
+      .catch(() => null)
+  }
+  return mapTilerLayerPromise
+}
+
+function updateMapStyleControls(): void {
+  const refs = getDomRefs()
+  const nextLabel = useStreets ? 'Switch to Basic' : 'Switch to Streets'
+  setMapStyleToggleLabel(getUiStoreState(), nextLabel)
+  refs.toggleMapStyle?.setAttribute(
+    'aria-pressed',
+    String(selectedMapStyle !== 'openstreetmap')
+  )
+  refs.useOpenStreetMap?.setAttribute(
+    'aria-pressed',
+    String(selectedMapStyle === 'openstreetmap')
+  )
+}
+
+async function applyBaseMapStyle(
+  style: MapStylePreference,
+  persist = true
+): Promise<void> {
+  selectedMapStyle = style
+  useStreets = style === 'streets'
+  updateMapStyleControls()
+  if (persist) {
+    saveMapStyle(style)
+  }
+
+  if (style === 'openstreetmap') {
+    showOpenStreetMapLayer()
+    return
+  }
+
+  const nextMapTilerLayer = await ensureMapTilerLayer()
+  if (selectedMapStyle !== style) return
+  if (!nextMapTilerLayer) {
+    showOpenStreetMapLayer()
+    return
+  }
+
+  if (!map.hasLayer(nextMapTilerLayer)) {
+    nextMapTilerLayer.addTo(map)
+  }
+  nextMapTilerLayer.setStyle(getCurrentStyle())
+  if (openStreetMapLayer && map.hasLayer(openStreetMapLayer)) {
+    map.removeLayer(openStreetMapLayer)
+  }
+}
+
+void applyBaseMapStyle(selectedMapStyle, false)
 
 // Loading overlay functions
 function hideMapLoading(): void {
@@ -741,9 +806,8 @@ initPopupActions(document.getElementById('map')!, {
     disableRandomTracking(false)
     const refs = getDomRefs()
     const followEl = refs.followLocation
-    if (followEl?.checked) {
+    if (getUiStoreState().followLocationActive) {
       toggleLocationWatch(false)
-      followEl.checked = false
       setCookie('follow-location', 'false')
       const note = refs.modeConflict
       if (note)
@@ -752,7 +816,7 @@ initPopupActions(document.getElementById('map')!, {
           'Disabled Follow location while tracking a vehicle.'
         )
       const group =
-        (followEl.closest('[data-control-group]') as HTMLElement) || null
+        (followEl?.closest('[data-control-group]') as HTMLElement) || null
       setFollowActiveState(group, false)
     }
     startTracking(id)
@@ -964,19 +1028,23 @@ const savedFollowLocation = getCookie('follow-location')
 const followLocationElement = getDomRefs().followLocation
 if (followLocationElement) {
   const defaultFollowLocation = savedFollowLocation === 'true'
-  followLocationElement.checked = defaultFollowLocation
+  const group =
+    (followLocationElement.closest('[data-control-group]') as HTMLElement) ||
+    null
+  setFollowActiveState(group, defaultFollowLocation)
   if (defaultFollowLocation) {
     toggleLocationWatch(true)
   }
 }
 
 // Handle follow location toggle
-const followLocationCheckbox = getDomRefs().followLocation
-if (followLocationCheckbox) {
-  followLocationCheckbox.addEventListener('change', (event: Event) => {
-    const target = event.target as HTMLInputElement
+const followLocationButton = getDomRefs().followLocation
+if (followLocationButton) {
+  followLocationButton.addEventListener('click', (event: Event) => {
+    const target = event.currentTarget as HTMLButtonElement
     const note = getDomRefs().modeConflict
-    if (target.checked) {
+    const nextActive = !getUiStoreState().followLocationActive
+    if (nextActive) {
       // If user turns on follow location while tracking, stop tracking and inform
       if (trackedId()) {
         stopTracking()
@@ -1005,36 +1073,22 @@ if (followLocationCheckbox) {
 }
 
 initDashboardModals(vehicles_url)
+initNearbyModal(map, () => latestFeatures)
 initAppThemeControls()
 
 const toggleMapStyleButton = getDomRefs().toggleMapStyle
 if (toggleMapStyleButton) {
-  const initialMapStyleLabel = useStreets
-    ? 'Switch to Basic'
-    : 'Switch to Streets'
-  setMapStyleToggleLabel(getUiStoreState(), initialMapStyleLabel)
+  updateMapStyleControls()
   toggleMapStyleButton.addEventListener('click', async () => {
-    useStreets = !useStreets
-    saveMapStyle(useStreets ? 'streets' : 'basic')
-    const dark = getEffectiveDarkMode()
-    const newStyle = useStreets
-      ? dark
-        ? 'streets-v2-dark'
-        : 'streets-v2'
-      : dark
-        ? 'basic-v2-dark'
-        : 'basic-v2'
-    toggleMapStyleButton.textContent = useStreets
-      ? 'Switch to Basic'
-      : 'Switch to Streets'
-    setMapStyleToggleLabel(
-      getUiStoreState(),
-      useStreets ? 'Switch to Basic' : 'Switch to Streets'
-    )
+    await applyBaseMapStyle(useStreets ? 'basic' : 'streets')
+  })
+}
 
-    if (mapTilerLayer) {
-      mapTilerLayer.setStyle(newStyle)
-    }
+const useOpenStreetMapButton = getDomRefs().useOpenStreetMap
+if (useOpenStreetMapButton) {
+  updateMapStyleControls()
+  useOpenStreetMapButton.addEventListener('click', async () => {
+    await applyBaseMapStyle('openstreetmap')
   })
 }
 
@@ -1048,14 +1102,14 @@ if (toggleDarkModeButton) {
     saveColorMode(dark ? 'dark' : 'light')
 
     if (mapTilerLayer) {
-      const isStreets = toggleMapStyleButton?.textContent === 'Switch to Basic'
-      const newStyle = isStreets
-        ? dark
-          ? 'streets-v2-dark'
-          : 'streets-v2'
-        : dark
-          ? 'basic-v2-dark'
-          : 'basic-v2'
+      const newStyle =
+        selectedMapStyle === 'streets'
+          ? dark
+            ? 'streets-v2-dark'
+            : 'streets-v2'
+          : dark
+            ? 'basic-v2-dark'
+            : 'basic-v2'
       mapTilerLayer.setStyle(newStyle)
     }
     setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')

@@ -99,15 +99,14 @@ export function updateTrackingStatusUI(): void {
       stopVisible: true
     }
     setTrackingDisplayState(state, trackingNext)
-    // When tracking is on, warn if follow-location is also checked
-    const fl = refs.followLocation
-    if (fl?.checked) {
+    // When tracking is on, warn if follow-location is also active.
+    if (state.followLocationActive) {
       setModeConflictText(
         state,
         'Disabled Follow location while tracking a vehicle.'
       )
     } else if (
-      !fl?.checked &&
+      !state.followLocationActive &&
       state.modeConflictText.includes('Disabled Follow')
     ) {
       setModeConflictText(state, '')
@@ -121,11 +120,10 @@ export function updateTrackingStatusUI(): void {
       stopVisible: false
     }
     setTrackingDisplayState(state, trackingNext)
-    const fl = refs.followLocation
-    if (fl && !fl.checked) {
+    if (!state.followLocationActive) {
       setModeConflictText(state, '')
     }
-    setFollowActiveState(followGroup, !!fl?.checked)
+    setFollowActiveState(followGroup, state.followLocationActive)
   }
 }
 

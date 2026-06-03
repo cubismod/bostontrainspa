@@ -32,6 +32,9 @@ describe('map preferences cookie helpers', () => {
 
     document.cookie = 'map-style=streets'
     expect(getSavedMapStyle()).toBe('streets')
+
+    document.cookie = 'map-style=openstreetmap'
+    expect(getSavedMapStyle()).toBe('openstreetmap')
   })
 
   it('returns null when color mode cookie is missing or invalid', () => {
@@ -51,6 +54,9 @@ describe('map preferences cookie helpers', () => {
   it('writes map style and color mode cookies', () => {
     saveMapStyle('streets')
     expect(document.cookie).toContain('map-style=streets')
+
+    saveMapStyle('openstreetmap')
+    expect(document.cookie).toContain('map-style=openstreetmap')
 
     saveColorMode('dark')
     expect(document.cookie).toContain('map-color-mode=dark')

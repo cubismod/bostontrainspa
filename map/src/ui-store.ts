@@ -35,6 +35,18 @@ export interface AlertView {
   updatedAt: string
 }
 
+export interface NearestVehicleView {
+  id: string
+  route: string
+  markerColor: string
+  headsign: string
+  lat: number
+  lng: number
+  distance: number
+  speed: number | null
+  status: string
+}
+
 export interface TrackingDisplayState {
   label: string
   labelClasses: string
@@ -62,6 +74,7 @@ export interface UiStoreState {
     alertsOpen: boolean
     themeOpen: boolean
     resumeTrackingOpen: boolean
+    nearbyOpen: boolean
   }
   sse: {
     state: SseState
@@ -93,6 +106,7 @@ export interface UiStoreState {
     items: AlertView[]
     error: string
   }
+  nearbyVehicles: NearestVehicleView[]
 }
 
 const sseTextByState: Record<SseState, string> = {
@@ -141,7 +155,8 @@ export function createUiStoreState(): UiStoreState {
       countsOpen: false,
       alertsOpen: false,
       themeOpen: false,
-      resumeTrackingOpen: false
+      resumeTrackingOpen: false,
+      nearbyOpen: false
     },
     sse: {
       state: 'connecting',
@@ -179,7 +194,8 @@ export function createUiStoreState(): UiStoreState {
     alerts: {
       items: [],
       error: ''
-    }
+    },
+    nearbyVehicles: []
   }
 }
 
@@ -215,7 +231,8 @@ export function setModalState(
     | 'countsOpen'
     | 'alertsOpen'
     | 'themeOpen'
-    | 'resumeTrackingOpen',
+    | 'resumeTrackingOpen'
+    | 'nearbyOpen',
   isOpen: boolean
 ): boolean {
   if (state.modals[modal] === isOpen) return false
@@ -392,4 +409,11 @@ export function setAlertsItems(state: UiStoreState, items: AlertView[]): void {
 export function setAlertsError(state: UiStoreState, message: string): void {
   state.alerts.items = []
   state.alerts.error = message
+}
+
+export function setNearestVehicles(
+  state: UiStoreState,
+  vehicles: NearestVehicleView[]
+): void {
+  state.nearbyVehicles = vehicles
 }
