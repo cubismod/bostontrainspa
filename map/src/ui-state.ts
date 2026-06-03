@@ -53,6 +53,16 @@ export const setFollowActiveState = (
 ): void => {
   const state = getUiStoreState()
   setFollowLocationActive(state, isActive)
+
+  const followButton = getDomRefs().followLocation
+  if (!followButton) return
+  followButton.dataset.followLocationActive = isActive ? 'true' : 'false'
+  followButton.setAttribute('aria-pressed', isActive.toString())
+  followButton.setAttribute(
+    'aria-label',
+    isActive ? 'Following location' : 'Follow location'
+  )
+  followButton.title = isActive ? 'Following location' : 'Follow location'
 }
 
 const setTrackingDisplay = (

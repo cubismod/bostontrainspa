@@ -209,14 +209,18 @@
     >
       <button
         id="toggle-random-tracking"
-        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
-        :class="$store.ui.randomTrackingActive ? 'border-sky-300 bg-sky-500/25 text-sky-50 shadow-[0_0_0_3px_rgb(14_165_233/0.22)]' : ''"
+        class="app-chrome-button relative inline-flex h-9 w-9 items-center justify-center overflow-visible rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
+        :class="$store.ui.randomTrackingActive ? 'app-random-tracking-active border-sky-200 bg-sky-500/35 text-sky-50 shadow-[0_0_0_3px_rgb(14_165_233/0.28),0_0_22px_rgb(14_165_233/0.38)]' : ''"
         type="button"
         :aria-label="$store.ui.randomTrackingToggleLabel"
         :aria-pressed="$store.ui.randomTrackingActive.toString()"
         :title="$store.ui.randomTrackingToggleLabel"
       >
         <span class="material-symbols-rounded" aria-hidden="true">shuffle</span>
+        <span
+          class="app-random-tracking-label text-[0.72rem] font-bold leading-none"
+          >Random</span
+        >
         <span class="sr-only" x-text="$store.ui.randomTrackingToggleLabel"
           >Random</span
         >
@@ -224,8 +228,8 @@
 
       <button
         id="follow-location"
-        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
-        :class="$store.ui.followLocationActive ? 'border-emerald-300 bg-emerald-500/25 text-emerald-50 shadow-[0_0_0_3px_rgb(16_185_129/0.22)]' : ''"
+        class="app-chrome-button relative inline-flex h-9 w-9 items-center justify-center overflow-visible rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
+        :class="$store.ui.followLocationActive ? 'app-follow-location-active border-emerald-200 bg-emerald-500/35 text-emerald-50 shadow-[0_0_0_3px_rgb(16_185_129/0.28),0_0_22px_rgb(16_185_129/0.38)]' : ''"
         type="button"
         :aria-label="$store.ui.followLocationActive ? 'Following location' : 'Follow location'"
         :aria-pressed="$store.ui.followLocationActive.toString()"
@@ -236,6 +240,10 @@
           aria-hidden="true"
           x-text="$store.ui.followLocationActive ? 'gps_fixed' : 'my_location'"
           >my_location</span
+        >
+        <span
+          class="app-follow-location-label text-[0.72rem] font-bold leading-none"
+          >Following</span
         >
         <span
           class="sr-only"

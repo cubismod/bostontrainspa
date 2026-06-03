@@ -203,6 +203,17 @@ const resumeTrackingModal = createResumeTrackingModalController({
 
 function refreshRandomTrackingState(): void {
   setRandomTrackingState(getUiStoreState(), randomTrackingEnabled)
+
+  const randomButton = getDomRefs().toggleRandomTracking
+  if (!randomButton) return
+
+  const label = randomTrackingEnabled ? 'Random On' : 'Random'
+  randomButton.dataset.randomTrackingActive = randomTrackingEnabled
+    ? 'true'
+    : 'false'
+  randomButton.setAttribute('aria-pressed', randomTrackingEnabled.toString())
+  randomButton.setAttribute('aria-label', label)
+  randomButton.title = label
 }
 
 function startTracking(id: string, persist = true): void {
@@ -854,13 +865,16 @@ map.on('locationfound', (e: L.LocationEvent) => {
     map.removeLayer(userLocationCircle)
   }
 
+  const isFollowingLocation = getUiStoreState().followLocationActive
+  const locationColor = isFollowingLocation ? '#10b981' : '#4285f4'
+
   // Create a circle representing the user's location with accuracy radius
   userLocationCircle = L.circle(e.latlng, {
     radius: e.accuracy,
-    color: '#4285f4',
-    fillColor: '#4285f4',
-    fillOpacity: 0.2,
-    weight: 2
+    color: locationColor,
+    fillColor: locationColor,
+    fillOpacity: isFollowingLocation ? 0.28 : 0.2,
+    weight: isFollowingLocation ? 3 : 2
   }).addTo(map)
 })
 
