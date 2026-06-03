@@ -52,9 +52,7 @@ export function initNearbyModal(
   const backdrop = document.getElementById(
     'nearby-modal-backdrop'
   ) as HTMLElement | null
-  const modal = document.getElementById(
-    'nearby-modal'
-  ) as HTMLElement | null
+  const modal = document.getElementById('nearby-modal') as HTMLElement | null
   const closeBtn = document.getElementById(
     'nearby-modal-close'
   ) as HTMLButtonElement | null

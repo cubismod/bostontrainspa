@@ -34,6 +34,21 @@
       class="app-top-chrome absolute left-0 right-0 top-0 z-[600] flex items-center justify-center px-4 pb-2"
       style="padding-top: max(0.5rem, env(safe-area-inset-top))"
     >
+      <span
+        id="sse-status"
+        class="app-top-status app-status-pill absolute left-4 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border font-semibold max-[480px]:left-3"
+        :class="$store.ui.sse.classes"
+        :aria-label="`Live update status: ${$store.ui.sse.text}`"
+        :title="$store.ui.sse.text"
+      >
+        <span
+          class="material-symbols-rounded"
+          aria-hidden="true"
+          x-text="$store.ui.sse.icon"
+          >sync</span
+        >
+        <span class="sr-only" x-text="$store.ui.sse.text">Connecting...</span>
+      </span>
       <img
         src="/images/icons/mbta-button.svg"
         alt="MBTA Tracker"
@@ -102,32 +117,14 @@
   <div
     id="bottom-menu"
     x-data
-    class="app-bottom-menu fixed inset-x-0 bottom-0 z-[1000] flex flex-col gap-2.5 border-t px-3 py-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[0.8rem] backdrop-blur-md max-[768px]:gap-2 max-[768px]:px-2 max-[768px]:py-2 max-[768px]:pb-[max(0.4rem,env(safe-area-inset-bottom))] max-[768px]:text-[0.75rem] max-[480px]:gap-1.5 max-[480px]:px-1.5 max-[480px]:py-1.5 max-[480px]:text-[0.7rem]"
+    class="app-bottom-menu fixed inset-x-0 bottom-0 z-[1000] flex flex-col border-t text-[0.8rem] backdrop-blur-md max-[768px]:text-[0.75rem] max-[480px]:text-[0.7rem]"
+    :class="$store.ui.tracking.stopVisible || $store.ui.modeConflictText ? 'is-expanded' : ''"
   >
     <div
-      class="app-bottom-status flex flex-wrap items-center gap-2 max-[768px]:gap-1.5 max-[480px]:gap-1"
+      class="app-bottom-status grid items-center gap-2 max-[768px]:gap-1.5 max-[480px]:gap-1"
+      x-show="$store.ui.tracking.stopVisible || $store.ui.modeConflictText"
+      x-cloak
     >
-      <div
-        class="relative flex shrink-0 items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
-        data-control-group
-      >
-        <span
-          id="sse-status"
-          class="app-bottom-chip app-status-pill inline-flex items-center rounded-full border px-[0.45rem] py-[0.12rem] font-semibold max-[480px]:px-[0.35rem]"
-          :class="$store.ui.sse.classes"
-          :aria-label="`Live update status: ${$store.ui.sse.text}`"
-          :title="$store.ui.sse.text"
-        >
-          <span
-            class="material-symbols-rounded"
-            aria-hidden="true"
-            x-text="$store.ui.sse.icon"
-            >sync</span
-          >
-          <span class="sr-only" x-text="$store.ui.sse.text">Connecting...</span>
-        </span>
-      </div>
-
       <div
         class="app-tracking-cluster relative min-w-0 items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
         data-control-group
@@ -149,18 +146,27 @@
             class="app-bottom-chip app-labeled-chip inline-flex min-w-0 items-center rounded-md border px-[0.4rem] py-[0.1rem] max-[480px]:px-[0.3rem]"
             data-chip-icon="directions_transit"
             :class="$store.ui.tracking.labelClasses"
-            x-text="$store.ui.tracking.label"
             :title="$store.ui.tracking.label"
-            >Off</span
           >
+            <span
+              class="app-chip-text min-w-0 truncate text-center"
+              x-text="$store.ui.tracking.label"
+              >Off</span
+            >
+          </span>
           <span
             id="tracking-status-text"
             class="app-bottom-chip app-labeled-chip app-theme-status rounded-md border px-1 py-0.5 font-semibold"
             data-chip-icon="place"
             x-show="$store.ui.tracking.statusVisible"
-            x-text="$store.ui.tracking.statusText"
+            :title="$store.ui.tracking.statusText"
             x-cloak
-          ></span>
+          >
+            <span
+              class="app-chip-text min-w-0 truncate text-center"
+              x-text="$store.ui.tracking.statusText"
+            ></span>
+          </span>
           <span
             id="tracking-speed-text"
             class="app-bottom-chip app-labeled-chip rounded-md border px-1 py-0.5 font-semibold"
@@ -185,55 +191,7 @@
       </div>
 
       <div
-        class="relative flex shrink-0 items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
-        data-control-group
-      >
-        <button
-          id="toggle-random-tracking"
-          class="app-bottom-chip app-bottom-action-button appearance-none items-center justify-center rounded-md border px-2 py-[2px] transition active:scale-95 max-[480px]:px-1.5 max-[480px]:py-0.5"
-          :class="$store.ui.randomTrackingActive ? 'border-sky-400 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30' : 'border-slate-400/40 bg-slate-500/10 text-slate-200 hover:bg-slate-500/20'"
-          type="button"
-          :aria-label="$store.ui.randomTrackingToggleLabel"
-          :title="$store.ui.randomTrackingToggleLabel"
-        >
-          <span
-            class="material-symbols-rounded"
-            aria-hidden="true"
-            x-text=""
-            >shuffle</span
-          >
-          <span class="sr-only" x-text="$store.ui.randomTrackingToggleLabel"
-            >Random</span
-          >
-        </button>
-      </div>
-
-      <div
-        class="app-follow-control relative flex shrink-0 items-center gap-[0.45rem] max-[768px]:gap-1 max-[480px]:gap-[0.3rem]"
-        data-control-group
-        :class="$store.ui.followLocationActive ? 'is-active' : ''"
-      >
-        <label
-          for="follow-location"
-          class="app-bottom-chip app-chrome-muted-text mr-1 font-semibold max-[480px]:mr-0.5"
-          x-text="$store.ui.followLocationActive ? 'Following' : 'Follow'"
-          >Follow</label
-        >
-        <label class="inline-flex items-center max-[480px]:shrink-0">
-          <input
-            type="checkbox"
-            id="follow-location"
-            name="follow-location"
-            class="peer sr-only"
-          />
-          <span
-            class="app-follow-toggle relative h-5 w-10 cursor-pointer rounded-full transition duration-200 after:absolute after:bottom-[3px] after:left-[3px] after:h-[14px] after:w-[14px] after:rounded-full after:shadow-md after:transition after:duration-200 peer-checked:after:translate-x-[20px] peer-focus-visible:ring-2 max-[480px]:h-4 max-[480px]:w-8 max-[480px]:after:bottom-[2px] max-[480px]:after:left-[2px] max-[480px]:after:h-3 max-[480px]:after:w-3 max-[480px]:peer-checked:after:translate-x-[16px]"
-          ></span>
-        </label>
-      </div>
-
-      <div
-        class="relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
+        class="app-mode-conflict-group relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
         data-control-group
       >
         <span
@@ -249,6 +207,43 @@
     <div
       class="app-bottom-actions flex items-center justify-center gap-4 max-[768px]:gap-3 max-[480px]:gap-2.5"
     >
+      <button
+        id="toggle-random-tracking"
+        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
+        :class="$store.ui.randomTrackingActive ? 'border-sky-300 bg-sky-500/25 text-sky-50 shadow-[0_0_0_3px_rgb(14_165_233/0.22)]' : ''"
+        type="button"
+        :aria-label="$store.ui.randomTrackingToggleLabel"
+        :aria-pressed="$store.ui.randomTrackingActive.toString()"
+        :title="$store.ui.randomTrackingToggleLabel"
+      >
+        <span class="material-symbols-rounded" aria-hidden="true">shuffle</span>
+        <span class="sr-only" x-text="$store.ui.randomTrackingToggleLabel"
+          >Random</span
+        >
+      </button>
+
+      <button
+        id="follow-location"
+        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
+        :class="$store.ui.followLocationActive ? 'border-emerald-300 bg-emerald-500/25 text-emerald-50 shadow-[0_0_0_3px_rgb(16_185_129/0.22)]' : ''"
+        type="button"
+        :aria-label="$store.ui.followLocationActive ? 'Following location' : 'Follow location'"
+        :aria-pressed="$store.ui.followLocationActive.toString()"
+        :title="$store.ui.followLocationActive ? 'Following location' : 'Follow location'"
+      >
+        <span
+          class="material-symbols-rounded"
+          aria-hidden="true"
+          x-text="$store.ui.followLocationActive ? 'gps_fixed' : 'my_location'"
+          >my_location</span
+        >
+        <span
+          class="sr-only"
+          x-text="$store.ui.followLocationActive ? 'Following location' : 'Follow location'"
+          >Follow location</span
+        >
+      </button>
+
       <button
         id="alerts-button"
         class="app-chrome-button relative inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
@@ -305,11 +300,7 @@
         type="button"
         title="Nearby vehicles"
       >
-        <span
-          class="material-symbols-rounded"
-          aria-hidden="true"
-          >radar</span
-        >
+        <span class="material-symbols-rounded" aria-hidden="true">radar</span>
       </button>
 
       <button
@@ -477,27 +468,41 @@
               <div class="min-w-0">
                 <p class="text-sm font-medium text-slate-100">Map style</p>
                 <p class="mt-1 text-xs leading-5 text-slate-400">
-                  Switch between the base map and a higher-resolution streets
-                  view.
+                  Switch between the base map, a higher-resolution streets view,
+                  and OpenStreetMap.
                 </p>
               </div>
-              <button
-                id="toggle-map-style"
-                class="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                :aria-label="$store.ui.mapStyleToggleLabel"
-                :title="$store.ui.mapStyleToggleLabel"
-                type="button"
-              >
-                <span
-                  class="material-symbols-rounded"
-                  aria-hidden="true"
-                  x-text="$store.ui.mapStyleToggleLabel === 'Switch to Basic' ? 'map' : 'add_road'"
-                  >add_road</span
+              <div class="flex shrink-0 items-center gap-2">
+                <button
+                  id="toggle-map-style"
+                  class="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                  :aria-label="$store.ui.mapStyleToggleLabel"
+                  :title="$store.ui.mapStyleToggleLabel"
+                  type="button"
                 >
-                <span class="sr-only" x-text="$store.ui.mapStyleToggleLabel"
-                  >Switch to Streets</span
+                  <span
+                    class="material-symbols-rounded"
+                    aria-hidden="true"
+                    x-text="$store.ui.mapStyleToggleLabel === 'Switch to Basic' ? 'map' : 'add_road'"
+                    >add_road</span
+                  >
+                  <span class="sr-only" x-text="$store.ui.mapStyleToggleLabel"
+                    >Switch to Streets</span
+                  >
+                </button>
+                <button
+                  id="use-openstreetmap"
+                  class="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                  aria-label="Switch to OpenStreetMap"
+                  title="Switch to OpenStreetMap"
+                  type="button"
                 >
-              </button>
+                  <span class="material-symbols-rounded" aria-hidden="true"
+                    >public</span
+                  >
+                  <span class="sr-only">Switch to OpenStreetMap</span>
+                </button>
+              </div>
             </div>
 
             <div
