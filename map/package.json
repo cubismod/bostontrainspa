@@ -38,7 +38,7 @@
     "tailwindcss": "4.3.0",
     "terser": "5.48.0",
     "typescript": "5.9.3",
-    "vite": "8.0.15",
+    "vite": "8.0.16",
     "vitest": "4.1.8"
   },
   "prettier": "prettier-config-standard",
