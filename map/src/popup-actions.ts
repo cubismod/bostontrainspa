@@ -8,7 +8,8 @@ export type PopupActionHandlers = {
     lng: number,
     radius: number,
     routeIds: string[],
-    headsignsByRouteDirection: Record<string, string>
+    headsignsByRouteDirection: Record<string, string>,
+    headsignsByTripId: Record<string, string>
   ) => void
   trackVehicle: (id: string) => void
   untrackVehicle: () => void
@@ -52,6 +53,9 @@ export function initPopupActions(
       const headsignsByRouteDirection = parseHeadsignsDataset(
         target.dataset.headsigns || ''
       )
+      const headsignsByTripId = parseHeadsignsDataset(
+        target.dataset.tripHeadsigns || ''
+      )
       if (
         id &&
         !isNaN(lat) &&
@@ -66,7 +70,8 @@ export function initPopupActions(
           lng,
           radius,
           routeIds,
-          headsignsByRouteDirection
+          headsignsByRouteDirection,
+          headsignsByTripId
         )
       }
     } else if (action === 'untrack-vehicle') {

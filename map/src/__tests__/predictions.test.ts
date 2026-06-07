@@ -169,7 +169,17 @@ describe('predictions', () => {
                 },
                 relationships: {
                   route: { data: { type: 'route', id: 'Red' } },
-                  stop: { data: { type: 'stop', id: 'place-pktrm' } }
+                  stop: { data: { type: 'stop', id: 'place-pktrm' } },
+                  trip: { data: { type: 'trip', id: 'trip-1' } }
+                }
+              }
+            ],
+            included: [
+              {
+                id: 'trip-1',
+                type: 'trip',
+                attributes: {
+                  headsign: 'Ashmont'
                 }
               }
             ]
@@ -191,12 +201,13 @@ describe('predictions', () => {
       {
         id: 'prediction-1',
         route: 'Red',
-        headsign: '',
+        headsign: 'Ashmont',
         stop: 'Park Street',
         eta: '4 min',
         source: 'prediction',
         detail: '12:04:00 PM | place-pktrm | Direction 0 | On time',
-        updatedTime: ''
+        updatedTime: '',
+        context: 'vehicle'
       }
     ])
   })
@@ -234,7 +245,8 @@ describe('predictions', () => {
               },
               relationships: {
                 route: { data: { type: 'route', id: 'Green-B' } },
-                stop: { data: { type: 'stop', id: '70503' } }
+                stop: { data: { type: 'stop', id: '70503' } },
+                trip: { data: { type: 'trip', id: 'green-trip' } }
               }
             }
           ]
@@ -256,6 +268,9 @@ describe('predictions', () => {
         routeColors: ['#008150'],
         headsignsByRouteDirection: {
           'Green-B:1': 'Boston College'
+        },
+        headsignsByTripId: {
+          'green-trip': 'Boston College'
         }
       },
       0.02,
@@ -274,7 +289,8 @@ describe('predictions', () => {
         eta: '6 min',
         source: 'prediction',
         detail: '12:06:00 PM',
-        updatedTime: ''
+        updatedTime: '',
+        context: 'stop'
       }
     ])
   })
@@ -296,7 +312,8 @@ describe('predictions', () => {
               },
               relationships: {
                 route: { data: { type: 'route', id: 'Green-B' } },
-                stop: { data: { type: 'stop', id: 'place-pktrm' } }
+                stop: { data: { type: 'stop', id: '70503' } },
+                trip: { data: { type: 'trip', id: 'green-trip' } }
               }
             },
             {
@@ -330,6 +347,9 @@ describe('predictions', () => {
         routeColors: ['#008150'],
         headsignsByRouteDirection: {
           'Green-B:1': 'Boston College'
+        },
+        headsignsByTripId: {
+          'green-trip': 'Boston College'
         }
       },
       0.02,

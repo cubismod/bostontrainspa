@@ -64,6 +64,7 @@ import {
 } from './marker-manager'
 import {
   getVehicleIconMode,
+  isAmtrakRoute,
   onEachFeature,
   pointToLayer,
   setVehicleIconMode,
@@ -497,7 +498,7 @@ function getStopsLayerSignature(stops: StopFeature[]): string {
   return stops
     .map(
       (stop) =>
-        `${stop.id}|${stop.name}|${stop.lat}|${stop.lng}|${stop.routeIds.join(',')}|${stop.routeColors.join(',')}|${JSON.stringify(stop.headsignsByRouteDirection)}`
+        `${stop.id}|${stop.name}|${stop.lat}|${stop.lng}|${stop.routeIds.join(',')}|${stop.routeColors.join(',')}|${JSON.stringify(stop.headsignsByRouteDirection)}|${JSON.stringify(stop.headsignsByTripId)}`
     )
     .join('\n')
 }
@@ -868,14 +869,15 @@ function hideMapLoading(): void {
 initPopupActions(document.getElementById('map')!, {
   moveToStop: (lat, lng) =>
     map.setView([lat, lng], Math.max(map.getZoom(), 16)),
-  showPredictions: (id) => {
+  showPredictions: async (id) => {
     const feature =
       latestFeatures.find((candidate) => String(candidate.id) === String(id)) ||
       null
     if (!feature) return
+    if (isAmtrakRoute(feature.properties.route)) return
 
     const state = getUiStoreState()
-    const title = getPredictionModalTitle(feature)
+    const title = await getPredictionModalTitle(feature, vehicles_url)
     setPredictionsLoading(state, title)
     setDashboardModalOpen('predictionsOpen', true)
 
@@ -904,7 +906,8 @@ initPopupActions(document.getElementById('map')!, {
     lng,
     radius,
     routeIds,
-    headsignsByRouteDirection
+    headsignsByRouteDirection,
+    headsignsByTripId
   ) => {
     const stop = stopsById.get(id) || {
       id,
@@ -916,7 +919,8 @@ initPopupActions(document.getElementById('map')!, {
       platformPrediction: null,
       routeIds,
       routeColors: [],
-      headsignsByRouteDirection
+      headsignsByRouteDirection,
+      headsignsByTripId
     }
 
     const state = getUiStoreState()
@@ -936,6 +940,8 @@ initPopupActions(document.getElementById('map')!, {
       })
   },
   trackVehicle: (id) => {
+    const targetFeature = latestFeatures.find((candidate) => String(candidate.id) === String(id))
+    if (targetFeature && isAmtrakRoute(targetFeature.properties.route)) return
     disableRandomTracking(false)
     const refs = getDomRefs()
     const followEl = refs.followLocation
@@ -1221,7 +1227,7 @@ if (followLocationButton) {
 }
 
 initDashboardModals(vehicles_url)
-initNearbyModal(map, () => latestFeatures)
+initNearbyModal(map, () => latestFeatures, vehicles_url)
 initAppThemeControls()
 
 const toggleMapStyleButton = getDomRefs().toggleMapStyle

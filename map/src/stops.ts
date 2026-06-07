@@ -35,6 +35,11 @@ export function deriveStopsFromVehicleFeatures(
     const routeId = feature.properties.route || ''
     const id = routeId ? `${baseStopId}|${routeId}` : baseStopId
     const routeColor = return_colors(routeId)
+    const tripId =
+      feature.properties.trip_id ||
+      feature.properties.trip ||
+      feature.properties.tripId ||
+      ''
     const directionId = feature.properties.direction
     const headsign = feature.properties.headsign?.trim() || ''
     const headsignKey =
@@ -54,6 +59,9 @@ export function deriveStopsFromVehicleFeatures(
       if (headsignKey && headsign) {
         existing.headsignsByRouteDirection[headsignKey] = headsign
       }
+      if (tripId && headsign) {
+        existing.headsignsByTripId[tripId] = headsign
+      }
       continue
     }
 
@@ -68,7 +76,8 @@ export function deriveStopsFromVehicleFeatures(
       routeIds: routeId ? [routeId] : [],
       routeColors: [routeColor],
       headsignsByRouteDirection:
-        headsignKey && headsign ? { [headsignKey]: headsign } : {}
+        headsignKey && headsign ? { [headsignKey]: headsign } : {},
+      headsignsByTripId: tripId && headsign ? { [tripId]: headsign } : {}
     })
   }
 
@@ -133,7 +142,7 @@ function buildStopPopup(stop: StopFeature, radius: number): string {
     ? `<div class="mt-1 text-xs text-slate-700">${escapeHtml(stop.platformPrediction)}</div>`
     : ''
 
-  return `<div class="popup-content-shell"><div class="font-semibold text-slate-950">${escapeHtml(stop.name)}</div>${platform}<div class="mt-3 border-t border-slate-200 pt-2"><a href="#" data-action="show-stop-predictions" data-stop-id="${escapeHtml(stop.id)}" data-stop-name="${escapeHtml(stop.name)}" data-lat="${stop.lat}" data-lng="${stop.lng}" data-radius="${radius}" data-route-ids="${escapeHtml(stop.routeIds.join(','))}" data-headsigns="${escapeHtml(JSON.stringify(stop.headsignsByRouteDirection))}" class="popup-link font-medium">View predictions</a></div></div>`
+  return `<div class="popup-content-shell"><div class="font-semibold text-slate-950">${escapeHtml(stop.name)}</div>${platform}<div class="mt-3 border-t border-slate-200 pt-2"><a href="#" data-action="show-stop-predictions" data-stop-id="${escapeHtml(stop.id)}" data-stop-name="${escapeHtml(stop.name)}" data-lat="${stop.lat}" data-lng="${stop.lng}" data-radius="${radius}" data-route-ids="${escapeHtml(stop.routeIds.join(','))}" data-headsigns="${escapeHtml(JSON.stringify(stop.headsignsByRouteDirection))}" data-trip-headsigns="${escapeHtml(JSON.stringify(stop.headsignsByTripId))}" class="popup-link font-medium">View predictions</a></div></div>`
 }
 
 function escapeHtml(value: string): string {

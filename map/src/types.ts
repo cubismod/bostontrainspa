@@ -63,8 +63,18 @@ export interface MbtaPredictionResource {
   }
 }
 
+export interface MbtaTripResource {
+  id?: string
+  type: 'trip'
+  attributes?: {
+    headsign?: string | null
+    name?: string | null
+  }
+}
+
 export interface MbtaPredictionsResponse {
   data: MbtaPredictionResource[]
+  included?: MbtaTripResource[]
 }
 
 export interface PredictionView {
@@ -76,6 +86,7 @@ export interface PredictionView {
   source: 'prediction' | 'schedule'
   detail: string
   updatedTime: string
+  context: 'vehicle' | 'stop'
 }
 
 export interface StopResponse {
@@ -98,4 +109,5 @@ export interface StopFeature {
   routeIds: string[]
   routeColors: string[]
   headsignsByRouteDirection: Record<string, string>
+  headsignsByTripId: Record<string, string>
 }

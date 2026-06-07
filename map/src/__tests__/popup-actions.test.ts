@@ -43,6 +43,7 @@ describe('initPopupActions', () => {
           data-radius="0.01"
           data-route-ids="Blue"
           data-headsigns='{"Blue:0":"Bowdoin"}'
+          data-trip-headsigns='{"trip-blue":"Bowdoin"}'
         >
           View predictions
         </a>
@@ -72,7 +73,8 @@ describe('initPopupActions', () => {
       -71.0517,
       0.01,
       ['Blue'],
-      { 'Blue:0': 'Bowdoin' }
+      { 'Blue:0': 'Bowdoin' },
+      { 'trip-blue': 'Bowdoin' }
     )
   })
 })

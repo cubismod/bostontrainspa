@@ -15,6 +15,7 @@ function vehicle(overrides: Partial<VehicleFeature> = {}): VehicleFeature {
       stop: 'Park Street',
       'stop-coordinates': [-71.062, 42.356],
       prediction_stop_id: 'place-pktrm',
+      trip_id: 'trip-1',
       direction: 0,
       headsign: 'Ashmont',
       'marker-symbol': 'rail'
@@ -65,7 +66,8 @@ describe('stops', () => {
         routeColors: ['#FD8A03'],
         headsignsByRouteDirection: {
           'Orange:0': 'Forest Hills'
-        }
+        },
+        headsignsByTripId: {}
       },
       {
         id: 'place-pktrm|Red',
@@ -79,6 +81,9 @@ describe('stops', () => {
         routeColors: ['#FA2D27'],
         headsignsByRouteDirection: {
           'Red:0': 'Ashmont'
+        },
+        headsignsByTripId: {
+          'trip-1': 'Ashmont'
         }
       },
       {
@@ -93,7 +98,8 @@ describe('stops', () => {
         routeColors: ['#008150'],
         headsignsByRouteDirection: {
           'Green-B:1': 'Boston College'
-        }
+        },
+        headsignsByTripId: {}
       }
     ])
   })

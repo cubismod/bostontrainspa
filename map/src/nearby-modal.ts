@@ -8,6 +8,7 @@ import {
   setNearestVehicles,
   type NearestVehicleView
 } from './ui-store'
+import { fetchDirectionName } from './predictions'
 
 const AMTRAK_ROUTES = new Set([
   'Amtrak',
@@ -17,10 +18,11 @@ const AMTRAK_ROUTES = new Set([
 ])
 const MAX_RESULTS = 5
 
-function toVehicleView(
+async function toVehicleView(
   feature: VehicleFeature,
-  center: L.LatLng
-): NearestVehicleView | null {
+  center: L.LatLng,
+  baseUrl: string
+): Promise<NearestVehicleView | null> {
   const coords = feature.geometry?.coordinates
   if (!coords || coords.length < 2) return null
 
@@ -29,11 +31,16 @@ function toVehicleView(
     units: 'miles'
   })
 
+  let headsign = feature.properties?.headsign || ''
+  if (!headsign && feature.properties?.route && typeof feature.properties.direction === 'number') {
+    headsign = await fetchDirectionName(baseUrl, feature.properties.route, feature.properties.direction)
+  }
+
   return {
     id: String(feature.id),
     route: feature.properties?.route || '',
     markerColor: feature.properties?.['marker-color'] || '#888',
-    headsign: feature.properties?.headsign || '',
+    headsign,
     lat,
     lng,
     distance: dist,
@@ -44,7 +51,8 @@ function toVehicleView(
 
 export function initNearbyModal(
   map: L.Map,
-  getFeatures: () => VehicleFeature[]
+  getFeatures: () => VehicleFeature[],
+  baseUrl: string
 ): void {
   const button = document.getElementById(
     'nearby-button'
@@ -59,7 +67,7 @@ export function initNearbyModal(
 
   if (!button || !backdrop || !modal || !closeBtn) return
 
-  button.addEventListener('click', () => {
+  button.addEventListener('click', async () => {
     const center = map.getCenter()
     const features = getFeatures()
 
@@ -67,7 +75,7 @@ export function initNearbyModal(
     for (const feature of features) {
       const route = feature.properties?.route || ''
       if (AMTRAK_ROUTES.has(route)) continue
-      const view = toVehicleView(feature, center)
+      const view = await toVehicleView(feature, center, baseUrl)
       if (view) vehicles.push(view)
     }
 

@@ -529,6 +529,7 @@ export function isAmtrakRoute(route: string | undefined): boolean {
   if (!route) return false
   return (
     route === 'Amtrak' ||
+    route === 'Downeaster' ||
     route.startsWith('Acela') ||
     route.includes('Northeast Regional')
   )

@@ -42,6 +42,56 @@ function getPredictionTime(prediction: MbtaPredictionResource): string {
   )
 }
 
+function getPredictionTripId(prediction: MbtaPredictionResource): string {
+  return prediction.relationships?.trip?.data?.id || ''
+}
+
+function getIncludedTripHeadsigns(
+  body: MbtaPredictionsResponse
+): Map<string, string> {
+  const headsigns = new Map<string, string>()
+  const included = Array.isArray(body.included) ? body.included : []
+  for (const resource of included) {
+    if (resource.type !== 'trip' || !resource.id) continue
+    const headsign =
+      resource.attributes?.headsign?.trim() ||
+      resource.attributes?.name?.trim() ||
+      ''
+    if (headsign) {
+      headsigns.set(resource.id, headsign)
+    }
+  }
+  return headsigns
+}
+
+function getPredictionHeadsign(
+  prediction: MbtaPredictionResource,
+  options: {
+    includedTripHeadsigns: Map<string, string>
+    headsignsByTripId?: Record<string, string>
+    headsignsByRouteDirection?: Record<string, string>
+    fallbackHeadsign?: string
+  }
+): string {
+  const tripId = getPredictionTripId(prediction)
+  if (tripId) {
+    const includedHeadsign = options.includedTripHeadsigns.get(tripId)
+    if (includedHeadsign) return includedHeadsign
+    const fallbackTripHeadsign = options.headsignsByTripId?.[tripId]
+    if (fallbackTripHeadsign) return fallbackTripHeadsign
+  }
+
+  const routeId = prediction.relationships?.route?.data?.id || ''
+  const directionId = prediction.attributes?.direction_id
+  if (routeId && typeof directionId === 'number') {
+    const routeDirectionHeadsign =
+      options.headsignsByRouteDirection?.[getHeadsignKey(routeId, directionId)]
+    if (routeDirectionHeadsign) return routeDirectionHeadsign
+  }
+
+  return options.fallbackHeadsign || ''
+}
+
 export function formatPredictionEta(
   isoTime: string,
   nowMs = Date.now()
@@ -259,10 +309,49 @@ export function getPredictionDetail(feature: VehicleFeature): string {
   return parts.join(' | ')
 }
 
-export function getPredictionModalTitle(feature: VehicleFeature): string {
+const directionNameCache = new Map<string, string>()
+
+type DirectionResponse = {
+  route_id: string
+  direction_id: number
+  direction_name: string
+}
+
+export async function fetchDirectionName(
+  baseUrl: string,
+  routeId: string,
+  directionId: number
+): Promise<string> {
+  const key = `${routeId}:${directionId}`
+  const cached = directionNameCache.get(key)
+  if (cached) return cached
+
+  try {
+    const url = new URL('/direction', baseUrl)
+    url.searchParams.set('route', routeId)
+    url.searchParams.set('direction_id', String(directionId))
+    const response = await fetch(url.toString())
+    if (!response.ok) return ''
+    const data = (await response.json()) as DirectionResponse
+    if (data.direction_name) {
+      directionNameCache.set(key, data.direction_name)
+      return data.direction_name
+    }
+    return ''
+  } catch {
+    return ''
+  }
+}
+
+export async function getPredictionModalTitle(feature: VehicleFeature, baseUrl?: string): Promise<string> {
   const route = feature.properties.route || 'Vehicle'
   const headsign = feature.properties.headsign || feature.properties.stop || ''
-  return headsign ? `${route} -> ${headsign}` : route
+  if (headsign) return `${route} -> ${headsign}`
+  if (baseUrl && feature.properties.route && typeof feature.properties.direction === 'number') {
+    const directionName = await fetchDirectionName(baseUrl, feature.properties.route, feature.properties.direction)
+    if (directionName) return `${route} -> ${directionName}`
+  }
+  return route
 }
 
 const stopNameCache = new Map<string, string>()
@@ -302,7 +391,24 @@ export async function fetchPredictionViewsForFeature(
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const body = (await response.json()) as MbtaPredictionsResponse
   const predictions = Array.isArray(body.data) ? body.data : []
+  const includedTripHeadsigns = getIncludedTripHeadsigns(body)
   const source: PredictionView['source'] = 'prediction'
+  const featureTripId = getTripId(feature)
+  const featureHeadsignsByTripId =
+    featureTripId && feature.properties.headsign
+      ? { [featureTripId]: feature.properties.headsign }
+      : {}
+  const featureHeadsignsByRouteDirection =
+    feature.properties.route &&
+    typeof feature.properties.direction === 'number' &&
+    feature.properties.headsign
+      ? {
+          [getHeadsignKey(
+            feature.properties.route,
+            feature.properties.direction
+          )]: feature.properties.headsign
+        }
+      : {}
 
   const uniqueStopIds = [
     ...new Set(
@@ -320,46 +426,57 @@ export async function fetchPredictionViewsForFeature(
   const stopNames = new Map<string, string>(stopEntries)
 
   const dedupSeen = new Set<string>()
-  const views = predictions
-    .map((prediction, index): PredictionView | null => {
-      const time = getPredictionTime(prediction)
-      const timeMs = new Date(time).getTime()
-      if (!time || !Number.isFinite(timeMs)) return null
-      if (timeMs < nowMs - 60_000) return null
+  const views: PredictionView[] = []
+  for (let index = 0; index < predictions.length; index++) {
+    const prediction = predictions[index]
+    const time = getPredictionTime(prediction)
+    const timeMs = new Date(time).getTime()
+    if (!time || !Number.isFinite(timeMs)) continue
+    if (timeMs < nowMs - 60_000) continue
 
-      const routeId = prediction.relationships?.route?.data?.id || ''
-      const stopId = prediction.relationships?.stop?.data?.id || ''
-      const stopName =
-        stopNames.get(stopId) || stopId || feature.properties.stop || ''
-      const status = prediction.attributes?.status || ''
-      const directionId = prediction.attributes?.direction_id
-      const detailParts = [
-        new Date(time).toLocaleTimeString(),
-        stopId && stopName !== stopId ? stopId : '',
-        typeof directionId === 'number' ? `Direction ${directionId}` : '',
-        status
-      ].filter(Boolean)
+    const routeId = prediction.relationships?.route?.data?.id || ''
+    const stopId = prediction.relationships?.stop?.data?.id || ''
+    const stopName =
+      stopNames.get(stopId) || stopId || feature.properties.stop || ''
+    const status = prediction.attributes?.status || ''
+    const directionId = prediction.attributes?.direction_id
+    let headsign = getPredictionHeadsign(prediction, {
+      includedTripHeadsigns,
+      headsignsByTripId: featureHeadsignsByTripId,
+      headsignsByRouteDirection: featureHeadsignsByRouteDirection,
+      fallbackHeadsign: feature.properties.headsign || ''
+    })
+    if (!headsign && routeId && typeof directionId === 'number') {
+      headsign = await fetchDirectionName(baseUrl, routeId, directionId)
+    }
+    const detailParts = [
+      new Date(time).toLocaleTimeString(),
+      stopId && stopName !== stopId ? stopId : '',
+      typeof directionId === 'number' ? `Direction ${directionId}` : '',
+      status
+    ].filter(Boolean)
 
-      return {
-        id: prediction.id || `${stopId || 'prediction'}-${time}-${index}`,
-        route: routeId || feature.properties.route || 'Unknown',
-        headsign: '',
-        stop: stopName,
-        eta: formatPredictionEta(time, nowMs),
-        source,
-        detail: detailParts.join(' | '),
-        updatedTime: ''
-      }
+    views.push({
+      id: prediction.id || `${stopId || 'prediction'}-${time}-${index}`,
+      route: routeId || feature.properties.route || 'Unknown',
+      headsign,
+      stop: stopName,
+      eta: formatPredictionEta(time, nowMs),
+      source,
+      detail: detailParts.join(' | '),
+      updatedTime: '',
+      context: 'vehicle'
     })
-    .filter((view): view is PredictionView => Boolean(view))
-    .filter((view) => {
-      const time = view.detail.split(' | ')[0]
-      const key = `${view.stop}|${time}`
-      if (dedupSeen.has(key)) return false
-      dedupSeen.add(key)
-      return true
-    })
-    .sort((a, b) => etaSortValue(a.eta) - etaSortValue(b.eta))
+  }
+
+  const dedupedViews = views.filter((view) => {
+    const t = view.detail.split(' | ')[0]
+    const key = `${view.stop}|${t}`
+    if (dedupSeen.has(key)) return false
+    dedupSeen.add(key)
+    return true
+  })
+  dedupedViews.sort((a, b) => etaSortValue(a.eta) - etaSortValue(b.eta))
 
   const summary = selectPredictionForFeature(
     feature,
@@ -370,7 +487,7 @@ export async function fetchPredictionViewsForFeature(
   cache.set(getCacheKey(feature), { fetchedAt: Date.now(), summary })
   applyPredictionSummary(feature, summary)
 
-  return views
+  return dedupedViews
 }
 
 export async function fetchPredictionViewsForStop(
@@ -384,44 +501,48 @@ export async function fetchPredictionViewsForStop(
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const body = (await response.json()) as MbtaPredictionsResponse
   const predictions = Array.isArray(body.data) ? body.data : []
+  const includedTripHeadsigns = getIncludedTripHeadsigns(body)
   const source: PredictionView['source'] = 'prediction'
 
-  const routeStopRows = predictions
-    .map((prediction, index): PredictionView | null => {
-      const time = getPredictionTime(prediction)
-      const timeMs = new Date(time).getTime()
-      if (!time || !Number.isFinite(timeMs)) return null
-      if (timeMs < nowMs - 60_000) return null
+  const routeStopRows: PredictionView[] = []
+  for (let index = 0; index < predictions.length; index++) {
+    const prediction = predictions[index]
+    const time = getPredictionTime(prediction)
+    const timeMs = new Date(time).getTime()
+    if (!time || !Number.isFinite(timeMs)) continue
+    if (timeMs < nowMs - 60_000) continue
 
-      const routeId = prediction.relationships?.route?.data?.id || ''
-      if (stop.routeIds.length > 0 && !stop.routeIds.includes(routeId)) {
-        return null
-      }
-      const stopId = prediction.relationships?.stop?.data?.id || ''
-      const status = prediction.attributes?.status || ''
-      const directionId = prediction.attributes?.direction_id
-      const headsign =
-        typeof directionId === 'number'
-          ? stop.headsignsByRouteDirection[
-              getHeadsignKey(routeId, directionId)
-            ] || ''
-          : ''
-      const detailParts = [new Date(time).toLocaleTimeString(), status].filter(
-        Boolean
-      )
-
-      return {
-        id: prediction.id || `${stopId || stop.id}-${time}-${index}`,
-        route: routeId || 'Unknown',
-        headsign,
-        stop: stop.name,
-        eta: formatPredictionEta(time, nowMs),
-        source,
-        detail: detailParts.join(' | '),
-        updatedTime: ''
-      }
+    const routeId = prediction.relationships?.route?.data?.id || ''
+    if (stop.routeIds.length > 0 && !stop.routeIds.includes(routeId)) {
+      continue
+    }
+    const stopId = prediction.relationships?.stop?.data?.id || ''
+    const status = prediction.attributes?.status || ''
+    const directionId = prediction.attributes?.direction_id
+    let headsign = getPredictionHeadsign(prediction, {
+      includedTripHeadsigns,
+      headsignsByTripId: stop.headsignsByTripId,
+      headsignsByRouteDirection: stop.headsignsByRouteDirection
     })
-    .filter((view): view is PredictionView => Boolean(view))
+    if (!headsign && routeId && typeof directionId === 'number') {
+      headsign = await fetchDirectionName(baseUrl, routeId, directionId)
+    }
+    const detailParts = [new Date(time).toLocaleTimeString(), status].filter(
+      Boolean
+    )
+
+    routeStopRows.push({
+      id: prediction.id || `${stopId || stop.id}-${time}-${index}`,
+      route: routeId || 'Unknown',
+      headsign,
+      stop: stop.name,
+      eta: formatPredictionEta(time, nowMs),
+      source,
+      detail: detailParts.join(' | '),
+      updatedTime: '',
+      context: 'stop'
+    })
+  }
 
   const dedupSeen = new Set<string>()
   return routeStopRows

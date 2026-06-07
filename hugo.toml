@@ -11,8 +11,6 @@ enableRobotsTXT = true
   vehicles_url = "http://localhost:8000"
   bos_url = "https://bos.ryanwallace.cloud"
   mt_key = ""
-  rybbit_instance_url = "https://s.bostontraintracker.com"
-  rybbit_site_id = "7c8e159da2b9"
 
 [build]
   [build.buildStats]
