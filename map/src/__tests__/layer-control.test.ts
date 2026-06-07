@@ -4,6 +4,7 @@ import type * as L from 'leaflet'
 import {
   checkAllVehicleLayerGroupsHidden,
   checkAllVehicleLayersHidden,
+  createOverlayMaps,
   getLayerKeyFromDisplayName,
   getVehicleLayerKeyForRoute,
   isOffHours,
@@ -17,7 +18,37 @@ describe('layer-control helpers', () => {
     expect(getLayerKeyFromDisplayName('🟣 Commuter Rail Routes')).toBe(
       'routes-commuter'
     )
+    expect(getLayerKeyFromDisplayName('🚏 Stops')).toBe('stops')
+    expect(getLayerKeyFromDisplayName('🚉 Stops')).toBe('stops')
     expect(getLayerKeyFromDisplayName('Unknown')).toBeUndefined()
+  })
+
+  it('includes stops in the overlay map control entries', () => {
+    const makeGroup = () => ({}) as L.LayerGroup
+    const stops = makeGroup()
+    const overlays = createOverlayMaps(
+      {
+        red: makeGroup(),
+        blue: makeGroup(),
+        green: makeGroup(),
+        orange: makeGroup(),
+        silver: makeGroup(),
+        commuter: makeGroup(),
+        amtrak: makeGroup()
+      },
+      {
+        red: makeGroup(),
+        blue: makeGroup(),
+        green: makeGroup(),
+        orange: makeGroup(),
+        silver: makeGroup(),
+        commuter: makeGroup()
+      },
+      stops
+    )
+
+    expect(Object.keys(overlays)[0]).toBe('🚏 Stops')
+    expect(overlays['🚏 Stops']).toBe(stops)
   })
 
   it('maps tracked vehicle routes to vehicle layer keys', () => {

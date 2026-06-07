@@ -74,12 +74,17 @@ import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
 import {
   applyCachedPredictionSummaries,
+  fetchPredictionViewsForStop,
   fetchPredictionViewsForFeature,
   getPredictionModalTitle,
   refreshPredictionForFeature
 } from './predictions'
 import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
+import {
+  deriveStopsFromVehicleFeatures,
+  populateStopsLayerGroup
+} from './stops'
 import {
   clearSavedTrackedVehicleId,
   findActiveSavedTrackedVehicle,
@@ -97,7 +102,7 @@ import {
   untrack,
   updateTrackedOverlays
 } from './tracking'
-import type { VehicleFeature } from './types'
+import type { StopFeature, VehicleFeature } from './types'
 import {
   setFollowActiveState,
   updateSSEStatusUI,
@@ -197,6 +202,9 @@ let resumeTrackingPromptHandled = false
 let clusteringAllowed = getSavedClustering() !== 'disabled'
 let randomTrackingEnabled = false
 let randomTrackingInterval: number | null = null
+let stopsLayerGroup: L.LayerGroup = L.layerGroup()
+const stopsById = new Map<string, StopFeature>()
+let stopsLayerSignature = ''
 
 const modalRefs = getDomRefs()
 const resumeTrackingModal = createResumeTrackingModalController({
@@ -474,6 +482,26 @@ function maybeEnableMapClustering(): void {
     })
 }
 
+function syncDerivedStopsLayer(features: VehicleFeature[]): void {
+  const stops = deriveStopsFromVehicleFeatures(features)
+  stopsById.clear()
+  stops.forEach((stop) => stopsById.set(stop.id, stop))
+  const nextSignature = getStopsLayerSignature(stops)
+  if (nextSignature === stopsLayerSignature) return
+  if (popupOpen && stopsLayerGroup.getLayers().length > 0) return
+  stopsLayerSignature = nextSignature
+  populateStopsLayerGroup(stopsLayerGroup, stops)
+}
+
+function getStopsLayerSignature(stops: StopFeature[]): string {
+  return stops
+    .map(
+      (stop) =>
+        `${stop.id}|${stop.name}|${stop.lat}|${stop.lng}|${stop.routeIds.join(',')}|${stop.routeColors.join(',')}|${JSON.stringify(stop.headsignsByRouteDirection)}`
+    )
+    .join('\n')
+}
+
 /**
  * Applies one vehicle payload frame to map and UI state, including marker
  * reconciliation, clustering transitions, tracking overlays, warnings, and
@@ -502,6 +530,9 @@ function processVehicleData(
     applyCachedPredictionSummaries(featuresArray)
     updateVehicleFeatures(featuresArray)
     latestFeatures = featuresArray
+    if (map.hasLayer(stopsLayerGroup) || layerStates.stops === true) {
+      syncDerivedStopsLayer(featuresArray)
+    }
 
     if (!resumeTrackingPromptHandled) {
       const savedTrackedVehicleId = getSavedTrackedVehicleId()
@@ -866,6 +897,44 @@ initPopupActions(document.getElementById('map')!, {
         )
       })
   },
+  showStopPredictions: (
+    id,
+    name,
+    lat,
+    lng,
+    radius,
+    routeIds,
+    headsignsByRouteDirection
+  ) => {
+    const stop = stopsById.get(id) || {
+      id,
+      name,
+      mbtaStopId: id,
+      parentStopId: null,
+      lat,
+      lng,
+      platformPrediction: null,
+      routeIds,
+      routeColors: [],
+      headsignsByRouteDirection
+    }
+
+    const state = getUiStoreState()
+    const title = `${stop.name} predictions`
+    setPredictionsLoading(state, title)
+    setDashboardModalOpen('predictionsOpen', true)
+
+    fetchPredictionViewsForStop(vehicles_url, stop, radius, Date.now())
+      .then((items) => {
+        setPredictionItems(getUiStoreState(), items, title)
+      })
+      .catch(() => {
+        setPredictionsError(
+          getUiStoreState(),
+          'Failed to load predictions for this stop'
+        )
+      })
+  },
   trackVehicle: (id) => {
     disableRandomTracking(false)
     const refs = getDomRefs()
@@ -972,6 +1041,10 @@ Object.entries(layerGroups).forEach(([key, group]) => {
   }
 })
 
+if (layerStates.stops === true) {
+  stopsLayerGroup.addTo(map)
+}
+
 let anyShapesOn = false
 Object.entries(shapesLayerGroups).forEach(([key, group]) => {
   const routeLayerKey = `routes-${key}`
@@ -993,7 +1066,11 @@ function rebuildOverlayControl() {
     map.removeControl(overlayControl)
     overlayControl = null
   }
-  const overlayMaps = createOverlayMaps(layerGroups, shapesLayerGroups)
+  const overlayMaps = createOverlayMaps(
+    layerGroups,
+    shapesLayerGroups,
+    stopsLayerGroup
+  )
   overlayControl = L.control.layers({}, overlayMaps, {
     position: 'topright',
     collapsed: true
@@ -1027,6 +1104,10 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   if (layerKey) {
     layerStates[layerKey] = isVisible
     setCookie('layer-visibility', JSON.stringify(layerStates))
+  }
+
+  if ((layerName === '🚏 Stops' || layerName === '🚉 Stops') && isVisible) {
+    syncDerivedStopsLayer(latestFeatures)
   }
 
   // Lazy-load Amtrak data when layer is enabled

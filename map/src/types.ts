@@ -86,3 +86,16 @@ export interface StopResponse {
   lat: number
   platform_prediction: string | null
 }
+
+export interface StopFeature {
+  id: string
+  name: string
+  mbtaStopId: string
+  parentStopId: string | null
+  lat: number
+  lng: number
+  platformPrediction: string | null
+  routeIds: string[]
+  routeColors: string[]
+  headsignsByRouteDirection: Record<string, string>
+}

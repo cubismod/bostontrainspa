@@ -2,9 +2,11 @@ import type {
   MbtaPredictionResource,
   MbtaPredictionsResponse,
   PredictionView,
+  StopFeature,
   StopResponse,
   VehicleFeature
 } from './types'
+import { getHeadsignKey } from './stops'
 
 export type PredictionSummary = {
   eta: string
@@ -151,6 +153,19 @@ function buildPredictionUrl(
   return url.toString()
 }
 
+function buildCoordinatePredictionUrl(
+  baseUrl: string,
+  latitude: number,
+  longitude: number,
+  radius: number
+): string {
+  const url = new URL('/predictions', baseUrl)
+  url.searchParams.set('latitude', String(latitude))
+  url.searchParams.set('longitude', String(longitude))
+  url.searchParams.set('radius', String(radius))
+  return url.toString()
+}
+
 function getCacheKey(feature: VehicleFeature): string {
   const tripId = getTripId(feature)
   return tripId ? `trip:${tripId}` : ''
@@ -234,7 +249,9 @@ export function getPredictionDetail(feature: VehicleFeature): string {
 
   const parts = ['Live prediction']
   if (feature.properties.prediction_time) {
-    parts.push(new Date(feature.properties.prediction_time).toLocaleTimeString())
+    parts.push(
+      new Date(feature.properties.prediction_time).toLocaleTimeString()
+    )
   }
   if (feature.properties.prediction_stop_id) {
     parts.push(feature.properties.prediction_stop_id)
@@ -296,7 +313,9 @@ export async function fetchPredictionViewsForFeature(
   ]
 
   const stopEntries = await Promise.all(
-    uniqueStopIds.map(async (id) => [id, await fetchStopName(baseUrl, id)] as const)
+    uniqueStopIds.map(
+      async (id) => [id, await fetchStopName(baseUrl, id)] as const
+    )
   )
   const stopNames = new Map<string, string>(stopEntries)
 
@@ -310,11 +329,14 @@ export async function fetchPredictionViewsForFeature(
 
       const routeId = prediction.relationships?.route?.data?.id || ''
       const stopId = prediction.relationships?.stop?.data?.id || ''
-      const stopName = stopNames.get(stopId) || stopId || feature.properties.stop || ''
+      const stopName =
+        stopNames.get(stopId) || stopId || feature.properties.stop || ''
       const status = prediction.attributes?.status || ''
+      const directionId = prediction.attributes?.direction_id
       const detailParts = [
         new Date(time).toLocaleTimeString(),
-        stopId && stopName !== stopId ? `Stop ID: ${stopId}` : '',
+        stopId && stopName !== stopId ? stopId : '',
+        typeof directionId === 'number' ? `Direction ${directionId}` : '',
         status
       ].filter(Boolean)
 
@@ -349,6 +371,68 @@ export async function fetchPredictionViewsForFeature(
   applyPredictionSummary(feature, summary)
 
   return views
+}
+
+export async function fetchPredictionViewsForStop(
+  baseUrl: string,
+  stop: StopFeature,
+  radius = 0.01,
+  nowMs = Date.now()
+): Promise<PredictionView[]> {
+  const url = buildCoordinatePredictionUrl(baseUrl, stop.lat, stop.lng, radius)
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const body = (await response.json()) as MbtaPredictionsResponse
+  const predictions = Array.isArray(body.data) ? body.data : []
+  const source: PredictionView['source'] = 'prediction'
+
+  const routeStopRows = predictions
+    .map((prediction, index): PredictionView | null => {
+      const time = getPredictionTime(prediction)
+      const timeMs = new Date(time).getTime()
+      if (!time || !Number.isFinite(timeMs)) return null
+      if (timeMs < nowMs - 60_000) return null
+
+      const routeId = prediction.relationships?.route?.data?.id || ''
+      if (stop.routeIds.length > 0 && !stop.routeIds.includes(routeId)) {
+        return null
+      }
+      const stopId = prediction.relationships?.stop?.data?.id || ''
+      const status = prediction.attributes?.status || ''
+      const directionId = prediction.attributes?.direction_id
+      const headsign =
+        typeof directionId === 'number'
+          ? stop.headsignsByRouteDirection[
+              getHeadsignKey(routeId, directionId)
+            ] || ''
+          : ''
+      const detailParts = [new Date(time).toLocaleTimeString(), status].filter(
+        Boolean
+      )
+
+      return {
+        id: prediction.id || `${stopId || stop.id}-${time}-${index}`,
+        route: routeId || 'Unknown',
+        headsign,
+        stop: stop.name,
+        eta: formatPredictionEta(time, nowMs),
+        source,
+        detail: detailParts.join(' | '),
+        updatedTime: ''
+      }
+    })
+    .filter((view): view is PredictionView => Boolean(view))
+
+  const dedupSeen = new Set<string>()
+  return routeStopRows
+    .filter((view) => {
+      const time = view.detail.split(' | ')[0]
+      const key = `${view.route}|${view.stop}|${time}`
+      if (dedupSeen.has(key)) return false
+      dedupSeen.add(key)
+      return true
+    })
+    .sort((a, b) => etaSortValue(a.eta) - etaSortValue(b.eta))
 }
 
 function etaSortValue(eta: string): number {

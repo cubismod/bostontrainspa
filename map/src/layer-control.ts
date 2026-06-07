@@ -1,6 +1,8 @@
 import type * as L from 'leaflet'
 
 export const overlayLabelToKey: Record<string, string> = {
+  '🚏 Stops': 'stops',
+  '🚉 Stops': 'stops',
   '🟥 Red Line': 'vehicles-red',
   '🟦 Blue Line': 'vehicles-blue',
   '🟩 Green Line': 'vehicles-green',
@@ -68,9 +70,11 @@ export function getVehicleLayerKeyForRoute(route: string): string {
 
 export function createOverlayMaps(
   layerGroups: Record<string, L.LayerGroup>,
-  shapesLayerGroups: Record<string, L.LayerGroup>
+  shapesLayerGroups: Record<string, L.LayerGroup>,
+  stopsLayerGroup: L.LayerGroup
 ): Record<string, L.LayerGroup> {
   return {
+    '🚏 Stops': stopsLayerGroup,
     '🟥 Red Line': layerGroups.red,
     '🟦 Blue Line': layerGroups.blue,
     '🟩 Green Line': layerGroups.green,

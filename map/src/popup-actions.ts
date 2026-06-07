@@ -1,6 +1,15 @@
 export type PopupActionHandlers = {
   moveToStop: (lat: number, lng: number) => void
   showPredictions: (id: string) => void
+  showStopPredictions?: (
+    id: string,
+    name: string,
+    lat: number,
+    lng: number,
+    radius: number,
+    routeIds: string[],
+    headsignsByRouteDirection: Record<string, string>
+  ) => void
   trackVehicle: (id: string) => void
   untrackVehicle: () => void
 }
@@ -30,8 +39,55 @@ export function initPopupActions(
     } else if (action === 'show-predictions') {
       const id = target.dataset.vehicleId
       if (id) handlers.showPredictions(id)
+    } else if (action === 'show-stop-predictions') {
+      const id = target.dataset.stopId
+      const name = target.dataset.stopName || id || 'Stop'
+      const lat = parseFloat(target.dataset.lat || '')
+      const lng = parseFloat(target.dataset.lng || '')
+      const radius = parseFloat(target.dataset.radius || '')
+      const routeIds = (target.dataset.routeIds || '')
+        .split(',')
+        .map((routeId) => routeId.trim())
+        .filter(Boolean)
+      const headsignsByRouteDirection = parseHeadsignsDataset(
+        target.dataset.headsigns || ''
+      )
+      if (
+        id &&
+        !isNaN(lat) &&
+        !isNaN(lng) &&
+        !isNaN(radius) &&
+        handlers.showStopPredictions
+      ) {
+        handlers.showStopPredictions(
+          id,
+          name,
+          lat,
+          lng,
+          radius,
+          routeIds,
+          headsignsByRouteDirection
+        )
+      }
     } else if (action === 'untrack-vehicle') {
       handlers.untrackVehicle()
     }
   })
+}
+
+function parseHeadsignsDataset(value: string): Record<string, string> {
+  if (!value) return {}
+  try {
+    const parsed = JSON.parse(value) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {}
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string'
+      )
+    )
+  } catch {
+    return {}
+  }
 }

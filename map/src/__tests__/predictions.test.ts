@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   applyPredictionSummary,
+  fetchPredictionViewsForStop,
   fetchPredictionViewsForFeature,
   formatPredictionEta,
   refreshPredictionForFeature,
@@ -214,5 +215,127 @@ describe('predictions', () => {
     ).resolves.toBeNull()
 
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('fetches stop prediction rows using latitude longitude and radius', async () => {
+    const now = new Date('2026-06-06T12:00:00-04:00').getTime()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              id: 'prediction-stop-1',
+              type: 'prediction',
+              attributes: {
+                arrival_time: '2026-06-06T12:06:00-04:00',
+                direction_id: 1
+              },
+              relationships: {
+                route: { data: { type: 'route', id: 'Green-B' } },
+                stop: { data: { type: 'stop', id: '70503' } }
+              }
+            }
+          ]
+        })
+      }))
+    )
+
+    const rows = await fetchPredictionViewsForStop(
+      'http://localhost:8000',
+      {
+        id: 'place-pktrm',
+        name: 'Park Street',
+        mbtaStopId: 'place-pktrm',
+        parentStopId: null,
+        lat: 42.356,
+        lng: -71.062,
+        platformPrediction: null,
+        routeIds: ['Green-B'],
+        routeColors: ['#008150'],
+        headsignsByRouteDirection: {
+          'Green-B:1': 'Boston College'
+        }
+      },
+      0.02,
+      now
+    )
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/predictions?latitude=42.356&longitude=-71.062&radius=0.02'
+    )
+    expect(rows).toEqual([
+      {
+        id: 'prediction-stop-1',
+        route: 'Green-B',
+        headsign: 'Boston College',
+        stop: 'Park Street',
+        eta: '6 min',
+        source: 'prediction',
+        detail: '12:06:00 PM',
+        updatedTime: ''
+      }
+    ])
+  })
+
+  it('filters stop prediction rows to the derived stop routes', async () => {
+    const now = new Date('2026-06-06T12:00:00-04:00').getTime()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              id: 'green-prediction',
+              type: 'prediction',
+              attributes: {
+                arrival_time: '2026-06-06T12:06:00-04:00',
+                direction_id: 1
+              },
+              relationships: {
+                route: { data: { type: 'route', id: 'Green-B' } },
+                stop: { data: { type: 'stop', id: 'place-pktrm' } }
+              }
+            },
+            {
+              id: 'red-prediction',
+              type: 'prediction',
+              attributes: {
+                arrival_time: '2026-06-06T12:03:00-04:00',
+                direction_id: 0
+              },
+              relationships: {
+                route: { data: { type: 'route', id: 'Red' } },
+                stop: { data: { type: 'stop', id: 'place-pktrm' } }
+              }
+            }
+          ]
+        })
+      }))
+    )
+
+    const rows = await fetchPredictionViewsForStop(
+      'http://localhost:8000',
+      {
+        id: 'place-pktrm',
+        name: 'Park Street',
+        mbtaStopId: 'place-pktrm',
+        parentStopId: null,
+        lat: 42.356,
+        lng: -71.062,
+        platformPrediction: null,
+        routeIds: ['Green-B'],
+        routeColors: ['#008150'],
+        headsignsByRouteDirection: {
+          'Green-B:1': 'Boston College'
+        }
+      },
+      0.02,
+      now
+    )
+
+    expect(rows.map((row) => row.id)).toEqual(['green-prediction'])
   })
 })
