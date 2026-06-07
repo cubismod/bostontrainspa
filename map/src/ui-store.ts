@@ -1,6 +1,7 @@
 import Alpine from 'alpinejs'
 
 import { APP_THEME_PRESET_GROUPS } from './app-theme'
+import type { PredictionView } from './types'
 
 export type SseState = 'streaming' | 'connecting' | 'offline'
 
@@ -52,6 +53,9 @@ export interface TrackingDisplayState {
   labelClasses: string
   statusText: string
   statusVisible: boolean
+  etaText: string
+  etaVisible: boolean
+  etaTitle: string
   speedText: string
   speedVisible: boolean
   speedClasses: string
@@ -75,6 +79,7 @@ export interface UiStoreState {
     themeOpen: boolean
     resumeTrackingOpen: boolean
     nearbyOpen: boolean
+    predictionsOpen: boolean
   }
   sse: {
     state: SseState
@@ -107,6 +112,12 @@ export interface UiStoreState {
     error: string
   }
   nearbyVehicles: NearestVehicleView[]
+  predictions: {
+    title: string
+    items: PredictionView[]
+    loading: boolean
+    error: string
+  }
 }
 
 const sseTextByState: Record<SseState, string> = {
@@ -132,6 +143,9 @@ const defaultTracking: TrackingDisplayState = {
   labelClasses: 'border-slate-400/40 bg-slate-500/20 text-slate-200',
   statusText: '',
   statusVisible: false,
+  etaText: '',
+  etaVisible: false,
+  etaTitle: '',
   speedText: '',
   speedVisible: false,
   speedClasses: 'border-slate-400/40 bg-slate-500/20 text-slate-200',
@@ -156,7 +170,8 @@ export function createUiStoreState(): UiStoreState {
       alertsOpen: false,
       themeOpen: false,
       resumeTrackingOpen: false,
-      nearbyOpen: false
+      nearbyOpen: false,
+      predictionsOpen: false
     },
     sse: {
       state: 'connecting',
@@ -195,7 +210,13 @@ export function createUiStoreState(): UiStoreState {
       items: [],
       error: ''
     },
-    nearbyVehicles: []
+    nearbyVehicles: [],
+    predictions: {
+      title: 'Predictions',
+      items: [],
+      loading: false,
+      error: ''
+    }
   }
 }
 
@@ -232,7 +253,8 @@ export function setModalState(
     | 'alertsOpen'
     | 'themeOpen'
     | 'resumeTrackingOpen'
-    | 'nearbyOpen',
+    | 'nearbyOpen'
+    | 'predictionsOpen',
   isOpen: boolean
 ): boolean {
   if (state.modals[modal] === isOpen) return false
@@ -259,6 +281,9 @@ export function setTrackingDisplayState(
     current.labelClasses === next.labelClasses &&
     current.statusText === next.statusText &&
     current.statusVisible === next.statusVisible &&
+    current.etaText === next.etaText &&
+    current.etaVisible === next.etaVisible &&
+    current.etaTitle === next.etaTitle &&
     current.speedText === next.speedText &&
     current.speedVisible === next.speedVisible &&
     current.speedClasses === next.speedClasses &&
@@ -416,4 +441,34 @@ export function setNearestVehicles(
   vehicles: NearestVehicleView[]
 ): void {
   state.nearbyVehicles = vehicles
+}
+
+export function setPredictionItems(
+  state: UiStoreState,
+  items: PredictionView[],
+  title = state.predictions.title
+): void {
+  state.predictions.title = title
+  state.predictions.items = items
+  state.predictions.loading = false
+  state.predictions.error = ''
+}
+
+export function setPredictionsLoading(
+  state: UiStoreState,
+  title: string
+): void {
+  state.predictions.title = title
+  state.predictions.items = []
+  state.predictions.loading = true
+  state.predictions.error = ''
+}
+
+export function setPredictionsError(
+  state: UiStoreState,
+  message: string
+): void {
+  state.predictions.items = []
+  state.predictions.loading = false
+  state.predictions.error = message
 }

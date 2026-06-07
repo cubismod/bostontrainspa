@@ -5,6 +5,7 @@ import {
   detachMarkerFromCluster,
   reattachMarkerToCluster
 } from './marker-manager'
+import { getDisplayEta, getPredictionDetail } from './predictions'
 import type { VehicleFeature } from './types'
 import { niceStatus, return_colors } from './utils'
 
@@ -13,6 +14,8 @@ export type GetFeaturesFn = () => VehicleFeature[]
 type TrackedVehicleDisplay = {
   label: string | null
   status: string | null
+  eta: string | null
+  predictionDetail: string | null
   speed: string | null
   speedTier: SpeedTier | null
 }
@@ -24,6 +27,8 @@ export const RANDOM_TRACK_INTERVAL_MS = 10_000
 let trackedVehicleId: string | null = null
 let trackedVehicleLabel: string | null = null
 let trackedVehicleStatus: string | null = null
+let trackedVehicleEta: string | null = null
+let trackedVehiclePredictionDetail: string | null = null
 let trackedVehicleSpeed: string | null = null
 let trackedVehicleSpeedTier: SpeedTier | null = null
 let trackedHalo: L.CircleMarker | null = null
@@ -48,6 +53,14 @@ export function getTrackedLabel(): string | null {
 
 export function getTrackedStatus(): string | null {
   return trackedVehicleStatus
+}
+
+export function getTrackedEta(): string | null {
+  return trackedVehicleEta
+}
+
+export function getTrackedPredictionDetail(): string | null {
+  return trackedVehiclePredictionDetail
 }
 
 export function getTrackedSpeed(): string | null {
@@ -124,6 +137,8 @@ export function buildTrackedVehicleDisplay(
     feature.properties?.headsign || feature.properties?.stop || ''
   const stop = feature.properties?.stop?.trim() || ''
   const statusText = formatTrackedStatus(feature.properties?.status, stop)
+  const etaText = getDisplayEta(feature)
+  const predictionDetail = getPredictionDetail(feature)
   const rawSpeed = feature.properties?.speed
   const speedValue = Number(rawSpeed)
   const hasSpeed =
@@ -140,6 +155,8 @@ export function buildTrackedVehicleDisplay(
   return {
     label: label || null,
     status: statusText || null,
+    eta: etaText || null,
+    predictionDetail: predictionDetail || null,
     speed: speedText || null,
     speedTier
   }
@@ -151,6 +168,8 @@ export function setTrackedDisplayFromFeature(
   const display = buildTrackedVehicleDisplay(feature)
   trackedVehicleLabel = display?.label || null
   trackedVehicleStatus = display?.status || null
+  trackedVehicleEta = display?.eta || null
+  trackedVehiclePredictionDetail = display?.predictionDetail || null
   trackedVehicleSpeed = display?.speed || null
   trackedVehicleSpeedTier = display?.speedTier || null
 }
@@ -172,6 +191,8 @@ export function untrack(map: L.Map, updateStatus: () => void): void {
   trackedVehicleId = null
   trackedVehicleLabel = null
   trackedVehicleStatus = null
+  trackedVehicleEta = null
+  trackedVehiclePredictionDetail = null
   trackedVehicleSpeed = null
   trackedVehicleSpeedTier = null
   clearTrackingOverlays(map)
@@ -188,6 +209,8 @@ export function trackById(
   trackedVehicleId = String(id)
   trackedVehicleLabel = null
   trackedVehicleStatus = null
+  trackedVehicleEta = null
+  trackedVehiclePredictionDetail = null
   trackedVehicleSpeed = null
   trackedVehicleSpeedTier = null
   const marker =

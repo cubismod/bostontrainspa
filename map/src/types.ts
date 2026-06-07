@@ -17,6 +17,15 @@ export interface VehicleFeature {
     occupancy_status?: string
     carriages?: string[]
     stop_eta?: string
+    trip_id?: string
+    trip?: string
+    tripId?: string
+    prediction_eta?: string
+    prediction_time?: string
+    prediction_stop_id?: string
+    prediction_route_id?: string
+    prediction_direction_id?: number
+    prediction_source?: 'trip' | 'nearby'
     'stop-coordinates'?: number[] | null
     name?: string
     headsign?: string
@@ -36,4 +45,44 @@ export interface DiffApiResponse {
   removed: string[]
 }
 
-// jQuery typings removed; project uses fetch() now.
+export interface MbtaPredictionResource {
+  id?: string
+  type: 'prediction'
+  attributes?: {
+    arrival_time?: string | null
+    departure_time?: string | null
+    direction_id?: number | null
+    revenue?: string | null
+    status?: string | null
+  }
+  relationships?: {
+    route?: { data?: { type?: string; id?: string } | null }
+    stop?: { data?: { type?: string; id?: string } | null }
+    trip?: { data?: { type?: string; id?: string } | null }
+    vehicle?: { data?: { type?: string; id?: string } | null }
+  }
+}
+
+export interface MbtaPredictionsResponse {
+  data: MbtaPredictionResource[]
+}
+
+export interface PredictionView {
+  id: string
+  route: string
+  headsign: string
+  stop: string
+  eta: string
+  source: 'prediction' | 'schedule'
+  detail: string
+  updatedTime: string
+}
+
+export interface StopResponse {
+  stop_id: string
+  mbta_stop_id: string
+  parent_stop_id: string | null
+  long: number
+  lat: number
+  platform_prediction: string | null
+}

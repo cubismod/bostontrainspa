@@ -27,6 +27,8 @@ describe('buildTrackedVehicleDisplay', () => {
     expect(display).toEqual({
       label: 'Red -> Alewife',
       status: 'In Transit @ South Station',
+      eta: null,
+      predictionDetail: null,
       speed: '34 mph',
       speedTier: 'fast'
     })
@@ -56,6 +58,8 @@ describe('buildTrackedVehicleDisplay', () => {
     expect(display).toEqual({
       label: 'Green',
       status: 'Stopped',
+      eta: null,
+      predictionDetail: null,
       speed: null,
       speedTier: null
     })

@@ -527,6 +527,7 @@ main h3 {
 }
 
 #tracking-status-text,
+#tracking-eta-text,
 #tracking-speed-text {
   gap: 0.5rem;
   padding-left: 0.45rem;
@@ -549,6 +550,11 @@ main h3 {
 
 #tracking-status-text {
   flex: 1 1 14rem;
+}
+
+#tracking-eta-text {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 #tracking-speed-text {
@@ -617,6 +623,7 @@ main h3 {
     max-width: 100%;
   }
 
+  #tracking-eta-text,
   #tracking-speed-text {
     display: none;
   }
@@ -633,6 +640,7 @@ main h3 {
 
 #tracking-label,
 #tracking-status-text,
+#tracking-eta-text,
 #tracking-speed-text {
   border-radius: 4px !important;
   font-family: var(--app-font-sans);
@@ -644,6 +652,7 @@ main h3 {
 #theme-modal [class*='uppercase'],
 #counts-modal [class*='uppercase'],
 #alerts-modal [class*='uppercase'],
+#predictions-modal [class*='uppercase'],
 #resume-tracking-modal [class*='uppercase'],
 #nearby-modal [class*='uppercase'] {
   letter-spacing: normal !important;
@@ -654,6 +663,7 @@ main h3 {
 #theme-modal,
 #counts-modal,
 #alerts-modal,
+#predictions-modal,
 #resume-tracking-modal,
 #nearby-modal {
   border-radius: 8px !important;
@@ -670,6 +680,7 @@ main h3 {
 #theme-modal h2,
 #counts-modal h2,
 #alerts-modal h2,
+#predictions-modal h2,
 #resume-tracking-modal h2,
 #nearby-modal h2 {
   font-family: var(--app-font-heading);
@@ -681,6 +692,7 @@ main h3 {
 #theme-modal-title,
 #counts-modal-title,
 #alerts-modal-title,
+#predictions-modal-title,
 #resume-tracking-modal-title,
 #nearby-modal-title {
   font-family: var(--app-font-heading);
@@ -705,6 +717,7 @@ main h3 {
 #theme-modal .app-theme-preset,
 #counts-modal table,
 #alerts-modal [class*='rounded-lg'],
+#predictions-modal [class*='rounded-lg'],
 #resume-tracking-modal {
   border-radius: 6px !important;
 }
@@ -716,7 +729,8 @@ main h3 {
 #info-modal dl > div,
 #theme-modal [class*='rounded-md'],
 #counts-modal tbody tr,
-#alerts-modal [class*='rounded-lg'] {
+#alerts-modal [class*='rounded-lg'],
+#predictions-modal [class*='rounded-lg'] {
   border-radius: 4px !important;
 }
 

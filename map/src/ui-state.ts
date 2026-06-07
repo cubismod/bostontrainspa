@@ -1,6 +1,8 @@
 import { getDomRefs } from './dom-refs'
 import {
   getTrackedLabel,
+  getTrackedEta,
+  getTrackedPredictionDetail,
   getTrackedSpeed,
   getTrackedSpeedTier,
   getTrackedStatus,
@@ -68,6 +70,8 @@ export const setFollowActiveState = (
 const setTrackingDisplay = (
   label: string,
   status: string | null,
+  eta: string | null,
+  predictionDetail: string | null,
   speed: string | null,
   speedTier: string | null
 ): void => {
@@ -81,6 +85,9 @@ const setTrackingDisplay = (
     labelClasses: state.tracking.labelClasses,
     statusText: status || '',
     statusVisible: Boolean(status),
+    etaText: eta || '',
+    etaVisible: Boolean(eta),
+    etaTitle: predictionDetail || (eta ? `ETA ${eta}` : ''),
     speedText: speed || '',
     speedVisible: Boolean(speed),
     speedClasses,
@@ -100,6 +107,8 @@ export function updateTrackingStatusUI(): void {
     setTrackingDisplay(
       label || 'Tracking',
       getTrackedStatus(),
+      getTrackedEta(),
+      getTrackedPredictionDetail(),
       getTrackedSpeed(),
       getTrackedSpeedTier()
     )
@@ -123,7 +132,7 @@ export function updateTrackingStatusUI(): void {
     }
     setFollowActiveState(followGroup, false)
   } else {
-    setTrackingDisplay('Off', null, null, null)
+    setTrackingDisplay('Off', null, null, null, null, null)
     const trackingNext = {
       ...state.tracking,
       labelClasses: liveOffClasses.join(' '),

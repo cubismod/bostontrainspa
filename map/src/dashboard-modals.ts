@@ -35,6 +35,7 @@ type ModalKey =
   | 'alertsOpen'
   | 'themeOpen'
   | 'nearbyOpen'
+  | 'predictionsOpen'
 
 const modalStack: ModalKey[] = []
 
@@ -45,7 +46,10 @@ const modalStack: ModalKey[] = []
  * @param modal - Modal state key to toggle.
  * @param isOpen - Whether the modal should be opened or closed.
  */
-const setModalOpen = (modal: ModalKey, isOpen: boolean): void => {
+export const setDashboardModalOpen = (
+  modal: ModalKey,
+  isOpen: boolean
+): void => {
   const state = getUiStoreState()
   setModalState(state, modal, isOpen)
   if (isOpen) {
@@ -212,12 +216,14 @@ function initInfoModal(): void {
 
   infoButton.addEventListener('click', () => {
     const isOpening = !getUiStoreState().modals.infoOpen
-    setModalOpen('infoOpen', isOpening)
+    setDashboardModalOpen('infoOpen', isOpening)
   })
   infoCloseButton.addEventListener('click', () =>
-    setModalOpen('infoOpen', false)
+    setDashboardModalOpen('infoOpen', false)
   )
-  infoBackdrop.addEventListener('click', () => setModalOpen('infoOpen', false))
+  infoBackdrop.addEventListener('click', () =>
+    setDashboardModalOpen('infoOpen', false)
+  )
 }
 
 function initCountsModal(vehiclesUrl: string): void {
@@ -240,17 +246,17 @@ function initCountsModal(vehiclesUrl: string): void {
   let countsLoaded = false
   countsButton.addEventListener('click', () => {
     const isOpening = !getUiStoreState().modals.countsOpen
-    setModalOpen('countsOpen', isOpening)
+    setDashboardModalOpen('countsOpen', isOpening)
     if (isOpening && !countsLoaded) {
       countsLoaded = true
       fetchAndPopulateCounts(vehiclesUrl)
     }
   })
   countsCloseButton.addEventListener('click', () =>
-    setModalOpen('countsOpen', false)
+    setDashboardModalOpen('countsOpen', false)
   )
   countsBackdrop.addEventListener('click', () =>
-    setModalOpen('countsOpen', false)
+    setDashboardModalOpen('countsOpen', false)
   )
 }
 
@@ -275,16 +281,16 @@ function initAlertsModal(vehiclesUrl: string): void {
 
   alertsButton.addEventListener('click', () => {
     const isOpening = !getUiStoreState().modals.alertsOpen
-    setModalOpen('alertsOpen', isOpening)
+    setDashboardModalOpen('alertsOpen', isOpening)
     if (isOpening) {
       fetchAndPopulateAlerts(vehiclesUrl)
     }
   })
   alertsCloseButton.addEventListener('click', () =>
-    setModalOpen('alertsOpen', false)
+    setDashboardModalOpen('alertsOpen', false)
   )
   alertsBackdrop.addEventListener('click', () =>
-    setModalOpen('alertsOpen', false)
+    setDashboardModalOpen('alertsOpen', false)
   )
 }
 
@@ -306,13 +312,39 @@ function initThemeModal(): void {
 
   themeButton.addEventListener('click', () => {
     const isOpening = !getUiStoreState().modals.themeOpen
-    setModalOpen('themeOpen', isOpening)
+    setDashboardModalOpen('themeOpen', isOpening)
   })
   themeCloseButton.addEventListener('click', () =>
-    setModalOpen('themeOpen', false)
+    setDashboardModalOpen('themeOpen', false)
   )
   themeBackdrop.addEventListener('click', () =>
-    setModalOpen('themeOpen', false)
+    setDashboardModalOpen('themeOpen', false)
+  )
+}
+
+function initPredictionsModal(): void {
+  const predictionsModal = document.getElementById(
+    'predictions-modal'
+  ) as HTMLElement | null
+  const predictionsBackdrop = document.getElementById(
+    'predictions-modal-backdrop'
+  ) as HTMLElement | null
+  const predictionsCloseButton = document.getElementById(
+    'predictions-modal-close'
+  ) as HTMLButtonElement | null
+
+  if (
+    !predictionsModal ||
+    !predictionsBackdrop ||
+    !predictionsCloseButton
+  )
+    return
+
+  predictionsCloseButton.addEventListener('click', () =>
+    setDashboardModalOpen('predictionsOpen', false)
+  )
+  predictionsBackdrop.addEventListener('click', () =>
+    setDashboardModalOpen('predictionsOpen', false)
   )
 }
 
@@ -321,11 +353,12 @@ export function initDashboardModals(vehiclesUrl: string): void {
   initCountsModal(vehiclesUrl)
   initAlertsModal(vehiclesUrl)
   initThemeModal()
+  initPredictionsModal()
 
   document.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       const topModal = modalStack.pop()
-      if (topModal) setModalOpen(topModal, false)
+      if (topModal) setDashboardModalOpen(topModal, false)
     }
   })
 }

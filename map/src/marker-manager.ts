@@ -10,6 +10,8 @@ import {
   onEachFeature,
   pointToLayer
 } from './markers'
+import { getConfig } from './config'
+import { refreshPredictionForFeature } from './predictions'
 import { isTracking } from './tracking'
 import { VehicleFeature } from './types'
 
@@ -18,6 +20,7 @@ const markerToLayerGroup: Map<L.Marker, L.LayerGroup> = new Map()
 const markerFeatureCache: Map<L.Marker, VehicleFeature> = new Map()
 const detachedMarkers: Set<L.Marker> = new Set()
 let mapRef: L.Map | null = null
+const vehiclesUrl = getConfig().vehiclesUrl
 
 export function setMarkerManagerMap(map: L.Map): void {
   mapRef = map
@@ -162,5 +165,9 @@ export function handleMarkerPopupOpen(marker: L.Marker): void {
   const feature = markerFeatureCache.get(marker)
   if (feature) {
     marker.setPopupContent(buildPopupContent(feature))
+    refreshPredictionForFeature(vehiclesUrl, feature).then((summary) => {
+      if (!summary) return
+      marker.setPopupContent(buildPopupContent(feature))
+    })
   }
 }

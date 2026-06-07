@@ -13,6 +13,7 @@ import {
   snapVehicleToRoute
 } from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
+import { getDisplayEta, getPredictionDetail } from './predictions'
 import { VehicleFeature } from './types'
 import { niceStatus, return_colors } from './utils'
 
@@ -472,6 +473,8 @@ type PopupVehicleState = {
   status: string
   vehicleId: string
   eta: string
+  etaLabel: string
+  etaTitle: string
   speed: string
   occupancy: string
   platform: string
@@ -505,7 +508,7 @@ function buildStopPopupContent(stopName: string): string {
       '<div class="mt-3 border-t border-slate-200 pt-2"><span class="text-xs font-semibold uppercase tracking-wide text-slate-700">Incoming Vehicles</span>'
     incomingVehicles.forEach((vehicle) => {
       const route = vehicle.properties.route || 'Unknown'
-      const eta = vehicle.properties.stop_eta || 'Unknown'
+      const eta = getDisplayEta(vehicle) || 'Unknown'
       const headsign =
         vehicle.properties.headsign ||
         vehicle.properties.stop ||
@@ -580,10 +583,9 @@ export function buildVehiclePopupContent(
     occupancy = feature.properties['occupancy_status']
   }
 
-  let eta = ''
-  if (feature.properties['stop_eta']) {
-    eta = feature.properties['stop_eta']
-  }
+  const eta = getDisplayEta(feature)
+  const etaLabel = feature.properties.prediction_eta ? 'Prediction' : 'ETA'
+  const etaTitle = getPredictionDetail(feature)
 
   let platform_prediction = ''
   if (
@@ -618,6 +620,8 @@ export function buildVehiclePopupContent(
     status: niceStatus(feature.properties.status || ''),
     vehicleId: feature?.id ? String(feature.id) : '',
     eta,
+    etaLabel,
+    etaTitle,
     speed,
     occupancy,
     platform: platform_prediction,
@@ -639,7 +643,7 @@ export function buildVehiclePopupContent(
       <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
       <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}" x-text="status"></span></div>
       <div x-show="vehicleId"><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}" x-text="vehicleId"></span></div>
-      <div x-show="eta"><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}" x-text="eta"></span></div>
+      <div x-show="eta"><span class="${popupColorClasses.labelText} font-medium" x-text="etaLabel + ':'"></span> <span class="${popupColorClasses.etaBadge}" :title="etaTitle" x-text="eta"></span></div>
       <div x-show="speed"><span class="${popupColorClasses.labelText} font-medium">Speed:</span> <span class="${popupColorClasses.valueText}" x-text="speed"></span></div>
       <div x-show="occupancy"><span class="${popupColorClasses.labelText} font-medium">Occupancy:</span> <span class="${popupColorClasses.valueText}" x-text="occupancy"></span></div>
       <div x-show="platform"><span class="${popupColorClasses.labelText} font-medium">Platform:</span> <span class="${popupColorClasses.valueText}" x-text="platform"></span></div>
@@ -647,6 +651,7 @@ export function buildVehiclePopupContent(
     <div x-show="alertsHtml" x-html="alertsHtml"></div>
     <div class="mt-2 text-xs ${popupColorClasses.updatedText}">Updated: <span x-text="updatedTime"></span></div>
     <div class="${popupColorClasses.trackDivider}" x-show="showTrack">
+      <a href="#" class="popup-link mr-3 text-sm font-semibold" data-action="show-predictions" :data-vehicle-id="id">View predictions</a>
       <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'track-vehicle'" data-action="track-vehicle" :data-vehicle-id="id" x-text="trackLabel"></a>
       <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'untrack-vehicle'" data-action="untrack-vehicle" x-text="trackLabel"></a>
     </div>

@@ -1,5 +1,6 @@
 export type PopupActionHandlers = {
   moveToStop: (lat: number, lng: number) => void
+  showPredictions: (id: string) => void
   trackVehicle: (id: string) => void
   untrackVehicle: () => void
 }
@@ -26,6 +27,9 @@ export function initPopupActions(
     } else if (action === 'track-vehicle') {
       const id = target.dataset.vehicleId
       if (id) handlers.trackVehicle(id)
+    } else if (action === 'show-predictions') {
+      const id = target.dataset.vehicleId
+      if (id) handlers.showPredictions(id)
     } else if (action === 'untrack-vehicle') {
       handlers.untrackVehicle()
     }

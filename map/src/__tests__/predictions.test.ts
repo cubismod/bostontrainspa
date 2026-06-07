@@ -1,0 +1,218 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  applyPredictionSummary,
+  fetchPredictionViewsForFeature,
+  formatPredictionEta,
+  refreshPredictionForFeature,
+  resetPredictionCache,
+  resetStopNameCache,
+  selectPredictionForFeature
+} from '../predictions'
+import type { VehicleFeature } from '../types'
+
+const feature = (): VehicleFeature => ({
+  id: 'veh-1',
+  geometry: {
+    type: 'Point',
+    coordinates: [-71.0599, 42.3601]
+  },
+  properties: {
+    route: 'Red',
+    direction: 0,
+    trip_id: 'trip-1',
+    'marker-symbol': 'rail'
+  }
+})
+
+describe('predictions', () => {
+  beforeEach(() => {
+    resetPredictionCache()
+    resetStopNameCache()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('formats prediction ETAs as compact minute labels', () => {
+    const now = new Date('2026-06-06T12:00:00-04:00').getTime()
+
+    expect(formatPredictionEta('2026-06-06T12:00:20-04:00', now)).toBe('now')
+    expect(formatPredictionEta('2026-06-06T12:01:00-04:00', now)).toBe('1 min')
+    expect(formatPredictionEta('2026-06-06T12:04:20-04:00', now)).toBe('4 min')
+  })
+
+  it('selects the best matching future prediction for a vehicle', () => {
+    const now = new Date('2026-06-06T12:00:00-04:00').getTime()
+
+    const summary = selectPredictionForFeature(
+      feature(),
+      [
+        {
+          type: 'prediction',
+          attributes: {
+            arrival_time: '2026-06-06T12:05:00-04:00',
+            direction_id: 1
+          },
+          relationships: {
+            route: { data: { type: 'route', id: 'Orange' } },
+            stop: { data: { type: 'stop', id: 'place-ogmnl' } }
+          }
+        },
+        {
+          type: 'prediction',
+          attributes: {
+            arrival_time: '2026-06-06T12:03:00-04:00',
+            direction_id: 0
+          },
+          relationships: {
+            route: { data: { type: 'route', id: 'Red' } },
+            stop: { data: { type: 'stop', id: 'place-pktrm' } }
+          }
+        }
+      ],
+      'trip',
+      now
+    )
+
+    expect(summary).toMatchObject({
+      eta: '3 min',
+      stopId: 'place-pktrm',
+      routeId: 'Red',
+      directionId: 0,
+      source: 'trip'
+    })
+  })
+
+  it('writes prediction display fields onto a feature', () => {
+    const vehicle = feature()
+
+    applyPredictionSummary(vehicle, {
+      eta: '2 min',
+      time: '2026-06-06T12:02:00-04:00',
+      stopId: 'place-sstat',
+      routeId: 'Red',
+      directionId: 0,
+      source: 'trip'
+    })
+
+    expect(vehicle.properties.prediction_eta).toBe('2 min')
+    expect(vehicle.properties.prediction_stop_id).toBe('place-sstat')
+    expect(vehicle.properties.prediction_source).toBe('trip')
+  })
+
+  it('fetches trip predictions and enriches the feature', async () => {
+    const vehicle = feature()
+    vi.spyOn(Date, 'now').mockReturnValue(
+      new Date('2026-06-06T12:00:00-04:00').getTime()
+    )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              type: 'prediction',
+              attributes: {
+                arrival_time: '2026-06-06T12:02:00-04:00',
+                direction_id: 0
+              },
+              relationships: {
+                route: { data: { type: 'route', id: 'Red' } },
+                stop: { data: { type: 'stop', id: 'place-sstat' } }
+              }
+            }
+          ]
+        })
+      }))
+    )
+
+    await refreshPredictionForFeature('http://localhost:8000', vehicle)
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/predictions?trip_id=trip-1'
+    )
+    expect(vehicle.properties.prediction_eta).toBe('2 min')
+  })
+
+  it('fetches per-vehicle prediction rows for the modal', async () => {
+    const vehicle = feature()
+    const now = new Date('2026-06-06T12:00:00-04:00').getTime()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/stop?')) {
+          return {
+            ok: true,
+            json: async () => ({
+              stop_id: 'Park Street',
+              mbta_stop_id: 'place-pktrm',
+              parent_stop_id: null,
+              long: -71.062,
+              lat: 42.356,
+              platform_prediction: null
+            })
+          }
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            data: [
+              {
+                id: 'prediction-1',
+                type: 'prediction',
+                attributes: {
+                  arrival_time: '2026-06-06T12:04:00-04:00',
+                  direction_id: 0,
+                  status: 'On time'
+                },
+                relationships: {
+                  route: { data: { type: 'route', id: 'Red' } },
+                  stop: { data: { type: 'stop', id: 'place-pktrm' } }
+                }
+              }
+            ]
+          })
+        }
+      })
+    )
+
+    const rows = await fetchPredictionViewsForFeature(
+      'http://localhost:8000',
+      vehicle,
+      now
+    )
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:8000/predictions?trip_id=trip-1'
+    )
+    expect(rows).toEqual([
+      {
+        id: 'prediction-1',
+        route: 'Red',
+        headsign: '',
+        stop: 'Park Street',
+        eta: '4 min',
+        source: 'prediction',
+        detail: '12:04:00 PM | place-pktrm | Direction 0 | On time',
+        updatedTime: ''
+      }
+    ])
+  })
+
+  it('does not fetch predictions for vehicles without a trip id', async () => {
+    const vehicle = feature()
+    delete vehicle.properties.trip_id
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      fetchPredictionViewsForFeature('http://localhost:8000', vehicle)
+    ).resolves.toEqual([])
+    await expect(
+      refreshPredictionForFeature('http://localhost:8000', vehicle)
+    ).resolves.toBeNull()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

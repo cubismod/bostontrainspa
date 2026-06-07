@@ -19,7 +19,7 @@ if (isTouchDevice) {
 }
 
 import { getConfig } from './config'
-import { initDashboardModals } from './dashboard-modals'
+import { initDashboardModals, setDashboardModalOpen } from './dashboard-modals'
 import { initNearbyModal } from './nearby-modal'
 import { getDomRefs } from './dom-refs'
 import {
@@ -72,6 +72,12 @@ import {
 import { initPopupActions } from './popup-actions'
 import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
+import {
+  applyCachedPredictionSummaries,
+  fetchPredictionViewsForFeature,
+  getPredictionModalTitle,
+  refreshPredictionForFeature
+} from './predictions'
 import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
 import {
@@ -110,6 +116,9 @@ import {
   setModalState,
   setRandomTrackingState,
   setResumeTrackingMessage,
+  setPredictionItems,
+  setPredictionsError,
+  setPredictionsLoading,
   setVehicleIconToggleLabel
 } from './ui-store'
 import { getCookie, return_colors, setCookie } from './utils'
@@ -232,6 +241,19 @@ function startTracking(id: string, persist = true): void {
   } else {
     clearSavedTrackedVehicleId()
   }
+  refreshTrackedPrediction(feature ?? null)
+}
+
+function refreshTrackedPrediction(feature: VehicleFeature | null): void {
+  if (!feature) return
+  refreshPredictionForFeature(vehicles_url, feature).then((summary) => {
+    if (!summary || String(feature.id) !== trackedId()) return
+    setTrackedDisplayFromFeature(feature)
+    updateTrackingStatusUI()
+    if (popupOpen && openPopupMarker) {
+      handleMarkerPopupOpen(openPopupMarker)
+    }
+  })
 }
 
 function stopTracking(): void {
@@ -477,6 +499,7 @@ function processVehicleData(
       )
       return
     }
+    applyCachedPredictionSummaries(featuresArray)
     updateVehicleFeatures(featuresArray)
     latestFeatures = featuresArray
 
@@ -543,6 +566,7 @@ function processVehicleData(
         // find tracked feature failed
       }
       setTrackedDisplayFromFeature(trackedFeature)
+      refreshTrackedPrediction(trackedFeature)
       const marker =
         currentMarkers.get(String(id)) ||
         currentMarkers.get(id as unknown as number)
@@ -813,6 +837,35 @@ function hideMapLoading(): void {
 initPopupActions(document.getElementById('map')!, {
   moveToStop: (lat, lng) =>
     map.setView([lat, lng], Math.max(map.getZoom(), 16)),
+  showPredictions: (id) => {
+    const feature =
+      latestFeatures.find((candidate) => String(candidate.id) === String(id)) ||
+      null
+    if (!feature) return
+
+    const state = getUiStoreState()
+    const title = getPredictionModalTitle(feature)
+    setPredictionsLoading(state, title)
+    setDashboardModalOpen('predictionsOpen', true)
+
+    fetchPredictionViewsForFeature(vehicles_url, feature, Date.now())
+      .then((items) => {
+        setPredictionItems(getUiStoreState(), items, title)
+        if (trackedId() && String(feature.id) === trackedId()) {
+          setTrackedDisplayFromFeature(feature)
+          updateTrackingStatusUI()
+        }
+        if (popupOpen && openPopupMarker) {
+          handleMarkerPopupOpen(openPopupMarker)
+        }
+      })
+      .catch(() => {
+        setPredictionsError(
+          getUiStoreState(),
+          'Failed to load predictions for this vehicle'
+        )
+      })
+  },
   trackVehicle: (id) => {
     disableRandomTracking(false)
     const refs = getDomRefs()

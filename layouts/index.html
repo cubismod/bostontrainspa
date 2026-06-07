@@ -168,6 +168,19 @@
             ></span>
           </span>
           <span
+            id="tracking-eta-text"
+            class="app-bottom-chip app-labeled-chip rounded-md border border-emerald-400/40 bg-emerald-500/20 px-1 py-0.5 font-semibold text-emerald-200"
+            data-chip-icon="schedule"
+            x-show="$store.ui.tracking.etaVisible"
+            :title="$store.ui.tracking.etaTitle"
+            x-cloak
+          >
+            <span
+              class="app-chip-text min-w-0 truncate text-center"
+              x-text="$store.ui.tracking.etaText"
+            ></span>
+          </span>
+          <span
             id="tracking-speed-text"
             class="app-bottom-chip app-labeled-chip rounded-md border px-1 py-0.5 font-semibold"
             data-chip-icon="speed"
@@ -1012,6 +1025,108 @@
     :class="$store.ui.modals.nearbyOpen ? 'is-open' : ''"
     :aria-hidden="(!$store.ui.modals.nearbyOpen).toString()"
   ></div>
+  <div
+    id="predictions-modal-backdrop"
+    class="fixed inset-0 z-[2500] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
+    :class="$store.ui.modals.predictionsOpen ? 'is-open' : ''"
+    :aria-hidden="(!$store.ui.modals.predictionsOpen).toString()"
+  ></div>
+  <div
+    id="predictions-modal"
+    class="fixed left-1/2 top-1/2 z-[2600] hidden w-[min(92vw,520px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="predictions-modal-title"
+    :class="$store.ui.modals.predictionsOpen ? 'is-open' : ''"
+    :aria-hidden="(!$store.ui.modals.predictionsOpen).toString()"
+  >
+    <div role="document">
+      <div class="flex items-center justify-between gap-3">
+        <h2
+          id="predictions-modal-title"
+          class="text-xs font-semibold tracking-[0.2em] text-slate-300"
+        >
+          Real-Time Stop Predictions
+        </h2>
+        <button
+          id="predictions-modal-close"
+          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          aria-label="Close"
+          type="button"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+          <span class="sr-only">Close</span>
+        </button>
+      </div>
+      <div id="predictions-list" class="mt-3 space-y-2">
+        <p
+          class="text-sm text-slate-400"
+          x-show="$store.ui.predictions.loading"
+        >
+          <span
+            class="material-symbols-rounded align-[-0.2em]"
+            aria-hidden="true"
+            >hourglass</span
+          >
+          Loading predictions
+        </p>
+        <p class="text-sm text-red-400" x-show="$store.ui.predictions.error">
+          <span
+            class="material-symbols-rounded align-[-0.2em]"
+            aria-hidden="true"
+            >error</span
+          >
+          <span x-text="$store.ui.predictions.error"></span>
+        </p>
+        <p
+          class="text-sm text-slate-400"
+          x-show="!$store.ui.predictions.loading && !$store.ui.predictions.error && $store.ui.predictions.items.length === 0"
+        >
+          <span
+            class="material-symbols-rounded align-[-0.2em]"
+            aria-hidden="true"
+            >schedule</span
+          >
+          No predictions returned for this vehicle
+        </p>
+        <template x-for="prediction in $store.ui.predictions.items" :key="prediction.id">
+          <div class="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-2">
+                  <span
+                    class="shrink-0 text-[10px] font-semibold text-slate-500"
+                    x-text="prediction.route"
+                  ></span>
+                  <span
+                    class="break-words text-sm font-semibold text-slate-100"
+                    x-text="prediction.stop || 'Stop unavailable'"
+                  ></span>
+                </div>
+                <div
+                  class="mt-1 truncate text-[10px] text-slate-500"
+                  x-show="prediction.detail"
+                  x-text="prediction.detail"
+                ></div>
+              </div>
+              <div class="shrink-0 text-right">
+                <span
+                  class="inline-flex rounded border px-2 py-1 text-sm font-semibold"
+                  :class="prediction.source === 'prediction' ? 'border-emerald-300 bg-emerald-200 text-emerald-950' : 'border-slate-500 bg-slate-800 text-slate-200'"
+                  x-text="prediction.eta"
+                ></span>
+                <div
+                  class="mt-1 text-[10px] text-slate-500"
+                  x-show="prediction.updatedTime"
+                  x-text="prediction.updatedTime"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
   <div
     id="nearby-modal"
     class="fixed left-1/2 top-1/2 z-[2600] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
