@@ -1,3 +1,5 @@
+import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
+
 export interface Alert {
   id: string
   attributes: {
@@ -50,6 +52,7 @@ export function getAlertsForRoute(alerts: Alert[], route: string): Alert[] {
  */
 export function formatAlertForPopup(alert: Alert): string {
   const { header, severity } = alert.attributes
+  const safeHeader = sanitizePopupText(header)
   const severityClass = alertSeverityToClass(severity)
   const bgColors: Record<string, string> = {
     'severity-1': 'bg-sky-200',
@@ -90,7 +93,9 @@ export function formatAlertForPopup(alert: Alert): string {
   const bg = bgColors[severityClass] || 'bg-slate-200'
   const border = borderColors[severityClass] || 'border-slate-400'
   const text = textColors[severityClass] || 'text-slate-900'
-  return `<div class="alert-item ${bg} ${border} border-l-4 p-2 my-1 text-sm ${text}">${header}</div>`
+  return sanitizePopupHtml(
+    `<div class="alert-item ${bg} ${border} border-l-4 p-2 my-1 text-sm ${text}">${safeHeader}</div>`
+  )
 }
 
 export function alertSeverityToClass(severity: number): string {

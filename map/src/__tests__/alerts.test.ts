@@ -130,6 +130,24 @@ describe('alerts', () => {
       )
       expect(result).toContain('bg-orange-300')
     })
+
+    it('sanitizes unsafe alert header markup', () => {
+      const alert: Alert = {
+        id: 'unsafe',
+        attributes: {
+          header: '<img src=x onerror=alert(1)>Delay <script>alert(2)</script>',
+          effect: 'SERVICE_CHANGE',
+          severity: 8,
+          informed_entity: []
+        }
+      }
+
+      const result = formatAlertForPopup(alert)
+
+      expect(result).toContain('Delay')
+      expect(result).not.toContain('onerror')
+      expect(result).not.toContain('<script')
+    })
   })
 
   describe('alertSeverityToClass', () => {

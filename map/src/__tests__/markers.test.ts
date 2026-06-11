@@ -6,6 +6,8 @@ import {
   createIconForFeature,
   getVehicleIconMode,
   getIconName,
+  isPrideVehicle,
+  PRIDE_VEHICLE_POPUP_DESCRIPTION,
   buildVehiclePopupContent,
   setVehicleIconMode,
   withRouteAlignedBearing
@@ -198,6 +200,52 @@ describe('createIconForFeature caching', () => {
     )
   })
 
+  it('detects Pride vehicles from carriage ids', () => {
+    expect(
+      isPrideVehicle(
+        createTestFeature({
+          carriages: ['3706', '3865']
+        })
+      )
+    ).toBe(true)
+
+    expect(
+      isPrideVehicle(
+        createTestFeature({
+          carriages: ['3904', '3920']
+        })
+      )
+    ).toBe(false)
+
+    expect(isPrideVehicle(createTestFeature({ carriages: null }))).toBe(false)
+  })
+
+  it('wraps Pride vehicle icons with a rainbow outline class', () => {
+    const prideFeature = createTestFeature({
+      carriages: ['3706', '3865']
+    })
+
+    const icon = createIconForFeature(prideFeature) as L.DivIcon
+
+    expect(icon.options.className).toBe('vehicle-pride-icon')
+    expect(String(icon.options.html)).toContain('vehicle-pride-icon__ring')
+    expect(String(icon.options.html)).toContain('/images/icons/rail-metro-red.svg')
+  })
+
+  it('adds a Pride class to matching triangle icons', () => {
+    setVehicleIconMode('triangle')
+    const prideFeature = createTestFeature({
+      bearing: 135,
+      carriages: ['3706']
+    })
+
+    const icon = createIconForFeature(prideFeature) as L.DivIcon
+
+    expect(icon.options.className).toBe(
+      'vehicle-triangle-icon vehicle-triangle-icon--pride'
+    )
+  })
+
   it('flips triangle bearings that point opposite the next stop', () => {
     setVehicleIconMode('triangle')
     const triangleFeature = createTestFeature({
@@ -234,6 +282,12 @@ describe('createIconForFeature caching', () => {
 })
 
 describe('vehicle popup rendering', () => {
+  function decodePopupState(html: string): Record<string, unknown> {
+    const encoded = html.match(/__popupState\('([^']+)'\)/)?.[1]
+    expect(encoded).toBeTruthy()
+    return JSON.parse(decodeURIComponent(encoded!)) as Record<string, unknown>
+  }
+
   it('renders Alpine-driven popup template with action hooks', () => {
     const feature: VehicleFeature = {
       id: '1234',
@@ -280,5 +334,75 @@ describe('vehicle popup rendering', () => {
     const html = buildVehiclePopupContent(feature, [], false)
 
     expect(html).toContain('%27')
+  })
+
+  it('sanitizes vehicle popup html and deferred x-html state', () => {
+    const feature: VehicleFeature = {
+      id: '1234',
+      geometry: {
+        type: 'Point',
+        coordinates: [-71.0599, 42.3601]
+      },
+      properties: {
+        route: 'Red"><img src=x onerror=alert(1)>',
+        status: 'IN_TRANSIT_TO',
+        stop: '<img src=x onerror=alert(2)>Park Street',
+        headsign: '<script>alert(3)</script>Alewife',
+        'stop-coordinates': [-71.0599, 42.3601],
+        'marker-symbol': 'rail',
+        'marker-color': '#FA2D27'
+      }
+    }
+    const alerts = [
+      {
+        id: 'unsafe-alert',
+        attributes: {
+          header: '<img src=x onerror=alert(4)>Service change',
+          effect: 'SERVICE_CHANGE',
+          severity: 8,
+          informed_entity: [{ route: feature.properties.route }]
+        }
+      }
+    ]
+
+    const html = buildVehiclePopupContent(feature, alerts, false)
+    const state = decodePopupState(html)
+
+    expect(html).not.toContain('onerror')
+    expect(html).not.toContain('<script')
+    expect(String(state.stopHtml)).toContain('Park Street')
+    expect(String(state.stopHtml)).not.toContain('onerror')
+    expect(String(state.alertsHtml)).toContain('Service change')
+    expect(String(state.alertsHtml)).not.toContain('onerror')
+  })
+
+  it('themes Pride vehicle popups from carriage ids', () => {
+    const feature: VehicleFeature = {
+      id: 'G-10000',
+      geometry: {
+        type: 'Point',
+        coordinates: [-71.0599, 42.3601]
+      },
+      properties: {
+        route: 'Green-B',
+        status: 'IN_TRANSIT_TO',
+        stop: 'Park Street',
+        headsign: 'Government Center',
+        carriages: ['3706', '3865'],
+        'marker-symbol': 'rail',
+        'marker-color': '#008150'
+      }
+    }
+
+    const html = buildVehiclePopupContent(feature, [], false)
+    const state = decodePopupState(html)
+
+    expect(html).toContain('popup-content-shell--pride')
+    expect(html).toContain('popup-pride-badge')
+    expect(html).toContain('popup-pride-row')
+    expect(state.prideVehicle).toBe(true)
+    expect(state.prideDescription).toBe(PRIDE_VEHICLE_POPUP_DESCRIPTION)
+    expect(JSON.stringify(state)).not.toContain('3706')
+    expect(JSON.stringify(state)).not.toContain('3865')
   })
 })

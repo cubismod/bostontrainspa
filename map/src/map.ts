@@ -19,7 +19,7 @@ if (isTouchDevice) {
 }
 
 import { getConfig } from './config'
-import { initDashboardModals } from './dashboard-modals'
+import { buildPrideVehicleViews, initDashboardModals } from './dashboard-modals'
 import { initNearbyModal } from './nearby-modal'
 import { getDomRefs } from './dom-refs'
 import {
@@ -108,6 +108,7 @@ import {
   setModeConflictText,
   setOffHoursWarningVisible,
   setModalState,
+  setCountsPrideVehicles,
   setRandomTrackingState,
   setResumeTrackingMessage,
   setVehicleIconToggleLabel
@@ -314,6 +315,42 @@ function disableRandomTracking(untrackCurrent: boolean): void {
   }
 }
 
+function startManualTracking(id: string): void {
+  disableRandomTracking(false)
+  const refs = getDomRefs()
+  const followEl = refs.followLocation
+  if (getUiStoreState().followLocationActive) {
+    toggleLocationWatch(false)
+    setCookie('follow-location', 'false')
+    const note = refs.modeConflict
+    if (note) {
+      setModeConflictText(
+        getUiStoreState(),
+        'Disabled Follow location while tracking a vehicle.'
+      )
+    }
+    const group =
+      (followEl?.closest('[data-control-group]') as HTMLElement) || null
+    setFollowActiveState(group, false)
+  }
+  startTracking(id)
+}
+
+function navigateToVehicle(id: string): void {
+  const feature = latestFeatures.find(
+    (candidate) => String(candidate.id) === String(id)
+  )
+  ensureVehicleLayerVisibleForFeature(feature ?? null)
+
+  const marker =
+    currentMarkers.get(String(id)) ||
+    currentMarkers.get(id as unknown as number)
+  if (!marker) return
+
+  map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16))
+  marker.openPopup()
+}
+
 function getClusteringToggleLabel(): string {
   return clusteringAllowed ? 'Disable Clustering' : 'Enable Clustering'
 }
@@ -479,6 +516,10 @@ function processVehicleData(
     }
     updateVehicleFeatures(featuresArray)
     latestFeatures = featuresArray
+    setCountsPrideVehicles(
+      getUiStoreState(),
+      buildPrideVehicleViews(featuresArray)
+    )
 
     if (!resumeTrackingPromptHandled) {
       const savedTrackedVehicleId = getSavedTrackedVehicleId()
@@ -813,28 +854,22 @@ function hideMapLoading(): void {
 initPopupActions(document.getElementById('map')!, {
   moveToStop: (lat, lng) =>
     map.setView([lat, lng], Math.max(map.getZoom(), 16)),
-  trackVehicle: (id) => {
-    disableRandomTracking(false)
-    const refs = getDomRefs()
-    const followEl = refs.followLocation
-    if (getUiStoreState().followLocationActive) {
-      toggleLocationWatch(false)
-      setCookie('follow-location', 'false')
-      const note = refs.modeConflict
-      if (note)
-        setModeConflictText(
-          getUiStoreState(),
-          'Disabled Follow location while tracking a vehicle.'
-        )
-      const group =
-        (followEl?.closest('[data-control-group]') as HTMLElement) || null
-      setFollowActiveState(group, false)
-    }
-    startTracking(id)
-  },
+  trackVehicle: (id) => startManualTracking(id),
   untrackVehicle: () => {
     stopTracking()
   }
+})
+
+document.getElementById('counts-modal')?.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest(
+    '[data-pride-vehicle-id]'
+  ) as HTMLElement | null
+  const id = button?.dataset.prideVehicleId
+  if (!id) return
+
+  event.preventDefault()
+  setModalState(getUiStoreState(), 'countsOpen', false)
+  navigateToVehicle(id)
 })
 
 const trackingStopBtn = getDomRefs().trackingStopBtn

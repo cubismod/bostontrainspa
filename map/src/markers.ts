@@ -14,10 +14,14 @@ import {
   snapVehicleToRoute
 } from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
+import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
 import { VehicleFeature } from './types'
-import { getRouteBadgeHtml, niceStatus, return_colors } from './utils'
+import { niceStatus, return_colors } from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
+const prideVehicleIds = new Set(getConfig().prideVehicleIds)
+export const PRIDE_VEHICLE_POPUP_DESCRIPTION =
+  'The MBTA Pride Train is wrapped in a lovely pride livery to celebrate the best month of the year.'
 
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
@@ -87,10 +91,11 @@ function getIconCacheKey(
   markerColor?: string,
   markerSize?: string,
   route?: string,
-  bearing?: number
+  bearing?: number,
+  isPrideVehicle?: boolean
 ): string {
   const bearingKey = vehicleIconMode === 'triangle' ? `${bearing ?? ''}` : ''
-  return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}`
+  return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}|${isPrideVehicle ? 'pride' : ''}`
 }
 
 function getVehicleIconSize(feature: VehicleFeature): number {
@@ -109,6 +114,15 @@ function getVehicleLineColor(feature: VehicleFeature): string {
     feature.properties['marker-color'] ||
     return_colors(feature.properties.route || '')
   return /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3e2426'
+}
+
+export function isPrideVehicle(feature: VehicleFeature): boolean {
+  const carriages = feature.properties.carriages
+  if (!Array.isArray(carriages) || prideVehicleIds.size === 0) {
+    return false
+  }
+
+  return carriages.some((carriage) => prideVehicleIds.has(String(carriage)))
 }
 
 function normalizeBearing(bearing: number): number {
@@ -287,9 +301,12 @@ function createTriangleIcon(feature: VehicleFeature): L.DivIcon {
   const iconSize = Math.max(getVehicleIconSize(feature) + 8, 34)
   const color = getVehicleLineColor(feature)
   const bearing = getVehicleBearing(feature)
+  const prideClass = isPrideVehicle(feature)
+    ? ' vehicle-triangle-icon--pride'
+    : ''
 
   return L.divIcon({
-    className: 'vehicle-triangle-icon',
+    className: `vehicle-triangle-icon${prideClass}`,
     iconSize: L.point(iconSize, iconSize),
     iconAnchor: L.point(iconSize / 2, iconSize / 2),
     html: `<span class="vehicle-triangle-icon__shape" style="--vehicle-icon-color: ${color}; --vehicle-icon-bearing: ${bearing}deg;"><span class="vehicle-triangle-icon__fill"></span></span>`
@@ -429,7 +446,8 @@ export function createIconForFeature(
     feature.properties['marker-color'],
     feature.properties['marker-size'],
     feature.properties.route,
-    feature.properties.bearing
+    feature.properties.bearing,
+    isPrideVehicle(feature)
   )
 
   const cached = iconCache.get(cacheKey)
@@ -451,10 +469,20 @@ export function createIconForFeature(
   return newIcon
 }
 
-function createVehicleIcon(feature: VehicleFeature): L.Icon {
+function createVehicleIcon(feature: VehicleFeature): L.Icon | L.DivIcon {
   const icon_size = getVehicleIconSize(feature)
   let icon = 'bus-yellow'
   icon = getIconName(feature.properties)
+
+  if (isPrideVehicle(feature)) {
+    const outerSize = icon_size + 10
+    return L.divIcon({
+      className: 'vehicle-pride-icon',
+      iconSize: L.point(outerSize, outerSize),
+      iconAnchor: L.point(outerSize / 2, outerSize / 2),
+      html: `<span class="vehicle-pride-icon__ring"><img class="vehicle-pride-icon__image" src="/images/icons/${icon}.svg" alt="" width="${icon_size}" height="${icon_size}" /></span>`
+    })
+  }
 
   return L.icon({
     iconUrl: `/images/icons/${icon}.svg`,
@@ -468,7 +496,8 @@ let allVehicleFeatures: VehicleFeature[] = []
 type PopupVehicleState = {
   id: string
   route: string
-  routeBadge: string
+  prideVehicle: boolean
+  prideDescription: string
   stopHtml: string
   destination: string
   status: string
@@ -536,12 +565,14 @@ function buildStopPopupContent(stopName: string): string {
     vehicleInfo =
       '<div class="mt-3 border-t border-slate-200 pt-2"><span class="text-xs font-semibold uppercase tracking-wide text-slate-700">Incoming Vehicles</span>'
     incomingVehicles.forEach((vehicle) => {
-      const route = vehicle.properties.route || 'Unknown'
-      const eta = vehicle.properties.stop_eta || 'Unknown'
+      const route = sanitizePopupText(vehicle.properties.route || 'Unknown')
+      const eta = sanitizePopupText(vehicle.properties.stop_eta || 'Unknown')
       const headsign =
-        vehicle.properties.headsign ||
-        vehicle.properties.stop ||
-        'Unknown destination'
+        sanitizePopupText(
+          vehicle.properties.headsign ||
+            vehicle.properties.stop ||
+            'Unknown destination'
+        )
       const vehicleCoords = vehicle.geometry.coordinates
       if (vehicleCoords && vehicleCoords.length >= 2) {
         vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`
@@ -551,7 +582,9 @@ function buildStopPopupContent(stopName: string): string {
     })
     vehicleInfo += '</div>'
   }
-  return `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${stopName} Stop</div>${vehicleInfo}</div>`
+  return sanitizePopupHtml(
+    `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${sanitizePopupText(stopName)} Stop</div>${vehicleInfo}</div>`
+  )
 }
 
 export function isAmtrakRoute(route: string | undefined): boolean {
@@ -604,17 +637,19 @@ export function buildVehiclePopupContent(
     feature.properties['speed'] &&
     feature.properties['status'] != 'STOPPED_AT'
   ) {
-    speed = `${feature.properties.speed} mph${feature.properties['approximate_speed'] ? ' (approximate)' : ''}`
+    speed = sanitizePopupText(
+      `${feature.properties.speed} mph${feature.properties['approximate_speed'] ? ' (approximate)' : ''}`
+    )
   }
 
   let occupancy = ''
   if (feature.properties['occupancy_status']) {
-    occupancy = feature.properties['occupancy_status']
+    occupancy = sanitizePopupText(feature.properties['occupancy_status'])
   }
 
   let eta = ''
   if (feature.properties['stop_eta']) {
-    eta = feature.properties['stop_eta']
+    eta = sanitizePopupText(feature.properties['stop_eta'])
   }
 
   let platform_prediction = ''
@@ -622,14 +657,17 @@ export function buildVehiclePopupContent(
     !feature.properties.stop?.toLowerCase().includes('track') &&
     feature.properties['platform_prediction']
   ) {
-    platform_prediction = feature.properties['platform_prediction']
+    platform_prediction = sanitizePopupText(
+      feature.properties['platform_prediction']
+    )
   }
 
-  let stopDisplay = feature.properties.stop || ''
+  const stopText = sanitizePopupText(feature.properties.stop || '')
+  let stopDisplay = stopText
   if (feature.properties.stop && feature.properties['stop-coordinates']) {
     const coords = feature.properties['stop-coordinates']
     if (coords && coords.length >= 2) {
-      stopDisplay = `<a href="#" data-action="move-to-stop" data-lat="${coords[1]}" data-lng="${coords[0]}" class="popup-link">${feature.properties.stop}</a>`
+      stopDisplay = `<a href="#" data-action="move-to-stop" data-lat="${coords[1]}" data-lng="${coords[0]}" class="popup-link">${stopText}</a>`
     }
   }
 
@@ -641,18 +679,22 @@ export function buildVehiclePopupContent(
 
   const idStr = String(feature.id ?? '')
   const trackLabel = isTracking ? 'Stop tracking' : 'Track vehicle'
+  const prideVehicle = isPrideVehicle(feature)
+  const popupShellClass = prideVehicle
+    ? `${popupLayoutClasses.shell} popup-content-shell--pride`
+    : popupLayoutClasses.shell
 
   const popupState: PopupVehicleState = {
-    id: idStr,
-    route: feature.properties.route || '',
-    routeBadge: getRouteBadgeHtml(feature.properties.route || ''),
+    id: sanitizePopupText(idStr),
+    route: sanitizePopupText(feature.properties.route || ''),
+    prideVehicle,
+    prideDescription: sanitizePopupText(PRIDE_VEHICLE_POPUP_DESCRIPTION),
     stopHtml: stopDisplay,
-    destination: feature.properties.headsign || feature.properties.stop || '',
-    showStop:
-      !!feature.properties.stop &&
-      feature.properties.stop !== feature.properties.headsign,
+    destination: sanitizePopupText(
+      feature.properties.headsign || feature.properties.stop || ''
+    ),
     status: niceStatus(feature.properties.status || ''),
-    vehicleId: feature?.id ? String(feature.id) : '',
+    vehicleId: feature?.id ? sanitizePopupText(String(feature.id)) : '',
     eta,
     speed,
     occupancy,
@@ -666,16 +708,24 @@ export function buildVehiclePopupContent(
     trackAction: isTracking ? 'untrack-vehicle' : 'track-vehicle',
     trackLabel
   }
-  const encodedState = encodeURIComponent(JSON.stringify(popupState)).replace(
-    /'/g,
-    '%27'
-  )
+  const sanitizedPopupState: PopupVehicleState = {
+    ...popupState,
+    stopHtml: sanitizePopupHtml(popupState.stopHtml),
+    alertsHtml: sanitizePopupHtml(popupState.alertsHtml)
+  }
+  const encodedState = encodeURIComponent(
+    JSON.stringify(sanitizedPopupState)
+  ).replace(/'/g, '%27')
 
-  return `<div class="${popupLayoutClasses.shell}" x-data="window.__popupState('${encodedState}')">
-    <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}" x-html="routeBadge"></h4>
+  return sanitizePopupHtml(`<div class="${popupShellClass}" x-data="window.__popupState('${encodedState}')">
+    <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}">
+      <span x-text="route"></span>
+      <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
+    </h4>
     <div class="space-y-1 text-sm">
-      <div x-show="showStop"><span class="${popupColorClasses.labelText} font-medium"><span x-text="status === 'In Transit' || status === 'Arriving' ? 'Next Stop:' : 'Stop:'"></span></span> <span x-html="stopHtml"></span></div>
-      <div><span class="${popupColorClasses.labelText} font-medium">Terminus:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
+      <div class="popup-pride-row" x-show="prideVehicle"><span class="${popupColorClasses.valueText}" x-text="prideDescription"></span></div>
+      <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> <span x-html="stopHtml"></span></div>
+      <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>`
       <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}" x-text="status"></span></div>
       <div x-show="vehicleId"><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}" x-text="vehicleId"></span></div>
       <div x-show="eta"><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}" x-text="eta"></span></div>
@@ -696,12 +746,12 @@ export function buildVehiclePopupContent(
       <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'track-vehicle'" data-action="track-vehicle" :data-vehicle-id="id" x-text="trackLabel"></a>
       <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'untrack-vehicle'" data-action="untrack-vehicle" x-text="trackLabel"></a>
     </div>
-  </div>`
+  </div>`)
 }
 
 export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
   if (feature.geometry.type === 'LineString' && feature.properties.route) {
-    layer.bindPopup(`<b>${feature.properties.route}</b>`)
+    layer.bindPopup(sanitizePopupHtml(`<b>${feature.properties.route}</b>`))
   }
   if (feature.geometry.type === 'Point') {
     if (feature.properties['marker-symbol'] === 'building') {

@@ -121,6 +121,7 @@ interface ImportMetaEnv {
   readonly MT_KEY: string
   readonly VEHICLES_URL: string
   readonly BOS_URL: string
+  readonly PRIDE_VEHICLE_IDS: string
 }
 
 interface ImportMeta {
@@ -132,5 +133,6 @@ interface Window {
     vehiclesUrl: string
     bosUrl: string
     mtKey: string
+    prideVehicleIds?: string | string[]
   }
 }

@@ -8,8 +8,12 @@ import {
   setModalState,
   type AlertView,
   type CountsRow,
-  type CountsTotals
+  type CountsTotals,
+  type PrideVehicleView
 } from './ui-store'
+import { isPrideVehicle } from './markers'
+import { niceStatus } from './utils'
+import type { VehicleFeature } from './types'
 
 type CountsByType = Record<string, Record<string, number>>
 
@@ -81,6 +85,24 @@ export function buildCountsRows(countsByType: CountsByType): {
     })
   }
   return { rows }
+}
+
+export function buildPrideVehicleViews(
+  features: VehicleFeature[]
+): PrideVehicleView[] {
+  return features
+    .filter((feature) => feature.properties['marker-symbol'] !== 'building')
+    .filter(isPrideVehicle)
+    .map((feature) => ({
+      id: String(feature.id ?? ''),
+      route: feature.properties.route || 'Unknown route',
+      headsign:
+        feature.properties.headsign ||
+        feature.properties.stop ||
+        'Unknown destination',
+      status: niceStatus(feature.properties.status || '')
+    }))
+    .filter((vehicle) => vehicle.id.length > 0)
 }
 
 /**
