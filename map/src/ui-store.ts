@@ -69,6 +69,7 @@ export interface AppThemeDisplayState {
   selectedValue: string
   activeLabel: string
   activeColor: string
+  activeColors: string[]
   activeForeground: string
   customColor: string
   customError: string
@@ -189,6 +190,7 @@ export function createUiStoreState(): UiStoreState {
       selectedValue: 'preset:commuter_rail',
       activeLabel: 'Commuter Rail',
       activeColor: '#7B388C',
+      activeColors: ['#7B388C'],
       activeForeground: '#FFFFFF',
       customColor: '#7B388C',
       customError: ''

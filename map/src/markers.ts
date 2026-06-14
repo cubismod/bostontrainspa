@@ -475,11 +475,10 @@ function createVehicleIcon(feature: VehicleFeature): L.Icon | L.DivIcon {
   icon = getIconName(feature.properties)
 
   if (isPrideVehicle(feature)) {
-    const outerSize = icon_size + 10
     return L.divIcon({
       className: 'vehicle-pride-icon',
-      iconSize: L.point(outerSize, outerSize),
-      iconAnchor: L.point(outerSize / 2, outerSize / 2),
+      iconSize: L.point(icon_size, icon_size),
+      iconAnchor: L.point(icon_size / 2, icon_size / 2),
       html: `<span class="vehicle-pride-icon__ring"><img class="vehicle-pride-icon__image" src="/images/icons/${icon}.svg" alt="" width="${icon_size}" height="${icon_size}" /></span>`
     })
   }
@@ -567,12 +566,11 @@ function buildStopPopupContent(stopName: string): string {
     incomingVehicles.forEach((vehicle) => {
       const route = sanitizePopupText(vehicle.properties.route || 'Unknown')
       const eta = sanitizePopupText(vehicle.properties.stop_eta || 'Unknown')
-      const headsign =
-        sanitizePopupText(
-          vehicle.properties.headsign ||
-            vehicle.properties.stop ||
-            'Unknown destination'
-        )
+      const headsign = sanitizePopupText(
+        vehicle.properties.headsign ||
+          vehicle.properties.stop ||
+          'Unknown destination'
+      )
       const vehicleCoords = vehicle.geometry.coordinates
       if (vehicleCoords && vehicleCoords.length >= 2) {
         vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-800">to ${headsign}</span> <span class="text-xs text-slate-700">ETA: ${eta}</span></div>`

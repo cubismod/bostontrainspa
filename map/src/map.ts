@@ -6,6 +6,7 @@ import {
   applyAppTheme,
   getReadableForeground,
   getThemeColor,
+  getThemeColors,
   getThemeLabel,
   normalizeHexColor,
   type AppThemeSelection
@@ -377,12 +378,13 @@ function getInitialAppThemeSelection(): AppThemeSelection {
 
 function applyCurrentAppTheme(customError = ''): void {
   const activeColor = getThemeColor(currentAppThemeSelection)
+  const activeColors = getThemeColors(currentAppThemeSelection)
   const customColor =
     currentAppThemeSelection.mode === 'custom'
       ? activeColor
       : getSavedCustomAppThemeColor() || activeColor
 
-  applyAppTheme(activeColor)
+  applyAppTheme(currentAppThemeSelection)
   setAppThemeDisplayState(getUiStoreState(), {
     selectedValue:
       currentAppThemeSelection.mode === 'custom'
@@ -390,6 +392,7 @@ function applyCurrentAppTheme(customError = ''): void {
         : `preset:${currentAppThemeSelection.preset}`,
     activeLabel: getThemeLabel(currentAppThemeSelection),
     activeColor,
+    activeColors,
     activeForeground: getReadableForeground(activeColor),
     customColor,
     customError

@@ -58,6 +58,9 @@
   --app-control-radius: 0.45rem;
   --app-panel-radius: 0.7rem;
   --app-theme-color: #7b388c;
+  --app-theme-color-stops: #7b388c;
+  --app-theme-surface: #7b388c;
+  --app-theme-accent-surface: #7b388c;
   --app-theme-rgb: 123 56 140;
   --app-theme-foreground: #ffffff;
   --app-theme-foreground-rgb: 255 255 255;
@@ -80,7 +83,7 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background-color: var(--app-theme-color);
+  background: var(--app-theme-surface);
   font-family: var(--app-font-sans);
   font-feature-settings:
     'tnum' 1,
@@ -165,7 +168,7 @@ main h3 {
   min-height: 3rem;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 58%),
-    var(--app-theme-color);
+    var(--app-theme-surface);
   box-shadow:
     0 1px 0 rgb(var(--app-theme-foreground-rgb) / 0.22) inset,
     0 10px 20px rgb(2 6 23 / 0.18);
@@ -188,11 +191,11 @@ main h3 {
 }
 
 .app-safe-area-chrome {
-  background-color: var(--app-theme-color);
+  background: var(--app-theme-surface);
 }
 
 .app-bottom-safe-area-chrome {
-  background-color: var(--app-theme-color);
+  background: var(--app-theme-surface);
 }
 
 .app-bottom-menu {
@@ -205,7 +208,7 @@ main h3 {
       rgb(var(--app-theme-foreground-rgb) / 0.08),
       transparent 22px
     ),
-    rgb(var(--app-theme-rgb) / 0.96);
+    var(--app-theme-surface);
   border-top-color: rgb(var(--app-theme-foreground-rgb) / 0.26);
   color: var(--app-theme-foreground);
   box-shadow:
@@ -284,7 +287,51 @@ main h3 {
 
 .app-theme-preset:has(input:checked) {
   border-color: var(--app-theme-color);
-  background-color: rgb(var(--app-theme-rgb) / 0.18);
+  background:
+    linear-gradient(rgb(15 23 42 / 0.82), rgb(15 23 42 / 0.82)),
+    var(--app-theme-surface);
+}
+
+:root[data-app-theme-palette='multi'] .app-top-chrome::after {
+  background: linear-gradient(90deg, var(--app-theme-color-stops));
+}
+
+:root[data-app-theme-palette='multi'] .app-top-chrome {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.2) inset,
+    0 3px 0 0 transparent,
+    0 10px 20px rgb(2 6 23 / 0.18);
+}
+
+:root[data-app-theme-palette='multi'] .app-chrome-button,
+:root[data-app-theme-palette='multi'] .app-bottom-chip,
+:root[data-app-theme-palette='multi'] .app-status-pill {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)),
+    rgb(15 23 42 / 0.82) !important;
+  border-color: rgb(255 255 255 / 0.34) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+:root[data-app-theme-palette='multi'] .app-chrome-button:hover {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08)),
+    rgb(15 23 42 / 0.92) !important;
+  border-color: rgb(255 255 255 / 0.5) !important;
+}
+
+:root[data-app-theme-palette='multi'] .app-chrome-subtle-text {
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+:root[data-app-theme-palette='multi'] .app-bottom-menu {
+  box-shadow:
+    0 -2px 0 var(--app-theme-color),
+    0 -5px 0 -2px #ff8c00,
+    0 -8px 0 -4px #ffed00,
+    0 -14px 30px rgb(2 6 23 / 0.18);
 }
 
 .app-chrome-muted-text {
@@ -854,29 +901,49 @@ main h3 {
 
 .vehicle-pride-icon__ring {
   box-sizing: border-box;
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
-  place-items: center;
-  border-radius: 999px;
-  background:
-    linear-gradient(#ffffff, #ffffff) padding-box,
-    conic-gradient(
-        #e40303,
-        #ff8c00,
-        #ffed00,
-        #008026,
-        #24408e,
-        #732982,
-        #e40303
-      )
-      border-box;
-  border: 4px solid transparent;
-  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.45));
+  position: relative;
 }
 
+.vehicle-pride-icon__ring::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 999px;
+  background: conic-gradient(
+    #e40303,
+    #ff8c00,
+    #ffed00,
+    #008026,
+    #24408e,
+    #732982,
+    #e40303
+  );
+  z-index: -1;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.45));
+  transform: rotate(0deg);
+  animation: pride-ring-spin 6s linear infinite;
+}
 .vehicle-pride-icon__image {
   display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@keyframes pride-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .vehicle-triangle-icon__shape {

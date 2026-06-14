@@ -229,7 +229,9 @@ describe('createIconForFeature caching', () => {
 
     expect(icon.options.className).toBe('vehicle-pride-icon')
     expect(String(icon.options.html)).toContain('vehicle-pride-icon__ring')
-    expect(String(icon.options.html)).toContain('/images/icons/rail-metro-red.svg')
+    expect(String(icon.options.html)).toContain(
+      '/images/icons/rail-metro-red.svg'
+    )
   })
 
   it('adds a Pride class to matching triangle icons', () => {

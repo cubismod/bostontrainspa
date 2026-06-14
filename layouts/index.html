@@ -635,7 +635,7 @@
       >
         <span
           class="h-8 w-8 shrink-0 rounded-full border-2"
-          :style="`background-color: ${$store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
+          :style="`background: ${$store.ui.appTheme.activeColors.length > 1 ? `linear-gradient(90deg, ${$store.ui.appTheme.activeColors.join(', ')})` : $store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
           aria-hidden="true"
         ></span>
         <div class="min-w-0">
@@ -670,7 +670,7 @@
                 />
                 <span
                   class="h-4 w-4 rounded-full border border-white/40"
-                  :style="`background-color: ${preset.color}`"
+                  :style="`background: ${preset.colors && preset.colors.length > 1 ? `linear-gradient(90deg, ${preset.colors.join(', ')})` : preset.color}`"
                   aria-hidden="true"
                 ></span>
                 <span x-text="preset.label">Commuter Rail</span>

@@ -52,7 +52,9 @@ export function getAlertsForRoute(alerts: Alert[], route: string): Alert[] {
  */
 export function formatAlertForPopup(alert: Alert): string {
   const { header, severity } = alert.attributes
-  const safeHeader = sanitizePopupText(header)
+  const firstSentence = header.match(/^[^.!?]*[.!?]/)
+  const truncated = firstSentence ? firstSentence[0].trim() : header
+  const safeHeader = sanitizePopupText(truncated)
   const severityClass = alertSeverityToClass(severity)
   const bgColors: Record<string, string> = {
     'severity-1': 'bg-sky-200',

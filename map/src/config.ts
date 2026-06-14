@@ -10,9 +10,7 @@ const DEFAULT_PRIDE_VEHICLE_IDS = ['3706', '3865']
 
 function parseVehicleIds(value: unknown): string[] {
   if (Array.isArray(value)) {
-    return value
-      .map((id) => String(id).trim())
-      .filter((id) => id.length > 0)
+    return value.map((id) => String(id).trim()).filter((id) => id.length > 0)
   }
 
   if (typeof value === 'string') {
