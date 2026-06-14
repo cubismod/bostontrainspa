@@ -255,7 +255,7 @@ describe('vehicle popup rendering', () => {
     const html = buildVehiclePopupContent(feature, [], false)
 
     expect(html).toContain('x-data="window.__popupState(')
-    expect(html).toContain('x-text="route"')
+    expect(html).toContain('x-html="routeBadge"')
     expect(html).toContain('data-action="track-vehicle"')
     expect(html).toContain(':data-vehicle-id="id"')
   })

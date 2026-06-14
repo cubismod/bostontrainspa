@@ -1094,6 +1094,19 @@ main h3 {
   }
 }
 
+/* ===== Route badge (popup heading) ===== */
+.route-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: -apple-system, 'Inter', 'IBM Plex Sans', sans-serif;
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 /* ===== Mobile responsive ===== */
 @media (max-width: 768px) {
 }

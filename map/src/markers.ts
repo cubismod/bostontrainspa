@@ -14,7 +14,7 @@ import {
 } from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { VehicleFeature } from './types'
-import { niceStatus, return_colors } from './utils'
+import { getRouteBadgeHtml, niceStatus, return_colors } from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
 
@@ -467,6 +467,7 @@ let allVehicleFeatures: VehicleFeature[] = []
 type PopupVehicleState = {
   id: string
   route: string
+  routeBadge: string
   stopHtml: string
   destination: string
   status: string
@@ -477,6 +478,8 @@ type PopupVehicleState = {
   platform: string
   updatedTime: string
   alertsHtml: string
+  alertsCount: number
+  alertsVisible: boolean
   showTrack: boolean
   trackAction: 'track-vehicle' | 'untrack-vehicle'
   trackLabel: string
@@ -604,7 +607,7 @@ export function buildVehiclePopupContent(
   const routeAlerts = getAlertsForRoute(alerts, feature.properties.route || '')
   const alertsHtml =
     routeAlerts.length > 0
-      ? `<div class="${popupColorClasses.alertsContainer}"><span class="${popupColorClasses.alertsLabel}">Service Alerts</span>${routeAlerts.map((a) => formatAlertForPopup(a)).join('')}</div>`
+      ? routeAlerts.map((a) => formatAlertForPopup(a)).join('')
       : ''
 
   const idStr = String(feature.id ?? '')
@@ -613,6 +616,7 @@ export function buildVehiclePopupContent(
   const popupState: PopupVehicleState = {
     id: idStr,
     route: feature.properties.route || '',
+    routeBadge: getRouteBadgeHtml(feature.properties.route || ''),
     stopHtml: stopDisplay,
     destination: feature.properties.headsign || feature.properties.stop || '',
     status: niceStatus(feature.properties.status || ''),
@@ -623,6 +627,8 @@ export function buildVehiclePopupContent(
     platform: platform_prediction,
     updatedTime: update_time.toLocaleTimeString(),
     alertsHtml,
+    alertsCount: routeAlerts.length,
+    alertsVisible: false,
     showTrack: !isAmtrakRoute(feature.properties.route),
     trackAction: isTracking ? 'untrack-vehicle' : 'track-vehicle',
     trackLabel
@@ -633,7 +639,7 @@ export function buildVehiclePopupContent(
   )
 
   return `<div class="${popupLayoutClasses.shell}" x-data="window.__popupState('${encodedState}')">
-    <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}" x-text="route"></h4>
+    <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}" x-html="routeBadge"></h4>
     <div class="space-y-1 text-sm">
       <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> <span x-html="stopHtml"></span></div>
       <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
@@ -644,7 +650,14 @@ export function buildVehiclePopupContent(
       <div x-show="occupancy"><span class="${popupColorClasses.labelText} font-medium">Occupancy:</span> <span class="${popupColorClasses.valueText}" x-text="occupancy"></span></div>
       <div x-show="platform"><span class="${popupColorClasses.labelText} font-medium">Platform:</span> <span class="${popupColorClasses.valueText}" x-text="platform"></span></div>
     </div>
-    <div x-show="alertsHtml" x-html="alertsHtml"></div>
+    <template x-if="alertsCount > 0">
+      <div class="mt-2">
+        <a href="#" @click.prevent="alertsVisible = !alertsVisible" class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-amber-700 hover:text-amber-900">
+          Service Alerts (<span x-text="alertsCount"></span>) <span x-text="alertsVisible ? '▲' : '▼'"></span>
+        </a>
+        <div x-show="alertsVisible" class="mt-1" x-html="alertsHtml"></div>
+      </div>
+    </template>
     <div class="mt-2 text-xs ${popupColorClasses.updatedText}">Updated: <span x-text="updatedTime"></span></div>
     <div class="${popupColorClasses.trackDivider}" x-show="showTrack">
       <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'track-vehicle'" data-action="track-vehicle" :data-vehicle-id="id" x-text="trackLabel"></a>
