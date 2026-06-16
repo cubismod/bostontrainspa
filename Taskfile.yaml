@@ -14,7 +14,7 @@ tasks:
     desc: Build Vite app then start Hugo dev server with live reload
     cmds:
       - task: build:vite:dev
-      - hugo server --disableFastRender --bind 0.0.0.0
+      - hugo server --disableFastRender --bind 0.0.0.0 --config hugo.local.toml
 
   dev:watch:
     desc: Run Vite in watch mode (rebuilds static/ on changes)

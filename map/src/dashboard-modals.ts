@@ -1,3 +1,4 @@
+import { formatDistanceToNow } from 'date-fns'
 import {
   getUiStoreState,
   setAlertsError,
@@ -115,22 +116,7 @@ export function getSeverityMeta(severity: number): {
 export function formatRelativeAlertTime(timestamp: string): string {
   const parsed = Date.parse(timestamp)
   if (Number.isNaN(parsed)) return ''
-
-  const elapsedMs = Date.now() - parsed
-  if (elapsedMs < 60_000) return 'just now'
-
-  const elapsedMinutes = Math.floor(elapsedMs / 60_000)
-  if (elapsedMinutes < 60) {
-    return `${elapsedMinutes} minute${elapsedMinutes === 1 ? '' : 's'} ago`
-  }
-
-  const elapsedHours = Math.floor(elapsedMinutes / 60)
-  if (elapsedHours < 24) {
-    return `${elapsedHours} hour${elapsedHours === 1 ? '' : 's'} ago`
-  }
-
-  const elapsedDays = Math.floor(elapsedHours / 24)
-  return `${elapsedDays} day${elapsedDays === 1 ? '' : 's'} ago`
+  return formatDistanceToNow(parsed, { addSuffix: true })
 }
 
 function toCountsTotals(data: unknown): CountsTotals {

@@ -1,4 +1,5 @@
 import * as L from 'leaflet'
+import { formatDistanceToNow } from 'date-fns'
 
 import {
   Alert,
@@ -476,7 +477,8 @@ type PopupVehicleState = {
   speed: string
   occupancy: string
   platform: string
-  updatedTime: string
+  updatedTimestamp: string
+  formattedUpdatedTime: string
   alertsHtml: string
   alertsCount: number
   alertsVisible: boolean
@@ -488,11 +490,37 @@ type PopupVehicleState = {
 function ensurePopupStateFactory(): void {
   if (typeof window === 'undefined') return
   const popupWindow = window as typeof window & {
-    __popupState?: (encoded: string) => PopupVehicleState
+    __popupState?: (encoded: string) => Record<string, unknown>
   }
   if (typeof popupWindow.__popupState === 'function') return
-  popupWindow.__popupState = (encoded: string): PopupVehicleState => {
-    return JSON.parse(decodeURIComponent(encoded)) as PopupVehicleState
+  popupWindow.__popupState = (encoded: string): Record<string, unknown> => {
+    const state = JSON.parse(decodeURIComponent(encoded)) as PopupVehicleState
+    return {
+      ...state,
+      formattedUpdatedTime: formatDistanceToNow(state.updatedTimestamp, {
+        addSuffix: true
+      }),
+      init() {
+        const s = this as unknown as {
+          updatedTimestamp: string
+          formattedUpdatedTime: string
+          _updateTimer?: ReturnType<typeof setInterval>
+        }
+        s._updateTimer = setInterval(() => {
+          s.formattedUpdatedTime = formatDistanceToNow(s.updatedTimestamp, {
+            addSuffix: true
+          })
+        }, 30_000)
+      },
+      destroy() {
+        const s = this as unknown as {
+          _updateTimer?: ReturnType<typeof setInterval>
+        }
+        if (s._updateTimer) {
+          clearInterval(s._updateTimer)
+        }
+      }
+    }
   }
 }
 
@@ -625,7 +653,8 @@ export function buildVehiclePopupContent(
     speed,
     occupancy,
     platform: platform_prediction,
-    updatedTime: update_time.toLocaleTimeString(),
+    updatedTimestamp: update_time.toISOString(),
+    formattedUpdatedTime: '',
     alertsHtml,
     alertsCount: routeAlerts.length,
     alertsVisible: false,
@@ -641,8 +670,8 @@ export function buildVehiclePopupContent(
   return `<div class="${popupLayoutClasses.shell}" x-data="window.__popupState('${encodedState}')">
     <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}" x-html="routeBadge"></h4>
     <div class="space-y-1 text-sm">
-      <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> <span x-html="stopHtml"></span></div>
-      <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
+      <div><span class="${popupColorClasses.labelText} font-medium"><span x-text="status === 'In Transit' || status === 'Arriving' ? 'Next Stop:' : 'Stop:'"></span></span> <span x-html="stopHtml"></span></div>
+      <div><span class="${popupColorClasses.labelText} font-medium">Terminus:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
       <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}" x-text="status"></span></div>
       <div x-show="vehicleId"><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}" x-text="vehicleId"></span></div>
       <div x-show="eta"><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}" x-text="eta"></span></div>
@@ -658,7 +687,7 @@ export function buildVehiclePopupContent(
         <div x-show="alertsVisible" class="mt-1" x-html="alertsHtml"></div>
       </div>
     </template>
-    <div class="mt-2 text-xs ${popupColorClasses.updatedText}">Updated: <span x-text="updatedTime"></span></div>
+    <div class="mt-2 text-xs ${popupColorClasses.updatedText}">Updated <span x-text="formattedUpdatedTime"></span></div>
     <div class="${popupColorClasses.trackDivider}" x-show="showTrack">
       <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'track-vehicle'" data-action="track-vehicle" :data-vehicle-id="id" x-text="trackLabel"></a>
       <a href="#" class="popup-link text-sm font-semibold" x-show="trackAction === 'untrack-vehicle'" data-action="untrack-vehicle" x-text="trackLabel"></a>
