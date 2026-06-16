@@ -482,6 +482,7 @@ type PopupVehicleState = {
   alertsHtml: string
   alertsCount: number
   alertsVisible: boolean
+  showStop: boolean
   showTrack: boolean
   trackAction: 'track-vehicle' | 'untrack-vehicle'
   trackLabel: string
@@ -647,6 +648,9 @@ export function buildVehiclePopupContent(
     routeBadge: getRouteBadgeHtml(feature.properties.route || ''),
     stopHtml: stopDisplay,
     destination: feature.properties.headsign || feature.properties.stop || '',
+    showStop:
+      !!feature.properties.stop &&
+      feature.properties.stop !== feature.properties.headsign,
     status: niceStatus(feature.properties.status || ''),
     vehicleId: feature?.id ? String(feature.id) : '',
     eta,
@@ -670,7 +674,7 @@ export function buildVehiclePopupContent(
   return `<div class="${popupLayoutClasses.shell}" x-data="window.__popupState('${encodedState}')">
     <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}" x-html="routeBadge"></h4>
     <div class="space-y-1 text-sm">
-      <div><span class="${popupColorClasses.labelText} font-medium"><span x-text="status === 'In Transit' || status === 'Arriving' ? 'Next Stop:' : 'Stop:'"></span></span> <span x-html="stopHtml"></span></div>
+      <div x-show="showStop"><span class="${popupColorClasses.labelText} font-medium"><span x-text="status === 'In Transit' || status === 'Arriving' ? 'Next Stop:' : 'Stop:'"></span></span> <span x-html="stopHtml"></span></div>
       <div><span class="${popupColorClasses.labelText} font-medium">Terminus:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
       <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}" x-text="status"></span></div>
       <div x-show="vehicleId"><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}" x-text="vehicleId"></span></div>
