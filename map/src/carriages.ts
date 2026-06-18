@@ -15,7 +15,11 @@ export function getLineGroup(route: string): string {
   if (route.startsWith('Blue')) return 'blue'
   if (route.startsWith('Green')) return 'green'
   if (route.startsWith('Orange')) return 'orange'
-  if (route.startsWith('SL') || route.startsWith('74') || route.startsWith('75'))
+  if (
+    route.startsWith('SL') ||
+    route.startsWith('74') ||
+    route.startsWith('75')
+  )
     return 'silver'
   if (route.startsWith('CR')) return 'commuter'
   if (

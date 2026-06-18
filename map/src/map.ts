@@ -169,8 +169,6 @@ map.on('popupclose', () => {
 
 const { vehiclesUrl: vehicles_url, bosUrl: bos_url, mtKey } = getConfig()
 
-
-
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
