@@ -82,6 +82,7 @@ describe('ui store update guards', () => {
       selectedValue: 'preset:bus',
       activeLabel: 'Bus',
       activeColor: '#FFFF00',
+      activeColors: ['#FFFF00'],
       activeForeground: '#000000',
       customColor: '#7B388C',
       customError: ''

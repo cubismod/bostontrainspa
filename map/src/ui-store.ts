@@ -47,6 +47,13 @@ export interface NearestVehicleView {
   status: string
 }
 
+export interface PrideVehicleView {
+  id: string
+  route: string
+  headsign: string
+  status: string
+}
+
 export interface TrackingDisplayState {
   label: string
   labelClasses: string
@@ -62,6 +69,7 @@ export interface AppThemeDisplayState {
   selectedValue: string
   activeLabel: string
   activeColor: string
+  activeColors: string[]
   activeForeground: string
   customColor: string
   customError: string
@@ -101,6 +109,7 @@ export interface UiStoreState {
     rows: CountsRow[]
     totalsByLine: CountsTotals
     error: string
+    prideVehicles: PrideVehicleView[]
   }
   alerts: {
     items: AlertView[]
@@ -181,6 +190,7 @@ export function createUiStoreState(): UiStoreState {
       selectedValue: 'preset:commuter_rail',
       activeLabel: 'Commuter Rail',
       activeColor: '#7B388C',
+      activeColors: ['#7B388C'],
       activeForeground: '#FFFFFF',
       customColor: '#7B388C',
       customError: ''
@@ -189,7 +199,8 @@ export function createUiStoreState(): UiStoreState {
     counts: {
       rows: [],
       totalsByLine: { ...defaultTotals },
-      error: ''
+      error: '',
+      prideVehicles: []
     },
     alerts: {
       items: [],
@@ -399,6 +410,13 @@ export function setCountsError(state: UiStoreState, message: string): void {
   state.counts.rows = []
   state.counts.totalsByLine = { ...defaultTotals }
   state.counts.error = message
+}
+
+export function setCountsPrideVehicles(
+  state: UiStoreState,
+  vehicles: PrideVehicleView[]
+): void {
+  state.counts.prideVehicles = vehicles
 }
 
 export function setAlertsItems(state: UiStoreState, items: AlertView[]): void {

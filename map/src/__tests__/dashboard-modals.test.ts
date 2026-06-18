@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 
 import {
   buildCountsRows,
+  buildPrideVehicleViews,
   getSeverityMeta,
   normalizeAlertsResponse
 } from '../dashboard-modals'
@@ -40,6 +41,42 @@ describe('dashboard modal helpers', () => {
       CR: 0,
       total: 4
     })
+  })
+
+  it('builds Pride vehicle views from carriage ids', () => {
+    const result = buildPrideVehicleViews([
+      {
+        id: 'G-10000',
+        geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
+        properties: {
+          route: 'Green-B',
+          headsign: 'Government Center',
+          status: 'IN_TRANSIT_TO',
+          carriages: ['3706', '3865'],
+          'marker-symbol': 'rail'
+        }
+      },
+      {
+        id: 'G-10001',
+        geometry: { type: 'Point', coordinates: [-71.07, 42.35] },
+        properties: {
+          route: 'Green-C',
+          headsign: 'Cleveland Circle',
+          status: 'STOPPED_AT',
+          carriages: ['3904', '3920'],
+          'marker-symbol': 'rail'
+        }
+      }
+    ])
+
+    expect(result).toEqual([
+      {
+        id: 'G-10000',
+        route: 'Green-B',
+        headsign: 'Government Center',
+        status: 'In Transit'
+      }
+    ])
   })
 
   it('normalizes alerts payload shapes', () => {

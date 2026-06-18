@@ -2,6 +2,7 @@ export interface AppThemePreset {
   readonly key: string
   readonly label: string
   readonly color: string
+  readonly colors?: readonly string[]
 }
 
 export interface AppThemePresetGroup {
@@ -22,6 +23,88 @@ export const APP_THEME_PRESET_GROUPS: readonly AppThemePresetGroup[] = [
       { key: 'capeflyer', label: 'CapeFLYER', color: '#78BC42' },
       { key: 'bus', label: 'Bus', color: '#FFFF00' },
       { key: 'commuter_rail', label: 'Commuter Rail', color: '#7B388C' }
+    ]
+  },
+  {
+    label: 'Pride Colors',
+    presets: [
+      {
+        key: 'pride',
+        label: 'Pride',
+        color: '#E40303',
+        colors: [
+          '#E40303',
+          '#FF8C00',
+          '#FFED00',
+          '#008026',
+          '#24408E',
+          '#732982'
+        ]
+      },
+      {
+        key: 'lesbian',
+        label: 'Lesbian',
+        color: '#D62900',
+        colors: [
+          '#D62900',
+          '#EF7627',
+          '#FF9B55',
+          '#FFFFFF',
+          '#D461A6',
+          '#B55690',
+          '#A50062'
+        ]
+      },
+      {
+        key: 'gay_mlm',
+        label: 'Gay Man',
+        color: '#078D70',
+        colors: [
+          '#078D70',
+          '#26CEAA',
+          '#98E8C1',
+          '#FFFFFF',
+          '#7BADE2',
+          '#5049CC',
+          '#3D1A78'
+        ]
+      },
+      {
+        key: 'bi',
+        label: 'Bi',
+        color: '#D60270',
+        colors: ['#D60270', '#9B4F96', '#0038A8']
+      },
+      {
+        key: 'transgender',
+        label: 'Transgender',
+        color: '#55CDFC',
+        colors: ['#55CDFC', '#F7A8B8', '#FFFFFF', '#F7A8B8', '#55CDFC']
+      },
+      {
+        key: 'pan',
+        label: 'Pan',
+        color: '#FF1B8D',
+        colors: ['#FF1B8D', '#FFDA00', '#1BB3FF']
+      },
+      {
+        key: 'asexual',
+        label: 'Asexual',
+        color: '#000000',
+        colors: ['#000000', '#A4A4A4', '#FFFFFF', '#810081']
+      },
+      {
+        key: 'aromantic',
+        label: 'Aromantic',
+        color: '#3AA63F',
+        colors: ['#3AA63F', '#ABD47A', '#FFFFFF', '#AAAAAA', '#000000']
+      },
+      {
+        key: 'nonbinary',
+        label: 'Nonbinary',
+        color: '#FFF430',
+        colors: ['#FFF430', '#FFFFFF', '#9C59D1', '#000000']
+      }
     ]
   },
   {
@@ -149,6 +232,19 @@ export function getThemeColor(selection: AppThemeSelection): string {
   return getPresetTheme(selection.preset).color
 }
 
+export function getThemeColors(selection: AppThemeSelection): string[] {
+  if (selection.mode === 'custom') {
+    return [getThemeColor(selection)]
+  }
+
+  const preset = getPresetTheme(selection.preset)
+  const colors = preset.colors || [preset.color]
+  const normalized = colors
+    .map((color) => normalizeHexColor(color))
+    .filter((color): color is string => color !== null)
+  return normalized.length > 0 ? normalized : [getThemeColor(selection)]
+}
+
 export function getThemeLabel(selection: AppThemeSelection): string {
   if (selection.mode === 'custom') return 'Custom'
   return getPresetTheme(selection.preset).label
@@ -199,11 +295,21 @@ export function getReadableForeground(hexColor: string): '#000000' | '#FFFFFF' {
   return blackContrast >= whiteContrast ? '#000000' : '#FFFFFF'
 }
 
-export function applyAppTheme(color: string): void {
+export function applyAppTheme(theme: string | AppThemeSelection): void {
+  const themeColors =
+    typeof theme === 'string'
+      ? [normalizeHexColor(theme)].filter((color): color is string =>
+          Boolean(color)
+        )
+      : getThemeColors(theme)
   const normalized =
-    normalizeHexColor(color) || getThemeColor(DEFAULT_APP_THEME_SELECTION)
+    themeColors[0] || getThemeColor(DEFAULT_APP_THEME_SELECTION)
+  const colorStops = themeColors.join(', ')
+  const isMultiColorTheme = themeColors.length > 1
   const { r, g, b } = hexToRgb(normalized)
-  const foreground = getReadableForeground(normalized)
+  const foreground = isMultiColorTheme
+    ? '#FFFFFF'
+    : getReadableForeground(normalized)
   const foregroundRgb = foreground === '#000000' ? '0 0 0' : '255 255 255'
   const iconFilter = foreground === '#000000' ? 'none' : 'invert(1)'
   const focusColor = foreground === '#000000' ? '#111827' : '#FFFFFF'
@@ -214,6 +320,21 @@ export function applyAppTheme(color: string): void {
   const badgeForeground = getReadableForeground(badgeBackground)
 
   document.documentElement.style.setProperty('--app-theme-color', normalized)
+  document.documentElement.style.setProperty(
+    '--app-theme-color-stops',
+    colorStops
+  )
+  document.documentElement.style.setProperty(
+    '--app-theme-surface',
+    isMultiColorTheme ? `linear-gradient(90deg, ${colorStops})` : normalized
+  )
+  document.documentElement.style.setProperty(
+    '--app-theme-accent-surface',
+    isMultiColorTheme ? `linear-gradient(90deg, ${colorStops})` : normalized
+  )
+  document.documentElement.dataset.appThemePalette = isMultiColorTheme
+    ? 'multi'
+    : 'single'
   document.documentElement.style.setProperty(
     '--app-theme-rgb',
     `${r} ${g} ${b}`

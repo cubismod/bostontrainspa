@@ -635,7 +635,7 @@
       >
         <span
           class="h-8 w-8 shrink-0 rounded-full border-2"
-          :style="`background-color: ${$store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
+          :style="`background: ${$store.ui.appTheme.activeColors.length > 1 ? `linear-gradient(90deg, ${$store.ui.appTheme.activeColors.join(', ')})` : $store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
           aria-hidden="true"
         ></span>
         <div class="min-w-0">
@@ -670,7 +670,7 @@
                 />
                 <span
                   class="h-4 w-4 rounded-full border border-white/40"
-                  :style="`background-color: ${preset.color}`"
+                  :style="`background: ${preset.colors && preset.colors.length > 1 ? `linear-gradient(90deg, ${preset.colors.join(', ')})` : preset.color}`"
                   aria-hidden="true"
                 ></span>
                 <span x-text="preset.label">Commuter Rail</span>
@@ -876,6 +876,54 @@
           </tfoot>
         </table>
       </div>
+      <section
+        class="counts-pride-section mt-4"
+        x-show="$store.ui.counts.prideVehicles.length > 0"
+        x-cloak
+      >
+        <div class="flex items-center justify-between gap-3">
+          <h3
+            class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200"
+          >
+            MBTA Pride Train
+          </h3>
+          <span
+            class="counts-pride-badge"
+            x-text="$store.ui.counts.prideVehicles.length"
+          ></span>
+        </div>
+        <div class="mt-2 space-y-2">
+          <template
+            x-for="vehicle in $store.ui.counts.prideVehicles"
+            :key="vehicle.id"
+          >
+            <div class="counts-pride-card">
+              <div class="min-w-0">
+                <div class="truncate text-sm font-semibold text-slate-50">
+                  <span x-text="vehicle.route"></span>
+                  <span class="text-slate-400">to</span>
+                  <span x-text="vehicle.headsign"></span>
+                </div>
+                <div
+                  class="mt-0.5 truncate text-[0.7rem] text-slate-300"
+                  x-text="vehicle.status"
+                ></div>
+              </div>
+              <button
+                class="counts-pride-button"
+                type="button"
+                :data-pride-vehicle-id="vehicle.id"
+                :aria-label="`Navigate to Pride train ${vehicle.route}`"
+              >
+                <span class="material-symbols-rounded" aria-hidden="true"
+                  >near_me</span
+                >
+                <span>Go</span>
+              </button>
+            </div>
+          </template>
+        </div>
+      </section>
     </div>
   </div>
 

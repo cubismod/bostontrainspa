@@ -58,6 +58,9 @@
   --app-control-radius: 0.45rem;
   --app-panel-radius: 0.7rem;
   --app-theme-color: #7b388c;
+  --app-theme-color-stops: #7b388c;
+  --app-theme-surface: #7b388c;
+  --app-theme-accent-surface: #7b388c;
   --app-theme-rgb: 123 56 140;
   --app-theme-foreground: #ffffff;
   --app-theme-foreground-rgb: 255 255 255;
@@ -80,7 +83,7 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background-color: var(--app-theme-color);
+  background: var(--app-theme-surface);
   font-family: var(--app-font-sans);
   font-feature-settings:
     'tnum' 1,
@@ -165,7 +168,7 @@ main h3 {
   min-height: 3rem;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 58%),
-    var(--app-theme-color);
+    var(--app-theme-surface);
   box-shadow:
     0 1px 0 rgb(var(--app-theme-foreground-rgb) / 0.22) inset,
     0 10px 20px rgb(2 6 23 / 0.18);
@@ -188,11 +191,11 @@ main h3 {
 }
 
 .app-safe-area-chrome {
-  background-color: var(--app-theme-color);
+  background: var(--app-theme-surface);
 }
 
 .app-bottom-safe-area-chrome {
-  background-color: var(--app-theme-color);
+  background: var(--app-theme-surface);
 }
 
 .app-bottom-menu {
@@ -205,7 +208,7 @@ main h3 {
       rgb(var(--app-theme-foreground-rgb) / 0.08),
       transparent 22px
     ),
-    rgb(var(--app-theme-rgb) / 0.96);
+    var(--app-theme-surface);
   border-top-color: rgb(var(--app-theme-foreground-rgb) / 0.26);
   color: var(--app-theme-foreground);
   box-shadow:
@@ -284,7 +287,51 @@ main h3 {
 
 .app-theme-preset:has(input:checked) {
   border-color: var(--app-theme-color);
-  background-color: rgb(var(--app-theme-rgb) / 0.18);
+  background:
+    linear-gradient(rgb(15 23 42 / 0.82), rgb(15 23 42 / 0.82)),
+    var(--app-theme-surface);
+}
+
+:root[data-app-theme-palette='multi'] .app-top-chrome::after {
+  background: linear-gradient(90deg, var(--app-theme-color-stops));
+}
+
+:root[data-app-theme-palette='multi'] .app-top-chrome {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.2) inset,
+    0 3px 0 0 transparent,
+    0 10px 20px rgb(2 6 23 / 0.18);
+}
+
+:root[data-app-theme-palette='multi'] .app-chrome-button,
+:root[data-app-theme-palette='multi'] .app-bottom-chip,
+:root[data-app-theme-palette='multi'] .app-status-pill {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)),
+    rgb(15 23 42 / 0.82) !important;
+  border-color: rgb(255 255 255 / 0.34) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+:root[data-app-theme-palette='multi'] .app-chrome-button:hover {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08)),
+    rgb(15 23 42 / 0.92) !important;
+  border-color: rgb(255 255 255 / 0.5) !important;
+}
+
+:root[data-app-theme-palette='multi'] .app-chrome-subtle-text {
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+}
+
+:root[data-app-theme-palette='multi'] .app-bottom-menu {
+  box-shadow:
+    0 -2px 0 var(--app-theme-color),
+    0 -5px 0 -2px #ff8c00,
+    0 -8px 0 -4px #ffed00,
+    0 -14px 30px rgb(2 6 23 / 0.18);
 }
 
 .app-chrome-muted-text {
@@ -720,6 +767,68 @@ main h3 {
   border-radius: 4px !important;
 }
 
+.counts-pride-section {
+  padding: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background:
+    linear-gradient(#111827, #111827) padding-box,
+    conic-gradient(
+        #e40303,
+        #ff8c00,
+        #ffed00,
+        #008026,
+        #24408e,
+        #732982,
+        #e40303
+      )
+      border-box;
+}
+
+.counts-pride-badge {
+  display: inline-flex;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111827;
+  font-weight: 800;
+}
+
+.counts-pride-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.counts-pride-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.12);
+  color: #ffffff;
+  font-weight: 700;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.counts-pride-button:hover {
+  border-color: rgb(255 255 255 / 0.36);
+  background: rgb(255 255 255 / 0.18);
+}
+
 /* ===== Third-party hooks: popup link ===== */
 .popup-link {
   color: #1d4ed8;
@@ -785,6 +894,58 @@ main h3 {
   border: 0;
 }
 
+.vehicle-pride-icon {
+  background: transparent;
+  border: 0;
+}
+
+.vehicle-pride-icon__ring {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.vehicle-pride-icon__ring::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 999px;
+  background: conic-gradient(
+    #e40303,
+    #ff8c00,
+    #ffed00,
+    #008026,
+    #24408e,
+    #732982,
+    #e40303
+  );
+  z-index: -1;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.45));
+  transform: rotate(0deg);
+  animation: pride-ring-spin 6s linear infinite;
+}
+.vehicle-pride-icon__image {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@keyframes pride-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .vehicle-triangle-icon__shape {
   display: block;
   position: relative;
@@ -809,6 +970,18 @@ main h3 {
   inset: 0;
   background-color: #ffffff;
   z-index: 0;
+}
+
+.vehicle-triangle-icon--pride .vehicle-triangle-icon__shape::before {
+  background: conic-gradient(
+    #e40303,
+    #ff8c00,
+    #ffed00,
+    #008026,
+    #24408e,
+    #732982,
+    #e40303
+  );
 }
 
 .vehicle-triangle-icon__shape::after {
@@ -845,6 +1018,58 @@ main h3 {
   min-width: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.popup-content-shell--pride {
+  margin: -2px;
+  padding: 8px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    conic-gradient(
+        #e40303,
+        #ff8c00,
+        #ffed00,
+        #008026,
+        #24408e,
+        #732982,
+        #e40303
+      )
+      border-box;
+}
+
+.popup-pride-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    #e40303,
+    #ff8c00,
+    #ffed00,
+    #008026,
+    #24408e,
+    #732982
+  );
+  color: #ffffff;
+  font-family: var(--app-font-sans);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.4);
+  vertical-align: middle;
+}
+
+.popup-pride-row {
+  margin-bottom: 0.25rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid rgb(15 23 42 / 0.12);
+  border-left: 4px solid #732982;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgb(255 237 0 / 0.24), #ffffff);
 }
 
 @media (max-width: 480px) {

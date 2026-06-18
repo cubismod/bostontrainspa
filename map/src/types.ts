@@ -15,7 +15,7 @@ export interface VehicleFeature {
     speed?: number
     approximate_speed?: boolean
     occupancy_status?: string
-    carriages?: string[]
+    carriages?: string[] | null
     stop_eta?: string
     'stop-coordinates'?: number[] | null
     name?: string
