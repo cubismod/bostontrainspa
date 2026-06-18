@@ -510,7 +510,6 @@ type PopupVehicleState = {
   alertsHtml: string
   alertsCount: number
   alertsVisible: boolean
-  showStop: boolean
   showTrack: boolean
   trackAction: 'track-vehicle' | 'untrack-vehicle'
   trackLabel: string
@@ -723,7 +722,7 @@ export function buildVehiclePopupContent(
     <div class="space-y-1 text-sm">
       <div class="popup-pride-row" x-show="prideVehicle"><span class="${popupColorClasses.valueText}" x-text="prideDescription"></span></div>
       <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> <span x-html="stopHtml"></span></div>
-      <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>`
+      <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
       <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}" x-text="status"></span></div>
       <div x-show="vehicleId"><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}" x-text="vehicleId"></span></div>
       <div x-show="eta"><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}" x-text="eta"></span></div>

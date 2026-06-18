@@ -3,7 +3,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import {
   buildCountsRows,
   buildPrideVehicleViews,
-  formatRelativeAlertTime,
   getSeverityMeta,
   normalizeAlertsResponse
 } from '../dashboard-modals'
