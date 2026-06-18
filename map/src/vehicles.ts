@@ -19,7 +19,7 @@ interface VehicleTableRow {
   eta: string
   carriagesHtml: string
   sortRoute: string
-  sortId: number
+  sortId: string
 }
 
 function featureToRow(f: VehicleFeature): VehicleTableRow {
@@ -37,7 +37,7 @@ function featureToRow(f: VehicleFeature): VehicleTableRow {
     eta: f.properties.stop_eta || '—',
     carriagesHtml: renderCarriagePills(f.properties.carriages, route),
     sortRoute: route,
-    sortId: parseInt(id, 10) || 0
+    sortId: id
   }
 }
 
@@ -64,7 +64,7 @@ function vehiclesTableApp() {
           return a.sortRoute.localeCompare(b.sortRoute) * dir
         }
         if (col === 'id') {
-          return (a.sortId - b.sortId) * dir
+          return a.sortId.localeCompare(b.sortId) * dir
         }
         const aVal = String((a as unknown as Record<string, string>)[col] || '')
         const bVal = String((b as unknown as Record<string, string>)[col] || '')
