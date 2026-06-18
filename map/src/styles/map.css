@@ -1105,3 +1105,44 @@ main h3 {
   line-height: 1.4;
   white-space: nowrap;
 }
+
+/* ===== Mobile responsive ===== */
+@media (max-width: 768px) {
+}
+
+@media (max-width: 480px) {
+}
+
+/* ===== Reduced motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  .bl::after,
+  .gl::after,
+  .rl::after,
+  .ol::after,
+  .cr::after,
+  .sl::after {
+    display: none !important;
+  }
+}
+
+/* Vehicles page table */
+.vehicles-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.vehicles-table th {
+  user-select: none;
+  white-space: nowrap;
+}
+
+.route-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
