@@ -116,6 +116,7 @@ import {
   setVehicleIconToggleLabel
 } from './ui-store'
 import { getCookie, return_colors, setCookie } from './utils'
+import { getFeaturesArray } from './map-utils'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
@@ -168,23 +169,7 @@ map.on('popupclose', () => {
 
 const { vehiclesUrl: vehicles_url, bosUrl: bos_url, mtKey } = getConfig()
 
-/**
- * Normalizes vehicle collections from array or id-keyed object payloads into
- * a flat array for downstream rendering.
- *
- * @param features - Vehicle collection in snapshot or map form.
- * @returns Normalized feature array.
- */
-function getFeaturesArray(
-  features: VehicleFeature[] | Record<string, VehicleFeature> | null | undefined
-): VehicleFeature[] {
-  if (Array.isArray(features)) {
-    return features
-  } else if (features && typeof features === 'object') {
-    return Object.values(features)
-  }
-  return []
-}
+
 
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
