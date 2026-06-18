@@ -5,7 +5,6 @@ import {
   buildVehiclePopupContent,
   createIconForFeature,
   getCachedAlerts,
-  getMarkerOpacity,
   getVehicleRenderState,
   onEachFeature,
   pointToLayer
@@ -104,7 +103,7 @@ export function updateMarkers(features: VehicleFeature[]): void {
       if (newIcon) {
         existingMarker.setIcon(newIcon)
       }
-      existingMarker.setOpacity(getMarkerOpacity(feature))
+      existingMarker.setOpacity(1.0)
     } else {
       const marker = pointToLayer(feature, latlng)
       currentMarkers.set(markerKey, marker)
@@ -144,7 +143,7 @@ export function updateMarkers(features: VehicleFeature[]): void {
  * @param feature - Vehicle feature represented by the popup.
  * @returns Rendered popup markup.
  */
-export function buildPopupContent(feature: VehicleFeature): string {
+function buildPopupContent(feature: VehicleFeature): string {
   return buildVehiclePopupContent(
     feature,
     getCachedAlerts(),

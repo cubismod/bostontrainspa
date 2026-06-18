@@ -6,10 +6,10 @@ import {
 } from './app-theme'
 
 export type MapStylePreference = 'basic' | 'streets' | 'openstreetmap'
-export type ColorModePreference = 'light' | 'dark'
-export type VehicleIconPreference = 'vehicle' | 'triangle'
-export type ClusteringPreference = 'enabled' | 'disabled'
-export type AppThemePreference =
+type ColorModePreference = 'light' | 'dark'
+type VehicleIconPreference = 'vehicle' | 'triangle'
+type ClusteringPreference = 'enabled' | 'disabled'
+type AppThemePreference =
   | { mode: 'preset'; preset: AppThemePresetKey }
   | { mode: 'custom' }
 

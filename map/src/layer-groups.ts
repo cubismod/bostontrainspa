@@ -20,25 +20,6 @@ type MarkerClusterSource = {
   markerClusterGroup?: unknown
 }
 
-type ClusterFactoryAvailabilityContext = {
-  moduleHasFactory: boolean
-  globalHasFactory: boolean
-  hasWindowLeaflet: boolean
-}
-
-export function buildClusterFactoryAvailabilityContext(
-  leafletModule: MarkerClusterSource,
-  globalLeaflet: MarkerClusterSource | null
-): ClusterFactoryAvailabilityContext {
-  return {
-    moduleHasFactory: typeof leafletModule.markerClusterGroup === 'function',
-    globalHasFactory: Boolean(
-      globalLeaflet && typeof globalLeaflet.markerClusterGroup === 'function'
-    ),
-    hasWindowLeaflet: Boolean(globalLeaflet)
-  }
-}
-
 export function resolveMarkerClusterFactory(
   leafletModule: MarkerClusterSource,
   globalLeaflet: MarkerClusterSource | null

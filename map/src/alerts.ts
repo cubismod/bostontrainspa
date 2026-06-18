@@ -107,17 +107,3 @@ export function alertSeverityToClass(severity: number): string {
   }
   return 'severity-default'
 }
-
-let cachedAlerts: Alert[] = []
-let alertsFetchTime = 0
-const ALERTS_CACHE_TTL = 60000
-
-export async function getAlertsWithCache(baseUrl: string): Promise<Alert[]> {
-  const now = Date.now()
-  if (cachedAlerts.length && now - alertsFetchTime < ALERTS_CACHE_TTL) {
-    return cachedAlerts
-  }
-  cachedAlerts = await fetchAlerts(baseUrl)
-  alertsFetchTime = now
-  return cachedAlerts
-}

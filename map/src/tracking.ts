@@ -8,7 +8,7 @@ import {
 import type { VehicleFeature } from './types'
 import { niceStatus, return_colors } from './utils'
 
-export type GetFeaturesFn = () => VehicleFeature[]
+type GetFeaturesFn = () => VehicleFeature[]
 
 type TrackedVehicleDisplay = {
   label: string | null
@@ -17,7 +17,7 @@ type TrackedVehicleDisplay = {
   speedTier: SpeedTier | null
 }
 
-export type SpeedTier = 'slow' | 'moderate' | 'fast' | 'very-fast'
+type SpeedTier = 'slow' | 'moderate' | 'fast' | 'very-fast'
 
 export const RANDOM_TRACK_INTERVAL_MS = 10_000
 
@@ -155,7 +155,7 @@ export function setTrackedDisplayFromFeature(
   trackedVehicleSpeedTier = display?.speedTier || null
 }
 
-export function clearTrackingOverlays(map: L.Map): void {
+function clearTrackingOverlays(map: L.Map): void {
   if (trackedHalo) {
     map.removeLayer(trackedHalo)
     trackedHalo = null
@@ -207,10 +207,7 @@ export function trackById(
   updateStatus()
 }
 
-export function refreshTrackedOverlays(
-  map: L.Map,
-  getFeatures: GetFeaturesFn
-): void {
+function refreshTrackedOverlays(map: L.Map, getFeatures: GetFeaturesFn): void {
   if (!trackedVehicleId) return
   const marker =
     currentMarkers.get(String(trackedVehicleId)) ||

@@ -1,37 +1,3 @@
-declare module 'leaflet-easybutton' {
-  import * as L from 'leaflet'
-
-  interface EasyButtonOptions {
-    position?: L.ControlPosition
-    id?: string
-    type?: 'replace' | 'animate'
-    states?: EasyButtonState[]
-    leafletClasses?: boolean
-    tagName?: string
-  }
-
-  interface EasyButtonState {
-    stateName?: string
-    onClick?: (btn: EasyButton, map: L.Map) => void
-    title?: string
-    icon?: string
-  }
-
-  class EasyButton extends L.Control {
-    constructor(
-      icon: string,
-      onClick: (btn: EasyButton, map: L.Map) => void,
-      title?: string,
-      id?: string
-    )
-    state(stateName: string): EasyButton
-    enable(): EasyButton
-    disable(): EasyButton
-  }
-
-  export default EasyButton
-}
-
 declare module '@petoc/leaflet-double-touch-drag-zoom' {
   import * as L from 'leaflet'
 
@@ -113,8 +79,6 @@ declare module 'alpinejs' {
   const Alpine: AlpineLike
   export default Alpine
 }
-
-declare const __APP_RELEASE__: string
 
 interface ImportMetaEnv {
   readonly MODE: string

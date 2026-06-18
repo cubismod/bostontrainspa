@@ -1,4 +1,4 @@
-export type RetryOptions = {
+type RetryOptions = {
   maxRetries: number
   baseDelayMs: number
   maxDelayMs: number

@@ -1,4 +1,4 @@
-export interface DomRefs {
+interface DomRefs {
   trackingLabel: HTMLSpanElement | null
   trackingStatusText: HTMLSpanElement | null
   trackingSpeedText: HTMLSpanElement | null
@@ -100,8 +100,4 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null
   }
   return cached
-}
-
-export function resetDomRefs(): void {
-  cached = null
 }

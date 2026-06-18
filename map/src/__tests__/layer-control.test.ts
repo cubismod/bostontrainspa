@@ -7,7 +7,6 @@ import {
   getLayerKeyFromDisplayName,
   getVehicleLayerKeyForRoute,
   isOffHours,
-  shouldShowLayersWarning,
   shouldShowOffHoursWarning
 } from '../layer-control'
 
@@ -72,21 +71,6 @@ describe('layer-control helpers', () => {
         blue: {} as L.LayerGroup
       })
     ).toBe(true)
-  })
-
-  it('computes warning visibility flags without DOM access', () => {
-    expect(
-      shouldShowLayersWarning({
-        'vehicles-red': false,
-        'vehicles-blue': false,
-        'vehicles-green': false,
-        'vehicles-orange': false,
-        'vehicles-silver': false,
-        'vehicles-commuter': false,
-        'vehicles-amtrak': false
-      })
-    ).toBe(true)
-    expect(shouldShowLayersWarning({ 'vehicles-red': true })).toBe(false)
   })
 })
 

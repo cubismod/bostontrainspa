@@ -64,14 +64,6 @@ const popupLayoutClasses: PopupLayoutClasses = {
   shell: 'popup-content-shell'
 }
 
-export function getPopupColorClasses(): PopupColorClasses {
-  return popupColorClasses
-}
-
-export function getPopupLayoutClasses(): PopupLayoutClasses {
-  return popupLayoutClasses
-}
-
 export function clearIconCache(): void {
   iconCache.clear()
 }
@@ -317,7 +309,7 @@ export function getCachedAlerts(): Alert[] {
   return cachedAlerts
 }
 
-export function ensureAlertsLoaded(): void {
+function ensureAlertsLoaded(): void {
   if (alertsLoaded) return
   alertsLoaded = true
   fetchAlerts(vehicles_url).then((alerts) => {
@@ -364,13 +356,6 @@ export function getIconName(props: {
     default:
       return 'bus-yellow'
   }
-}
-
-export function getMarkerOpacity(feature: VehicleFeature): number {
-  if (feature.properties['marker-symbol'] === 'building') {
-    return 1
-  }
-  return 1.0
 }
 
 /**
@@ -427,7 +412,7 @@ export function pointToLayer(
   return L.marker(adjustedLatLng, {
     icon: leafletIcon || undefined,
     title: `${feature.id} ${feature.properties.route} ${status} ${station}`,
-    opacity: getMarkerOpacity(feature),
+    opacity: 1.0,
     zIndexOffset: zIndex,
     riseOnHover: true,
     riseOffset: 2000
@@ -584,7 +569,7 @@ function buildStopPopupContent(stopName: string): string {
   )
 }
 
-export function isAmtrakRoute(route: string | undefined): boolean {
+function isAmtrakRoute(route: string | undefined): boolean {
   if (!route) return false
   return (
     route === 'Amtrak' ||

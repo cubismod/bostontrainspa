@@ -25,12 +25,6 @@ export interface VehicleFeature {
     bearing?: number
   }
 }
-
-export interface RouteMapping {
-  svg: string
-  alt: string
-}
-
 export interface DiffApiResponse {
   updated: Record<string, VehicleFeature>
   removed: string[]

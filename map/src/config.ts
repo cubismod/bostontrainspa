@@ -1,4 +1,4 @@
-export interface AppConfig {
+interface AppConfig {
   vehiclesUrl: string
   bosUrl: string
   mtKey: string

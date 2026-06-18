@@ -1,20 +1,7 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
-import { execSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
-
-const release = (() => {
-  try {
-    return execSync('git rev-parse --short HEAD', {
-      stdio: ['ignore', 'pipe', 'ignore']
-    })
-      .toString()
-      .trim()
-  } catch {
-    return 'unknown'
-  }
-})()
 
 export default defineConfig({
   plugins: [tailwindcss()],
@@ -56,8 +43,7 @@ export default defineConfig({
     legalComments: 'none'
   },
   define: {
-    global: 'globalThis',
-    __APP_RELEASE__: JSON.stringify(release)
+    global: 'globalThis'
   },
   envPrefix: ['VITE_', 'MT_', 'VEHICLES_', 'BOS_'],
   resolve: {

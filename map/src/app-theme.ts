@@ -1,11 +1,11 @@
-export interface AppThemePreset {
+interface AppThemePreset {
   readonly key: string
   readonly label: string
   readonly color: string
   readonly colors?: readonly string[]
 }
 
-export interface AppThemePresetGroup {
+interface AppThemePresetGroup {
   readonly label: string
   readonly presets: readonly AppThemePreset[]
 }
@@ -215,7 +215,7 @@ export function normalizeHexColor(value: string): string | null {
   return `#${hex.toUpperCase()}`
 }
 
-export function getPresetTheme(presetKey: AppThemePresetKey): AppThemePreset {
+function getPresetTheme(presetKey: AppThemePresetKey): AppThemePreset {
   return (
     APP_THEME_PRESETS.find((preset) => preset.key === presetKey) ||
     APP_THEME_PRESETS[APP_THEME_PRESETS.length - 1]
@@ -250,7 +250,7 @@ export function getThemeLabel(selection: AppThemeSelection): string {
   return getPresetTheme(selection.preset).label
 }
 
-export function hexToRgb(hexColor: string): {
+function hexToRgb(hexColor: string): {
   r: number
   g: number
   b: number
@@ -269,7 +269,7 @@ function toLinearRgbChannel(value: number): number {
   return ((normalized + 0.055) / 1.055) ** 2.4
 }
 
-export function getRelativeLuminance(hexColor: string): number {
+function getRelativeLuminance(hexColor: string): number {
   const { r, g, b } = hexToRgb(hexColor)
   return (
     0.2126 * toLinearRgbChannel(r) +

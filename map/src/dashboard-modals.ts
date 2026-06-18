@@ -135,7 +135,7 @@ export function getSeverityMeta(severity: number): {
   return { styles: 'border-sky-500 bg-sky-500/10', text: 'Info' }
 }
 
-export function formatRelativeAlertTime(timestamp: string): string {
+function formatRelativeAlertTime(timestamp: string): string {
   const parsed = Date.parse(timestamp)
   if (Number.isNaN(parsed)) return ''
   return formatDistanceToNow(parsed, { addSuffix: true })

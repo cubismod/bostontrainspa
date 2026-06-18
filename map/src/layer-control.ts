@@ -1,6 +1,6 @@
 import type * as L from 'leaflet'
 
-export const overlayLabelToKey: Record<string, string> = {
+const overlayLabelToKey: Record<string, string> = {
   '🟥 Red Line': 'vehicles-red',
   '🟦 Blue Line': 'vehicles-blue',
   '🟩 Green Line': 'vehicles-green',
@@ -122,10 +122,4 @@ export function checkAllVehicleLayerGroupsHidden(
     map.hasLayer(group)
   )
   return !anyVisible
-}
-
-export function shouldShowLayersWarning(
-  layerStates: Record<string, boolean>
-): boolean {
-  return checkAllVehicleLayersHidden(layerStates)
 }

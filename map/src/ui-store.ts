@@ -65,7 +65,7 @@ export interface TrackingDisplayState {
   stopVisible: boolean
 }
 
-export interface AppThemeDisplayState {
+interface AppThemeDisplayState {
   selectedValue: string
   activeLabel: string
   activeColor: string

@@ -1,4 +1,4 @@
-export type PopupActionHandlers = {
+type PopupActionHandlers = {
   moveToStop: (lat: number, lng: number) => void
   trackVehicle: (id: string) => void
   untrackVehicle: () => void

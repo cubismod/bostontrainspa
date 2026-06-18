@@ -32,49 +32,6 @@ export function niceStatus(status: string): string {
   return status
 }
 
-function getRouteLabel(route: string): string {
-  if (route === 'Red') return 'RL'
-  if (route === 'Blue') return 'BL'
-  if (route === 'Orange') return 'OL'
-  if (route === 'Mattapan') return 'M'
-  if (route.startsWith('Green-')) return 'GL-' + route.charAt(6)
-  if (route.startsWith('CR-')) return route.slice(3).toUpperCase()
-  if (route.startsWith('Boat-')) return route.slice(5)
-  return route
-}
-
-const DARK_TEXT_ROUTES = new Set(['#FD8A03', '#9A9C9D', '#FFFF00'])
-
-function getRouteBadgeColor(route: string): string {
-  if (/^\d/.test(route)) return '#FFFF00'
-  if (
-    route === 'Amtrak' ||
-    route.startsWith('Acela') ||
-    route.includes('Northeast Regional') ||
-    route.includes('Downeaster')
-  ) {
-    return '#00537e'
-  }
-  return return_colors(route)
-}
-
-function getRouteTextColor(route: string): string {
-  const bg = getRouteBadgeColor(route)
-  return DARK_TEXT_ROUTES.has(bg) ? '#000000' : '#FFFFFF'
-}
-
-export function getRouteBadgeHtml(route: string): string {
-  const label = getRouteLabel(route)
-  const bg = getRouteBadgeColor(route)
-  const fg = getRouteTextColor(route)
-  const escaped = label
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-  return `<span class="route-badge" style="background-color:${bg};color:${fg};">${escaped}</span>`
-}
-
 export function return_colors(route: string): string {
   if (route.startsWith('Green')) {
     return '#008150'

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import {
-  buildClusterFactoryAvailabilityContext,
   createClusterLayerGroup,
   createPlainVehicleLayerGroups,
   resolveMarkerClusterFactory
@@ -52,15 +51,5 @@ describe('layer-groups clustering safety', () => {
       'silver'
     ])
     expect(typeof groups.red.addLayer).toBe('function')
-  })
-
-  it('builds breadcrumb context for missing cluster factory', () => {
-    const context = buildClusterFactoryAvailabilityContext({}, null)
-
-    expect(context).toEqual({
-      moduleHasFactory: false,
-      globalHasFactory: false,
-      hasWindowLeaflet: false
-    })
   })
 })

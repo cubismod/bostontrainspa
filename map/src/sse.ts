@@ -1,7 +1,7 @@
 import type { VehicleFeature } from './types'
 import { applyDelta, isDeltaResponse } from './vehicle-delta'
 
-export interface SSECallbacks {
+interface SSECallbacks {
   onData: (
     data: {
       type?: string
@@ -19,7 +19,7 @@ export interface SSECallbacks {
   setLatestFeatures: (features: VehicleFeature[]) => void
 }
 
-export interface VehicleSSE {
+interface VehicleSSE {
   start: () => boolean
   stop: () => void
   handleVisibilityChange: () => void
