@@ -12,6 +12,7 @@ function createClusterIcon(cluster: any, lineType: string): L.DivIcon {
 
 type MarkerClusterFactory = (options: {
   maxClusterRadius: number
+  disableClusteringAtZoom?: number
   iconCreateFunction: (cluster: any) => L.DivIcon
 }) => L.LayerGroup
 
@@ -54,13 +55,15 @@ export function resolveMarkerClusterFactory(
 export function createClusterLayerGroup(
   lineType: string,
   radius: number,
-  markerClusterFactory: MarkerClusterFactory | null
+  markerClusterFactory: MarkerClusterFactory | null,
+  disableAtZoom?: number
 ): L.LayerGroup {
   if (!markerClusterFactory) {
     return L.layerGroup()
   }
   return markerClusterFactory({
     maxClusterRadius: radius,
+    disableClusteringAtZoom: disableAtZoom,
     iconCreateFunction: (cluster: any) => createClusterIcon(cluster, lineType)
   })
 }
@@ -180,7 +183,7 @@ export async function enableClustering(map: L.Map): Promise<void> {
     globalLeaflet
   )
   const makeClusterGroup = (lineType: string, radius: number) =>
-    createClusterLayerGroup(lineType, radius, markerClusterFactory)
+    createClusterLayerGroup(lineType, radius, markerClusterFactory, 16)
 
   const newGroups: Record<string, L.LayerGroup> = {
     red: makeClusterGroup('red', 30),
