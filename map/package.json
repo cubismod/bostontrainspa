@@ -43,7 +43,8 @@
   "sideEffects": [
     "*.css",
     "src/map.ts",
-    "src/main.ts"
+    "src/main.ts",
+    "src/vehicles.ts"
   ],
   "packageManager": "pnpm@10.34.3",
   "scripts": {
