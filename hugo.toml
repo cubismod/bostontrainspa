@@ -11,7 +11,7 @@ enableRobotsTXT = true
   vehicles_url = "https://api.bostontraintracker.com"
   bos_url = "https://bos.ryanwallace.cloud"
   mt_key = ""
-  pride_vehicle_ids = "3706,3859"
+  pride_vehicle_ids = "3706"
   rybbit_instance_url = "https://s.bostontraintracker.com"
   rybbit_site_id = "7c8e159da2b9"
 
