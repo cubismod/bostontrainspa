@@ -49,6 +49,7 @@ function vehiclesTableApp() {
     sortDirection: 'asc' as 'asc' | 'desc',
     connected: false,
     loading: true,
+    paused: false,
     sse: null as VehicleSSE | null,
 
     get filteredVehicles(): VehicleTableRow[] {
@@ -93,12 +94,17 @@ function vehiclesTableApp() {
       return this.sortDirection === 'asc' ? ' ▲' : ' ▼'
     },
 
+    togglePause() {
+      this.paused = !this.paused
+    },
+
     init() {
       const config = getConfig()
       this.sse = createVehicleSSE(
         `${config.vehiclesUrl}/vehicles/stream?delta=true`,
         {
           onData: (data) => {
+            if (this.paused) return
             const features = getFeaturesArray(data?.features)
             this.vehicles = features
               .filter((f) => f.geometry.type === 'Point')
