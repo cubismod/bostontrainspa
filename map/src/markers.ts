@@ -16,7 +16,7 @@ import {
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
 import { VehicleFeature } from './types'
-import { getRouteBadgeHtml, niceStatus, return_colors } from './utils'
+import { getRouteBadgeHtml, niceStatus, return_colors, isAmtrakRoute } from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
 const prideVehicleIds = new Set(getConfig().prideVehicleIds)
@@ -567,15 +567,6 @@ function buildStopPopupContent(stopName: string): string {
   }
   return sanitizePopupHtml(
     `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${sanitizePopupText(stopName)} Stop</div>${vehicleInfo}</div>`
-  )
-}
-
-function isAmtrakRoute(route: string | undefined): boolean {
-  if (!route) return false
-  return (
-    route === 'Amtrak' ||
-    route.startsWith('Acela') ||
-    route.includes('Northeast Regional')
   )
 }
 

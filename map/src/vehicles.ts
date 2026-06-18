@@ -3,7 +3,7 @@ import Alpine from 'alpinejs'
 import { createVehicleSSE, type VehicleSSE } from './sse'
 import { getConfig } from './config'
 import { getFeaturesArray } from './map-utils'
-import { getRouteBadgeHtml, niceStatus } from './utils'
+import { getRouteBadgeHtml, niceStatus, isAmtrakRoute } from './utils'
 import { getLineGroup, renderCarriagePills } from './carriages'
 import type { VehicleFeature } from './types'
 
@@ -107,17 +107,9 @@ function vehiclesTableApp() {
             if (this.paused) return
             const features = getFeaturesArray(data?.features)
             this.vehicles = features
-              .filter((f) => {
-                if (f.geometry.type !== 'Point') return false
-                const route = f.properties.route || ''
-                if (
-                  route === 'Amtrak' ||
-                  route.startsWith('Acela') ||
-                  route.includes('Northeast Regional')
-                )
-                  return false
-                return true
-              })
+              .filter(
+                (f) => f.geometry.type === 'Point' && !isAmtrakRoute(f.properties.route)
+              )
               .map(featureToRow)
             this.loading = false
           },

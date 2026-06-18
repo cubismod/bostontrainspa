@@ -100,3 +100,12 @@ export function getRouteBadgeHtml(route: string): string {
     .replace(/"/g, '&quot;')
   return `<span class="route-badge" style="background-color:${bg};color:${fg};">${escaped}</span>`
 }
+
+export function isAmtrakRoute(route: string | undefined): boolean {
+  if (!route) return false
+  return (
+    route === 'Amtrak' ||
+    route.startsWith('Acela') ||
+    route.includes('Northeast Regional')
+  )
+}
