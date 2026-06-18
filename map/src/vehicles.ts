@@ -1,4 +1,5 @@
 import './styles/map.css'
+import Alpine from 'alpinejs'
 import { createVehicleSSE, type VehicleSSE } from './sse'
 import { getConfig } from './config'
 import { getFeaturesArray } from './map-utils'
@@ -123,3 +124,5 @@ function vehiclesTableApp() {
 // Expose to Alpine.js
 ;(window as unknown as Record<string, unknown>).vehiclesTableApp =
   vehiclesTableApp
+
+Alpine.start()
