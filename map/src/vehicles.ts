@@ -107,7 +107,17 @@ function vehiclesTableApp() {
             if (this.paused) return
             const features = getFeaturesArray(data?.features)
             this.vehicles = features
-              .filter((f) => f.geometry.type === 'Point')
+              .filter((f) => {
+                if (f.geometry.type !== 'Point') return false
+                const route = f.properties.route || ''
+                if (
+                  route === 'Amtrak' ||
+                  route.startsWith('Acela') ||
+                  route.includes('Northeast Regional')
+                )
+                  return false
+                return true
+              })
               .map(featureToRow)
             this.loading = false
           },
