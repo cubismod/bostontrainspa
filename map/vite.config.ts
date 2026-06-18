@@ -26,8 +26,8 @@ export default defineConfig({
         entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',
         assetFileNames: (assetInfo) => {
-          if (assetInfo.names?.[0] === 'main.css') return 'app.css'
-          return '[name].[ext]'
+          if (assetInfo.names?.[0]?.endsWith('.css')) return 'app-[name].[ext]'
+          return '[name]-[hash].[ext]'
         },
         manualChunks: (id) => {
           if (!id.includes('node_modules')) return

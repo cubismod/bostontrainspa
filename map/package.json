@@ -48,8 +48,8 @@
   ],
   "packageManager": "pnpm@10.34.3",
   "scripts": {
-    "build": "vite build",
-    "build:dev": "vite build --mode development",
+    "build": "vite build && cat ../static/app-*.css > ../static/app.css && rm -f ../static/app-*.css",
+    "build:dev": "vite build --mode development && cat ../static/app-*.css > ../static/app.css && rm -f ../static/app-*.css",
     "dev": "vite",
     "lint": "eslint \"src/**/*.{ts,js}\"",
     "lint:fix": "eslint \"src/**/*.{ts,js}\" --fix",
