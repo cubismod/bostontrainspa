@@ -16,7 +16,7 @@ import {
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
 import { VehicleFeature } from './types'
-import { niceStatus, return_colors } from './utils'
+import { getRouteBadgeHtml, niceStatus, return_colors } from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
 const prideVehicleIds = new Set(getConfig().prideVehicleIds)
@@ -480,6 +480,7 @@ let allVehicleFeatures: VehicleFeature[] = []
 type PopupVehicleState = {
   id: string
   route: string
+  routeBadge: string
   prideVehicle: boolean
   prideDescription: string
   stopHtml: string
@@ -669,6 +670,7 @@ export function buildVehiclePopupContent(
   const popupState: PopupVehicleState = {
     id: sanitizePopupText(idStr),
     route: sanitizePopupText(feature.properties.route || ''),
+    routeBadge: getRouteBadgeHtml(feature.properties.route || ''),
     prideVehicle,
     prideDescription: sanitizePopupText(PRIDE_VEHICLE_POPUP_DESCRIPTION),
     stopHtml: stopDisplay,
@@ -701,7 +703,7 @@ export function buildVehiclePopupContent(
 
   return sanitizePopupHtml(`<div class="${popupShellClass}" x-data="window.__popupState('${encodedState}')">
     <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}">
-      <span x-text="route"></span>
+      <span x-html="routeBadge"></span>
       <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
     </h4>
     <div class="space-y-1 text-sm">
