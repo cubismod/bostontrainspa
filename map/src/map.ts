@@ -510,13 +510,23 @@ function processVehicleData(
       console.warn('processVehicleData: data is null/undefined')
       return
     }
-    const featuresArray = getFeaturesArray(data.features)
+    let featuresArray = getFeaturesArray(data.features)
     if (featuresArray.length === 0 && data.features) {
       console.warn(
         'processVehicleData: features array empty but data.features present'
       )
       return
     }
+    const staleCutoff = Date.now() - 20 * 60 * 1000
+    const commuterCutoff = Date.now() - 60 * 60 * 1000
+    featuresArray = featuresArray.filter((feature) => {
+      const updateTime = feature.properties.update_time
+      if (!updateTime) return true
+      const parsed = new Date(updateTime).getTime()
+      if (isNaN(parsed)) return true
+      const isCommuterRail = feature.properties.route?.startsWith('CR')
+      return parsed >= (isCommuterRail ? commuterCutoff : staleCutoff)
+    })
     updateVehicleFeatures(featuresArray)
     latestFeatures = featuresArray
     setCountsPrideVehicles(
