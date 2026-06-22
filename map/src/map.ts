@@ -58,6 +58,7 @@ import {
 } from './map-preferences'
 import {
   currentMarkers,
+  getVehicleIdForMarker,
   handleMarkerPopupOpen,
   setMarkerManagerMap,
   syncMarkerLayerGroups,
@@ -147,17 +148,20 @@ if (!isTouchDevice) {
 // Track popup open state
 let popupOpen = false
 let openPopupMarker: L.Marker | null = null
+let openPopupMarkerId: string | null = null
 map.on('popupopen', (e) => {
   popupOpen = true
   const marker = getPopupSourceMarker(e)
   if (marker) {
     openPopupMarker = marker as L.Marker
+    openPopupMarkerId = getVehicleIdForMarker(openPopupMarker)
     handleMarkerPopupOpen(openPopupMarker)
   }
 })
 map.on('popupclose', () => {
   popupOpen = false
   openPopupMarker = null
+  openPopupMarkerId = null
 })
 
 // Tracking overlays: keep minimal halo only (no extra panes)
@@ -561,9 +565,10 @@ function processVehicleData(
       if (handled || !savedTrackedVehicleId) {
         resumeTrackingPromptHandled = true
       }
-``    }
+      ;``
+    }
 
-    updateMarkers(featuresArray)
+    updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)
 
     const pausePopupUpdates = shouldPausePopupUpdates({
       popupOpen,

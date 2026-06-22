@@ -73,7 +73,20 @@ export function reattachMarkerToCluster(id: string | number): void {
  *
  * @param features - Latest vehicle features from the API.
  */
-export function updateMarkers(features: VehicleFeature[]): void {
+export function getVehicleIdForMarker(marker: L.Marker): string | null {
+  const feature = markerFeatureCache.get(marker)
+  if (!feature) return null
+  if (feature.id) return String(feature.id)
+  if (feature.geometry?.coordinates) {
+    return `${feature.geometry.coordinates[0]}-${feature.geometry.coordinates[1]}`
+  }
+  return null
+}
+
+export function updateMarkers(
+  features: VehicleFeature[],
+  skipPositionUpdateId?: string | null
+): void {
   const newMarkerIds = new Set<string>()
 
   const vehicleFeatures = features.filter(
@@ -95,7 +108,9 @@ export function updateMarkers(features: VehicleFeature[]): void {
     const renderState = getVehicleRenderState(feature, latlng)
 
     if (existingMarker) {
-      existingMarker.setLatLng(renderState.latlng)
+      if (markerKey !== skipPositionUpdateId) {
+        existingMarker.setLatLng(renderState.latlng)
+      }
 
       markerFeatureCache.set(existingMarker, feature)
 
