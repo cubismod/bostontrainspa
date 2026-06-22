@@ -561,17 +561,16 @@ function processVehicleData(
       if (handled || !savedTrackedVehicleId) {
         resumeTrackingPromptHandled = true
       }
-    }
+``    }
+
+    updateMarkers(featuresArray)
 
     const pausePopupUpdates = shouldPausePopupUpdates({
       popupOpen,
       isTracking: Boolean(trackedId())
     })
-    if (!pausePopupUpdates) {
-      updateMarkers(featuresArray)
-      if (popupOpen && openPopupMarker) {
-        handleMarkerPopupOpen(openPopupMarker)
-      }
+    if (!pausePopupUpdates && popupOpen && openPopupMarker) {
+      handleMarkerPopupOpen(openPopupMarker)
     }
     try {
       maybeEnableMapClustering()
