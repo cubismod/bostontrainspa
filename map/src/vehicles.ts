@@ -108,7 +108,9 @@ function vehiclesTableApp() {
             const features = getFeaturesArray(data?.features)
             this.vehicles = features
               .filter(
-                (f) => f.geometry.type === 'Point' && !isAmtrakRoute(f.properties.route)
+                (f) =>
+                  f.geometry.type === 'Point' &&
+                  !isAmtrakRoute(f.properties.route)
               )
               .map(featureToRow)
             this.loading = false

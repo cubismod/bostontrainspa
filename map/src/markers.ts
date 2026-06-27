@@ -16,7 +16,12 @@ import {
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
 import { VehicleFeature } from './types'
-import { getRouteBadgeHtml, niceStatus, return_colors, isAmtrakRoute } from './utils'
+import {
+  getRouteBadgeHtml,
+  niceStatus,
+  return_colors,
+  isAmtrakRoute
+} from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
 const prideVehicleIds = new Set(getConfig().prideVehicleIds)

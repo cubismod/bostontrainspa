@@ -2,15 +2,21 @@
 <!doctype html>
 <html lang="en">
   <head>
-    {{ $title := "Vehicles" | printf "%s | %s" .Title }}
-    {{ $description := "Live list of all active MBTA vehicles." }}
-    {{ $image := site.Params.social_image | default "/android-chrome-512x512.png" | absURL }}
+    {{ $title := "Vehicles" | printf "%s | %s" .Title }} {{ $description :=
+    "Live list of all active MBTA vehicles." }} {{ $image :=
+    site.Params.social_image | default "/android-chrome-512x512.png" | absURL }}
     {{ $publisher := site.Params.author | default site.Title }}
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#020617" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <meta name="apple-mobile-web-app-title" content="Train Tracker" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="description" content="{{ $description }}" />
@@ -41,20 +47,37 @@
       };
     </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 min-h-screen font-[var(--app-font-sans)]" style="padding-top: env(safe-area-inset-top)">
+  <body
+    class="bg-slate-950 text-slate-100 min-h-screen font-[var(--app-font-sans)]"
+    style="padding-top: env(safe-area-inset-top)"
+  >
     <div x-data="window.vehiclesTableApp()" x-init="init()">
       <!-- Header -->
-      <header class="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 backdrop-blur-md">
-        <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <header
+        class="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 backdrop-blur-md"
+      >
+        <div
+          class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6"
+        >
           <div class="flex items-center gap-3">
-            <a href="/" class="inline-flex items-center justify-center rounded-full border border-white/10 bg-white/5 p-2 transition hover:border-white/25 hover:bg-white/10" aria-label="Back to map">
+            <a
+              href="/"
+              class="inline-flex items-center justify-center rounded-full border border-white/10 bg-white/5 p-2 transition hover:border-white/25 hover:bg-white/10"
+              aria-label="Back to map"
+            >
               <span class="material-symbols-rounded text-lg">arrow_back</span>
             </a>
             <div>
-              <h1 class="text-sm font-semibold uppercase tracking-[0.2em] text-slate-300">Vehicles</h1>
+              <h1
+                class="text-sm font-semibold uppercase tracking-[0.2em] text-slate-300"
+              >
+                Vehicles
+              </h1>
               <p class="text-xs text-slate-500" x-show="!loading">
                 <span x-text="activeCount"></span> active
-                <span x-show="filter !== 'all'"> on <span x-text="filter"></span></span>
+                <span x-show="filter !== 'all'">
+                  on <span x-text="filter.toUpperCase()"></span
+                ></span>
               </p>
             </div>
           </div>
@@ -66,12 +89,20 @@
                 ? 'border-amber-400/40 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
                 : 'border-white/10 bg-white/5 text-slate-400 hover:border-white/20 hover:text-slate-200'"
             >
-              <span class="material-symbols-rounded text-sm" x-text="paused ? 'play_arrow' : 'pause'"></span>
+              <span
+                class="material-symbols-rounded text-sm"
+                x-text="paused ? 'play_arrow' : 'pause'"
+              ></span>
               <span x-text="paused ? 'Resume' : 'Pause'"></span>
             </button>
-            <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold"
-                  :class="connected ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200' : 'border-amber-400/40 bg-amber-500/20 text-amber-200'">
-              <span class="h-1.5 w-1.5 rounded-full" :class="connected ? 'bg-emerald-400' : 'bg-amber-400'"></span>
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold"
+              :class="connected ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200' : 'border-amber-400/40 bg-amber-500/20 text-amber-200'"
+            >
+              <span
+                class="h-1.5 w-1.5 rounded-full"
+                :class="connected ? 'bg-emerald-400' : 'bg-amber-400'"
+              ></span>
               <span x-text="connected ? 'Live' : 'Connecting...'"></span>
             </span>
           </div>
@@ -80,8 +111,11 @@
 
       <!-- Filter bar -->
       <div class="border-b border-white/5 bg-slate-950/80">
-        <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-2 sm:px-6">
-          <template x-for="f in [
+        <div
+          class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-2 sm:px-6"
+        >
+          <template
+            x-for="f in [
             {key:'all',label:'All',color:''},
             {key:'red',label:'Red',color:'#FA2D27'},
             {key:'blue',label:'Blue',color:'#2F5DA6'},
@@ -89,7 +123,9 @@
             {key:'orange',label:'Orange',color:'#FD8A03'},
             {key:'silver',label:'Silver',color:'#9A9C9D'},
             {key:'commuter',label:'CR',color:'#7B388C'}
-          ]" :key="f.key">
+          ]"
+            :key="f.key"
+          >
             <button
               @click="setFilter(f.key)"
               :class="filter === f.key
@@ -106,57 +142,103 @@
       <!-- Loading state -->
       <div x-show="loading" class="flex items-center justify-center py-24">
         <div class="flex flex-col items-center gap-3">
-          <div class="h-8 w-8 animate-spin rounded-full border-2 border-slate-600 border-t-slate-200"></div>
+          <div
+            class="h-8 w-8 animate-spin rounded-full border-2 border-slate-600 border-t-slate-200"
+          ></div>
           <p class="text-sm text-slate-400">Loading vehicles...</p>
         </div>
       </div>
 
       <!-- Empty state -->
-      <div x-show="!loading && filteredVehicles.length === 0" class="flex items-center justify-center py-24">
+      <div
+        x-show="!loading && filteredVehicles.length === 0"
+        class="flex items-center justify-center py-24"
+      >
         <p class="text-sm text-slate-400">No vehicles currently in service.</p>
       </div>
 
       <!-- Table -->
-      <div x-show="!loading && filteredVehicles.length > 0" class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+      <div
+        x-show="!loading && filteredVehicles.length > 0"
+        class="mx-auto max-w-7xl px-4 py-4 sm:px-6"
+      >
         <div class="overflow-x-auto rounded-lg border border-white/10">
           <table class="w-full text-xs">
             <thead>
               <tr class="border-b border-white/10 bg-white/5">
-                <th @click="toggleSort('route')" class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition">
+                <th
+                  @click="toggleSort('route')"
+                  class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition"
+                >
                   Route<span x-text="sortIndicator('route')"></span>
                 </th>
-                <th @click="toggleSort('id')" class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition">
+                <th
+                  @click="toggleSort('id')"
+                  class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition"
+                >
                   ID<span x-text="sortIndicator('id')"></span>
                 </th>
-                <th @click="toggleSort('status')" class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition">
+                <th
+                  @click="toggleSort('status')"
+                  class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition"
+                >
                   Status<span x-text="sortIndicator('status')"></span>
                 </th>
-                <th @click="toggleSort('stop')" class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition">
+                <th
+                  @click="toggleSort('stop')"
+                  class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition"
+                >
                   Stop<span x-text="sortIndicator('stop')"></span>
                 </th>
-                <th @click="toggleSort('destination')" class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition">
+                <th
+                  @click="toggleSort('destination')"
+                  class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition"
+                >
                   Destination<span x-text="sortIndicator('destination')"></span>
                 </th>
-                <th @click="toggleSort('occupancy')" class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition">
+                <th
+                  @click="toggleSort('occupancy')"
+                  class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition"
+                >
                   Occupancy<span x-text="sortIndicator('occupancy')"></span>
                 </th>
-                <th @click="toggleSort('eta')" class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition">
+                <th
+                  @click="toggleSort('eta')"
+                  class="cursor-pointer px-3 py-2.5 text-left font-semibold text-slate-300 hover:text-white transition"
+                >
                   ETA<span x-text="sortIndicator('eta')"></span>
                 </th>
-                <th class="px-3 py-2.5 text-left font-semibold text-slate-300">Cars</th>
+                <th class="px-3 py-2.5 text-left font-semibold text-slate-300">
+                  Cars
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-white/5">
               <template x-for="v in filteredVehicles" :key="v.id">
                 <tr class="hover:bg-white/5 transition">
                   <td class="px-3 py-2.5" x-html="v.routeBadge"></td>
-                  <td class="px-3 py-2.5 font-mono text-slate-200" x-text="v.id"></td>
+                  <td
+                    class="px-3 py-2.5 font-mono text-slate-200"
+                    x-text="v.id"
+                  ></td>
                   <td class="px-3 py-2.5">
-                    <span class="inline-flex items-center rounded border border-sky-300 bg-sky-200 px-1.5 py-0.5 text-[10px] font-semibold text-sky-950" x-text="v.status"></span>
+                    <span
+                      class="inline-flex items-center rounded border border-sky-300 bg-sky-200 px-1.5 py-0.5 text-[10px] font-semibold text-sky-950"
+                      x-text="v.status"
+                    ></span>
                   </td>
-                  <td class="max-w-[200px] truncate px-3 py-2.5 text-slate-300" x-text="v.stop"></td>
-                  <td class="max-w-[200px] truncate px-3 py-2.5 text-slate-300" x-text="v.destination"></td>
-                  <td class="px-3 py-2.5 text-slate-300" x-text="v.occupancy"></td>
+                  <td
+                    class="max-w-[200px] truncate px-3 py-2.5 text-slate-300"
+                    x-text="v.stop"
+                  ></td>
+                  <td
+                    class="max-w-[200px] truncate px-3 py-2.5 text-slate-300"
+                    x-text="v.destination"
+                  ></td>
+                  <td
+                    class="px-3 py-2.5 text-slate-300"
+                    x-text="v.occupancy"
+                  ></td>
                   <td class="px-3 py-2.5 text-slate-300" x-text="v.eta"></td>
                   <td class="px-3 py-2.5" x-html="v.carriagesHtml"></td>
                 </tr>

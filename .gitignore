@@ -32,3 +32,6 @@ Thumbs.db
 .worktrees/
 
 hugo.local.toml
+
+main.js
+vehicles.js
