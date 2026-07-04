@@ -34,6 +34,7 @@ type PopupColorClasses = {
   labelText: string
   valueText: string
   statusBadge: string
+  speedBadge: string
   etaBadge: string
   alertsContainer: string
   alertsLabel: string
@@ -51,6 +52,8 @@ const popupColorClasses: PopupColorClasses = {
   valueText: 'text-slate-900',
   statusBadge:
     'inline-flex items-center rounded border border-sky-300 bg-sky-200 px-1.5 py-0.5 text-xs font-semibold text-sky-950',
+  speedBadge:
+    'inline-flex items-center gap-0.5 rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700',
   etaBadge:
     'inline-flex items-center rounded border border-emerald-300 bg-emerald-200 px-2 py-0.5 text-sm font-semibold text-emerald-950',
   alertsContainer:
@@ -484,7 +487,9 @@ type PopupVehicleState = {
   prideVehicle: boolean
   prideDescription: string
   stopHtml: string
+  stopLabel: string
   destination: string
+  showDestination: boolean
   status: string
   vehicleId: string
   eta: string
@@ -621,7 +626,7 @@ export function buildVehiclePopupContent(
     feature.properties['status'] != 'STOPPED_AT'
   ) {
     speed = sanitizePopupText(
-      `${feature.properties.speed} mph${feature.properties['approximate_speed'] ? ' (approximate)' : ''}`
+      `${feature.properties.speed} mph`
     )
   }
 
@@ -674,8 +679,13 @@ export function buildVehiclePopupContent(
     prideVehicle,
     prideDescription: sanitizePopupText(PRIDE_VEHICLE_POPUP_DESCRIPTION),
     stopHtml: stopDisplay,
+    stopLabel: feature.properties.status === 'STOPPED_AT' ? 'Stopped at' : 'Next stop is',
     destination: sanitizePopupText(
       feature.properties.headsign || feature.properties.stop || ''
+    ),
+    showDestination: Boolean(
+      feature.properties.headsign &&
+        feature.properties.headsign !== feature.properties.stop
     ),
     status: niceStatus(feature.properties.status || ''),
     vehicleId: feature?.id ? sanitizePopupText(String(feature.id)) : '',
@@ -702,18 +712,18 @@ export function buildVehiclePopupContent(
   ).replace(/'/g, '%27')
 
   return sanitizePopupHtml(`<div class="${popupShellClass}" x-data="window.__popupState('${encodedState}')">
-    <h4 class="mb-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}">
-      <span x-html="routeBadge"></span>
+    <h4 class="mb-2 flex flex-wrap items-center gap-2 border-b border-slate-300 pb-2 text-lg font-bold ${popupColorClasses.headingText}">
+      <span class="inline-flex items-center" x-html="routeBadge"></span>
       <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
+      <span class="${popupColorClasses.statusBadge}" x-text="status"></span>
+      <span class="${popupColorClasses.speedBadge}" x-show="speed"><span class="material-symbols-rounded text-[1em]" aria-hidden="true">speed</span> <span x-text="speed"></span></span>
     </h4>
     <div class="space-y-1 text-sm">
       <div class="popup-pride-row" x-show="prideVehicle"><span class="${popupColorClasses.valueText}" x-text="prideDescription"></span></div>
-      <div><span class="${popupColorClasses.labelText} font-medium">Stop:</span> <span x-html="stopHtml"></span></div>
-      <div><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
-      <div><span class="${popupColorClasses.labelText} font-medium">Status:</span> <span class="${popupColorClasses.statusBadge}" x-text="status"></span></div>
+      <div x-show="stopHtml"><span class="${popupColorClasses.labelText} font-medium" x-text="stopLabel"></span> <span x-html="stopHtml"></span></div>
+      <div x-show="showDestination"><span class="${popupColorClasses.labelText} font-medium">Destination:</span> <span class="${popupColorClasses.valueText}" x-text="destination"></span></div>
       <div x-show="vehicleId"><span class="${popupColorClasses.labelText} font-medium">Vehicle ID:</span> <span class="${popupColorClasses.valueText}" x-text="vehicleId"></span></div>
       <div x-show="eta"><span class="${popupColorClasses.labelText} font-medium">ETA:</span> <span class="${popupColorClasses.etaBadge}" x-text="eta"></span></div>
-      <div x-show="speed"><span class="${popupColorClasses.labelText} font-medium">Speed:</span> <span class="${popupColorClasses.valueText}" x-text="speed"></span></div>
       <div x-show="occupancy"><span class="${popupColorClasses.labelText} font-medium">Occupancy:</span> <span class="${popupColorClasses.valueText}" x-text="occupancy"></span></div>
       <div x-show="platform"><span class="${popupColorClasses.labelText} font-medium">Platform:</span> <span class="${popupColorClasses.valueText}" x-text="platform"></span></div>
     </div>
