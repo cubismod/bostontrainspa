@@ -625,9 +625,7 @@ export function buildVehiclePopupContent(
     feature.properties['speed'] &&
     feature.properties['status'] != 'STOPPED_AT'
   ) {
-    speed = sanitizePopupText(
-      `${feature.properties.speed} mph`
-    )
+    speed = sanitizePopupText(`${feature.properties.speed} mph`)
   }
 
   let occupancy = ''
@@ -679,13 +677,16 @@ export function buildVehiclePopupContent(
     prideVehicle,
     prideDescription: sanitizePopupText(PRIDE_VEHICLE_POPUP_DESCRIPTION),
     stopHtml: stopDisplay,
-    stopLabel: feature.properties.status === 'STOPPED_AT' ? 'Stopped at' : 'Next stop is',
+    stopLabel:
+      feature.properties.status === 'STOPPED_AT'
+        ? 'Stopped at'
+        : 'Next stop is',
     destination: sanitizePopupText(
       feature.properties.headsign || feature.properties.stop || ''
     ),
     showDestination: Boolean(
       feature.properties.headsign &&
-        feature.properties.headsign !== feature.properties.stop
+      feature.properties.headsign !== feature.properties.stop
     ),
     status: niceStatus(feature.properties.status || ''),
     vehicleId: feature?.id ? sanitizePopupText(String(feature.id)) : '',
