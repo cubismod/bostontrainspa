@@ -796,6 +796,29 @@ main h3 {
   text-underline-offset: 2px;
 }
 
+/* ===== Popup action buttons (track/untrack vehicle) =====
+   Leaflet's `.leaflet-container a { color }` rule would otherwise override
+   Tailwind utilities and paint these white-on-colored buttons unreadable. */
+.popup-action-btn {
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+.popup-action-btn:hover {
+  color: #ffffff !important;
+}
+.popup-action-btn--track {
+  background-color: #0284c7;
+}
+.popup-action-btn--track:hover {
+  background-color: #0369a1;
+}
+.popup-action-btn--untrack {
+  background-color: #e11d48;
+}
+.popup-action-btn--untrack:hover {
+  background-color: #be123c;
+}
+
 /* ===== Third-party hooks: marker clusters ===== */
 .marker-cluster-icon {
   border-radius: 50%;
