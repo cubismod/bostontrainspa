@@ -46,27 +46,6 @@ jobs:
           tags: ${{ env.REPO }}:${{ github.sha }},${{ env.REPO }}:latest,${{ env.REPO }}:dev-latest
           cache-from: type=registry,ref=${{ env.CACHE_REPO }}
           cache-to: type=registry,ref=${{ env.CACHE_REPO }},mode=max
-  test:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    env:
-      KERAS_BACKEND: "jax"
-    steps:
-      - uses: actions/checkout@61b9e3751b92087fd0b06925ba6dd6314e06f089 # master
-      - name: Set up uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
-        with:
-          enable-cache: true
-      - name: Set up Python
-        run: uv python install
-      - name: Install dependencies
-        run: uv sync --group dev
-      - name: Run ruff check
-        run: uv run ruff check
-      - name: Run pyright
-        run: uv run basedpyright
-      - name: Run pytest
-        run: uv run pytest inky-mbta-tracker/tests/
   pr-check:
     if: startsWith(github.ref, 'refs/pull/')
     runs-on: ubuntu-latest
