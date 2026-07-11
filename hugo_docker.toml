@@ -12,7 +12,7 @@ enableRobotsTXT = true
   bos_url = "https://bos.ryanwallace.cloud"
   mt_key = ""
   pride_vehicle_ids = "3706"
-  compression_enabled = "true"
+  compression_enabled = true
 
 [build]
   [build.buildStats]
