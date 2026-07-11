@@ -3,5 +3,13 @@
   "name": "bostontrainspa",
   "assets": {
     "directory": "./public"
+  },
+  "env": {
+    "staging": {
+      "vars": {
+        "SITE_URL": "https://dev-fe.bostontraintracker.com",
+        "HUGO_PARAMS_vehicles_url": "https://dev.bostontraintracker.com"
+      }
+    }
   }
 }
