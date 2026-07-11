@@ -1,7 +1,6 @@
 .env
 .gitignore
 AGENTS.md
-public/
 .worktrees/
 .github/workflows/
 .playright-mcp/
@@ -13,3 +12,4 @@ Taskfile.yaml
 wrangler.jsonc
 **/node_modules/
 **/.pnpm-store/
+resources/
