@@ -724,7 +724,7 @@ function scheduleShapesLoad(): void {
   else window.setTimeout(cb, 1200)
 }
 
-const sse = createVehicleSSE(`${vehicles_url}/vehicles/stream?delta=true`, {
+const sse = createVehicleSSE(`${vehicles_url}/vehicles/stream?compress=true`, {
   onData: processVehicleData,
   onStatusChange: updateSSEStatusUI,
   getFeaturesArray,
