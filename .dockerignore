@@ -1,0 +1,13 @@
+.env
+.gitignore
+AGENTS.md
+public/
+.worktrees/
+.github/workflows/
+.playright-mcp/
+.hugo_build.lock
+build.sh
+README.md
+renovate.json
+Taskfile.yaml
+wrangler.jsonc
