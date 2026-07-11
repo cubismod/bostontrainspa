@@ -11,3 +11,5 @@ README.md
 renovate.json
 Taskfile.yaml
 wrangler.jsonc
+**/node_modules/
+**/.pnpm-store/

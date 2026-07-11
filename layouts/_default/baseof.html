@@ -62,6 +62,7 @@
         bosUrl: "{{ site.Params.bos_url }}",
         mtKey: "{{ site.Params.mt_key }}",
         prideVehicleIds: "{{ site.Params.pride_vehicle_ids }}",
+        compressionEnabled: {{ site.Params.compression_enabled | default "false" }},
       };
     </script>
     {{ block "head" . }}{{ end }}
