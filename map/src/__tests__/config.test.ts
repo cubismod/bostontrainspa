@@ -10,6 +10,7 @@ describe('getConfig', () => {
     vi.stubEnv('BOS_URL', '')
     vi.stubEnv('MT_KEY', '')
     vi.stubEnv('PRIDE_VEHICLE_IDS', '')
+    document.cookie = 'beta=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'
   })
 
   it('returns an object with vehiclesUrl, bosUrl, and mtKey strings', () => {
@@ -66,5 +67,34 @@ describe('getConfig', () => {
     }
     const second = getConfig()
     expect(second).toBe(first)
+  })
+
+  it('uses the beta dev endpoint and enables compression when beta cookie is true', () => {
+    document.cookie = 'beta=true;path=/'
+    const cfg = getConfig()
+    expect(cfg.vehiclesUrl).toBe('https://dev.bostontraintracker.com')
+    expect(cfg.compressionEnabled).toBe(true)
+  })
+
+  it('respects a false beta cookie as disabled', () => {
+    document.cookie = 'beta=false;path=/'
+    const cfg = getConfig()
+    expect(cfg.vehiclesUrl).toBe('https://api.bostontraintracker.com')
+    expect(cfg.compressionEnabled).toBe(false)
+  })
+
+  it('overrides window.__CONFIG__ for vehiclesUrl and compression when beta cookie is true', () => {
+    document.cookie = 'beta=true;path=/'
+    ;(window as any).__CONFIG__ = {
+      vehiclesUrl: 'https://custom-vehicles.example.com',
+      bosUrl: 'https://custom-bos.example.com',
+      mtKey: 'custom-key',
+      compressionEnabled: false
+    }
+    const cfg = getConfig()
+    expect(cfg.vehiclesUrl).toBe('https://dev.bostontraintracker.com')
+    expect(cfg.compressionEnabled).toBe(true)
+    expect(cfg.bosUrl).toBe('https://custom-bos.example.com')
+    expect(cfg.mtKey).toBe('custom-key')
   })
 })

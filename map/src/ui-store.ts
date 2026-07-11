@@ -100,6 +100,8 @@ export interface UiStoreState {
   darkModeToggleLabel: string
   vehicleIconToggleLabel: string
   clusteringToggleLabel: string
+  betaActive: boolean
+  betaToggleLabel: string
   randomTrackingActive: boolean
   randomTrackingToggleLabel: string
   themePresetGroups: typeof APP_THEME_PRESET_GROUPS
@@ -183,6 +185,8 @@ export function createUiStoreState(): UiStoreState {
     darkModeToggleLabel: 'Toggle Dark Mode',
     vehicleIconToggleLabel: 'Use Direction Triangles',
     clusteringToggleLabel: 'Disable Clustering',
+    betaActive: false,
+    betaToggleLabel: 'Enable Beta',
     randomTrackingActive: false,
     randomTrackingToggleLabel: 'Random',
     themePresetGroups: APP_THEME_PRESET_GROUPS,
@@ -374,6 +378,21 @@ export function setClusteringToggleLabel(
 ): boolean {
   if (state.clusteringToggleLabel === label) return false
   state.clusteringToggleLabel = label
+  return true
+}
+
+export function setBetaToggleLabel(
+  state: UiStoreState,
+  label: string
+): boolean {
+  if (state.betaToggleLabel === label) return false
+  state.betaToggleLabel = label
+  return true
+}
+
+export function setBetaActive(state: UiStoreState, active: boolean): boolean {
+  if (state.betaActive === active) return false
+  state.betaActive = active
   return true
 }
 

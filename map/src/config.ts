@@ -1,3 +1,5 @@
+import { getSavedBeta } from './map-preferences'
+
 interface AppConfig {
   vehiclesUrl: string
   bosUrl: string
@@ -24,16 +26,21 @@ function parseVehicleIds(value: unknown): string[] {
   return []
 }
 
+const DEFAULT_VEHICLES_URL = 'https://api.bostontraintracker.com'
+const BETA_VEHICLES_URL = 'https://dev.bostontraintracker.com'
+
 export function getConfig(): AppConfig {
   if (cached) return cached
   const configuredPrideVehicleIds = parseVehicleIds(
     window.__CONFIG__?.prideVehicleIds || import.meta.env.PRIDE_VEHICLE_IDS
   )
+  const betaEnabled = getSavedBeta() === 'true'
   cached = {
-    vehiclesUrl:
-      window.__CONFIG__?.vehiclesUrl ||
-      import.meta.env.VEHICLES_URL ||
-      'https://api.bostontraintracker.com',
+    vehiclesUrl: betaEnabled
+      ? BETA_VEHICLES_URL
+      : window.__CONFIG__?.vehiclesUrl ||
+        import.meta.env.VEHICLES_URL ||
+        DEFAULT_VEHICLES_URL,
     bosUrl:
       window.__CONFIG__?.bosUrl ||
       import.meta.env.BOS_URL ||
@@ -43,7 +50,9 @@ export function getConfig(): AppConfig {
       configuredPrideVehicleIds.length > 0
         ? configuredPrideVehicleIds
         : DEFAULT_PRIDE_VEHICLE_IDS,
-    compressionEnabled: window.__CONFIG__?.compressionEnabled ?? false
+    compressionEnabled: betaEnabled
+      ? true
+      : (window.__CONFIG__?.compressionEnabled ?? false)
   }
   return cached
 }

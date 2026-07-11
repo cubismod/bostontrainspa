@@ -14,6 +14,7 @@ interface DomRefs {
   toggleDarkMode: HTMLButtonElement | null
   toggleVehicleIcons: HTMLButtonElement | null
   toggleClustering: HTMLButtonElement | null
+  toggleBeta: HTMLButtonElement | null
   toggleRandomTracking: HTMLButtonElement | null
   themeButton: HTMLButtonElement | null
   themeModalBackdrop: HTMLElement | null
@@ -69,6 +70,9 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     toggleClustering: document.getElementById(
       'toggle-clustering'
+    ) as HTMLButtonElement | null,
+    toggleBeta: document.getElementById(
+      'toggle-beta'
     ) as HTMLButtonElement | null,
     toggleRandomTracking: document.getElementById(
       'toggle-random-tracking'

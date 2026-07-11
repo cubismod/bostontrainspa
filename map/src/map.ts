@@ -44,11 +44,13 @@ import { initLeafletBottomOffset } from './leaflet-offset'
 import {
   getSavedClustering,
   getSavedAppTheme,
+  getSavedBeta,
   getSavedColorMode,
   getSavedCustomAppThemeColor,
   getSavedMapStyle,
   getSavedVehicleIconMode,
   saveAppTheme,
+  saveBeta,
   saveClustering,
   saveColorMode,
   saveCustomAppThemeColor,
@@ -103,6 +105,8 @@ import {
   getUiStoreState,
   initUiStore,
   setAppThemeDisplayState,
+  setBetaActive,
+  setBetaToggleLabel,
   setClusteringToggleLabel,
   setDarkModeToggleLabel,
   setLayersHiddenWarningVisible,
@@ -1220,6 +1224,30 @@ if (toggleClusteringButton) {
       maybeEnableMapClustering()
     } else {
       disableMapClustering()
+    }
+  })
+}
+
+const toggleBetaButton = getDomRefs().toggleBeta
+if (toggleBetaButton) {
+  const initialBetaActive = getSavedBeta() === 'true'
+  const betaLabel = (active: boolean) =>
+    active ? 'Disable Beta' : 'Enable Beta'
+  setBetaActive(getUiStoreState(), initialBetaActive)
+  setBetaToggleLabel(getUiStoreState(), betaLabel(initialBetaActive))
+  toggleBetaButton.addEventListener('click', () => {
+    const next = getSavedBeta() !== 'true'
+    saveBeta(next)
+    setBetaActive(getUiStoreState(), next)
+    setBetaToggleLabel(getUiStoreState(), betaLabel(next))
+    if (
+      window.confirm(
+        next
+          ? 'Reload to switch to the development endpoint?'
+          : 'Reload to switch back to the live endpoint?'
+      )
+    ) {
+      location.reload()
     }
   })
 }

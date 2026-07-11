@@ -9,6 +9,7 @@ export type MapStylePreference = 'basic' | 'streets' | 'openstreetmap'
 type ColorModePreference = 'light' | 'dark'
 type VehicleIconPreference = 'vehicle' | 'triangle'
 type ClusteringPreference = 'enabled' | 'disabled'
+type BetaPreference = 'true' | 'false'
 type AppThemePreference =
   | { mode: 'preset'; preset: AppThemePresetKey }
   | { mode: 'custom' }
@@ -19,6 +20,7 @@ const VEHICLE_ICON_COOKIE = 'vehicle-icon-mode'
 const CLUSTERING_COOKIE = 'map-clustering'
 const APP_THEME_COOKIE = 'app-theme'
 const APP_THEME_CUSTOM_COLOR_COOKIE = 'app-theme-custom-color'
+const BETA_COOKIE = 'beta'
 
 export function getSavedMapStyle(): MapStylePreference | null {
   const value = getCookie(MAP_STYLE_COOKIE)
@@ -66,6 +68,18 @@ export function getSavedClustering(): ClusteringPreference | null {
 
 export function saveClustering(mode: ClusteringPreference): void {
   setCookie(CLUSTERING_COOKIE, mode)
+}
+
+export function getSavedBeta(): BetaPreference | null {
+  const value = getCookie(BETA_COOKIE)
+  if (value === 'true' || value === 'false') {
+    return value
+  }
+  return null
+}
+
+export function saveBeta(enabled: boolean): void {
+  setCookie(BETA_COOKIE, enabled ? 'true' : 'false')
 }
 
 export function getSavedAppTheme(): AppThemePreference | null {

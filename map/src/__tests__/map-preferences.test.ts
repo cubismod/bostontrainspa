@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
   getSavedAppTheme,
+  getSavedBeta,
   getSavedClustering,
   getSavedColorMode,
   getSavedCustomAppThemeColor,
   getSavedMapStyle,
   getSavedVehicleIconMode,
   saveAppTheme,
+  saveBeta,
   saveClustering,
   saveColorMode,
   saveCustomAppThemeColor,
@@ -119,5 +121,20 @@ describe('map preferences cookie helpers', () => {
     saveCustomAppThemeColor('#abc')
     expect(document.cookie).toContain('app-theme-custom-color=#AABBCC')
     expect(getSavedCustomAppThemeColor()).toBe('#AABBCC')
+  })
+
+  it('reads and writes beta cookies', () => {
+    expect(getSavedBeta()).toBeNull()
+
+    document.cookie = 'beta=invalid'
+    expect(getSavedBeta()).toBeNull()
+
+    saveBeta(true)
+    expect(document.cookie).toContain('beta=true')
+    expect(getSavedBeta()).toBe('true')
+
+    saveBeta(false)
+    expect(document.cookie).toContain('beta=false')
+    expect(getSavedBeta()).toBe('false')
   })
 })
