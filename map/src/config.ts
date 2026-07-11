@@ -3,6 +3,7 @@ interface AppConfig {
   bosUrl: string
   mtKey: string
   prideVehicleIds: string[]
+  compressionEnabled: boolean
 }
 
 let cached: AppConfig | null = null
@@ -41,7 +42,8 @@ export function getConfig(): AppConfig {
     prideVehicleIds:
       configuredPrideVehicleIds.length > 0
         ? configuredPrideVehicleIds
-        : DEFAULT_PRIDE_VEHICLE_IDS
+        : DEFAULT_PRIDE_VEHICLE_IDS,
+    compressionEnabled: window.__CONFIG__?.compressionEnabled ?? false
   }
   return cached
 }

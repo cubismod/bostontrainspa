@@ -166,7 +166,12 @@ map.on('popupclose', () => {
 
 // Tracking overlays: keep minimal halo only (no extra panes)
 
-const { vehiclesUrl: vehicles_url, bosUrl: bos_url, mtKey } = getConfig()
+const {
+  vehiclesUrl: vehicles_url,
+  bosUrl: bos_url,
+  mtKey,
+  compressionEnabled
+} = getConfig()
 
 /**
  * Normalizes vehicle collections from array or id-keyed object payloads into
@@ -724,7 +729,8 @@ function scheduleShapesLoad(): void {
   else window.setTimeout(cb, 1200)
 }
 
-const sse = createVehicleSSE(`${vehicles_url}/vehicles/stream?compress=true`, {
+const compressParam = compressionEnabled ? '?compress=true' : ''
+const sse = createVehicleSSE(`${vehicles_url}/vehicles/stream${compressParam}`, {
   onData: processVehicleData,
   onStatusChange: updateSSEStatusUI,
   getFeaturesArray,

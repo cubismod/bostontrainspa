@@ -98,5 +98,6 @@ interface Window {
     bosUrl: string
     mtKey: string
     prideVehicleIds?: string | string[]
+    compressionEnabled?: boolean
   }
 }
