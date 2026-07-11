@@ -888,10 +888,10 @@ main h3 {
 .vehicle-pride-icon__ring::before {
   content: '';
   position: absolute;
-  top: -4px;
-  left: -4px;
-  right: -4px;
-  bottom: -4px;
+  top: -10px;
+  left: -10px;
+  right: -10px;
+  bottom: -10px;
   border-radius: 999px;
   background: conic-gradient(
     #e40303,
@@ -903,23 +903,14 @@ main h3 {
     #e40303
   );
   z-index: -1;
-  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.45));
-  transform: rotate(0deg);
-  animation: pride-ring-spin 6s linear infinite;
+  filter: blur(8px);
+  opacity: 0.75;
 }
 .vehicle-pride-icon__image {
   display: block;
   width: 100% !important;
   height: 100% !important;
-}
-
-@keyframes pride-ring-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  clip-path: circle(100%);
 }
 
 .vehicle-triangle-icon__shape {
