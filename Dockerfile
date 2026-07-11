@@ -13,7 +13,8 @@ RUN cd map && pnpm build
 
 FROM hugomods/hugo:0.157.0@sha256:b3120a7fb2a29fca732193ec1273d21bae2353c81a432fa5f64902aaebc1e547 AS hugo
 WORKDIR /build
-COPY --from=build /build/static ./static
+COPY static/ ./static/
+COPY --from=build /build/static ./static/
 COPY content/ ./content/
 COPY layouts/ ./layouts/
 COPY hugo_docker.toml .
