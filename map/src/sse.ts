@@ -1,6 +1,11 @@
 import type { VehicleFeature } from './types'
 import { applyDelta, isDeltaResponse } from './vehicle-delta'
 
+type SnapshotPayload = {
+  type?: string
+  features?: VehicleFeature[] | Record<string, VehicleFeature>
+} | null
+
 interface SSECallbacks {
   onData: (
     data: {
@@ -49,27 +54,64 @@ export function createVehicleSSE(
   let tabHidden = false
 
   /**
-   * Parses one SSE payload and normalizes it into the callback contract,
-   * including state map reconciliation for delta payloads.
+   * Parses one SSE payload, mutates the in-memory state map for delta
+   * payloads, and reports the classification so callers can decide when to
+   * emit. Splitting mutation from emission lets the throttle coalesce many
+   * queued payloads into a single render pass.
+   *
+   * @param raw - Raw event payload string from EventSource.
+   * @returns Classification of the parsed payload, or null on parse error.
+   */
+  function applySSEPayload(
+    raw: string
+  ): { isDelta: true } | { isDelta: false; data: SnapshotPayload } | null {
+    if (!raw) return null
+    try {
+      const data = JSON.parse(raw) as SnapshotPayload
+      if (isDeltaResponse(data)) {
+        applyDelta(vehicleStateMap, data)
+        return { isDelta: true }
+      }
+      return { isDelta: false, data }
+    } catch {
+      console.warn('Failed to parse SSE payload')
+      return null
+    }
+  }
+
+  /**
+   * Emits a single payload through the callback contract using either the
+   * reconciled delta state map or the supplied snapshot data.
+   *
+   * @param isDelta - Whether the payload to emit is a delta reconciliation.
+   * @param snapshotData - Parsed snapshot payload (ignored for deltas).
+   */
+  function emitSSEPayload(
+    isDelta: boolean,
+    snapshotData?: SnapshotPayload
+  ): void {
+    if (isDelta) {
+      const features = Array.from(vehicleStateMap.values())
+      callbacks.setLatestFeatures(features)
+      callbacks.onData({ type: 'FeatureCollection', features })
+    } else {
+      const features = callbacks.getFeaturesArray(snapshotData?.features)
+      callbacks.setLatestFeatures(features)
+      callbacks.onData(snapshotData ?? null)
+    }
+  }
+
+  /**
+   * Parses one SSE payload and immediately emits it. Used by the
+   * visibility-resume fast path where a single queued payload should update
+   * the UI right away without waiting for the throttle window.
    *
    * @param raw - Raw event payload string from EventSource.
    */
   function processSSEData(raw: string): void {
-    if (!raw) return
-    try {
-      const data = JSON.parse(raw)
-      if (isDeltaResponse(data)) {
-        const features = applyDelta(vehicleStateMap, data)
-        callbacks.setLatestFeatures(features)
-        callbacks.onData({ type: 'FeatureCollection', features })
-      } else {
-        const features = callbacks.getFeaturesArray(data?.features)
-        callbacks.setLatestFeatures(features)
-        callbacks.onData(data)
-      }
-    } catch {
-      console.warn('Failed to parse SSE payload')
-    }
+    const result = applySSEPayload(raw)
+    if (!result) return
+    emitSSEPayload(result.isDelta, result.isDelta ? undefined : result.data)
   }
 
   /**
@@ -89,11 +131,25 @@ export function createVehicleSSE(
     pendingSSEQueue.push(raw)
     if (sseThrottleTimer === null) {
       sseThrottleTimer = window.setTimeout(() => {
+        let lastWasDelta = false
+        let lastSnapshotData: SnapshotPayload = null
+        let sawAny = false
         for (const data of pendingSSEQueue) {
-          processSSEData(data)
+          const result = applySSEPayload(data)
+          if (!result) continue
+          sawAny = true
+          if (result.isDelta) {
+            lastWasDelta = true
+          } else {
+            lastWasDelta = false
+            lastSnapshotData = result.data
+          }
         }
         pendingSSEQueue.length = 0
         sseThrottleTimer = null
+        if (sawAny) {
+          emitSSEPayload(lastWasDelta, lastSnapshotData)
+        }
       }, SSE_THROTTLE_MS)
     }
   }
