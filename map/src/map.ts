@@ -730,14 +730,17 @@ function scheduleShapesLoad(): void {
 }
 
 const compressParam = compressionEnabled ? '?compress=true' : ''
-const sse = createVehicleSSE(`${vehicles_url}/vehicles/stream${compressParam}`, {
-  onData: processVehicleData,
-  onStatusChange: updateSSEStatusUI,
-  getFeaturesArray,
-  setLatestFeatures: (features) => {
-    latestFeatures = features
+const sse = createVehicleSSE(
+  `${vehicles_url}/vehicles/stream${compressParam}`,
+  {
+    onData: processVehicleData,
+    onStatusChange: updateSSEStatusUI,
+    getFeaturesArray,
+    setLatestFeatures: (features) => {
+      latestFeatures = features
+    }
   }
-})
+)
 
 // Loading state management
 let mapLoading = true
