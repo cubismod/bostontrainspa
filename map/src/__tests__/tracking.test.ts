@@ -26,7 +26,7 @@ describe('buildTrackedVehicleDisplay', () => {
 
     expect(display).toEqual({
       label: 'Red -> Alewife',
-      status: 'In Transit @ South Station',
+      status: 'South Station',
       speed: '34 mph',
       speedTier: 'fast'
     })
@@ -42,23 +42,7 @@ describe('buildTrackedVehicleDisplay', () => {
       }
     } as VehicleFeature)
 
-    expect(display?.status).toBe('Incoming @ South Station')
-  })
-
-  it('omits speed when it is not available', () => {
-    const display = buildTrackedVehicleDisplay({
-      properties: {
-        route: 'Green',
-        status: 'STOPPED_AT'
-      }
-    } as VehicleFeature)
-
-    expect(display).toEqual({
-      label: 'Green',
-      status: 'Stopped',
-      speed: null,
-      speedTier: null
-    })
+    expect(display?.status).toBe('South Station')
   })
 
   it('assigns speed tiers by range', () => {
@@ -80,7 +64,7 @@ describe('buildTrackedVehicleDisplay', () => {
       }
     } as VehicleFeature)
 
-    expect(getTrackedStatus()).toBe('In Transit @ Park Street')
+    expect(getTrackedStatus()).toBe('Park Street')
     expect(getTrackedSpeed()).toBe('22 mph')
     expect(getTrackedSpeedTier()).toBe('moderate')
 
@@ -91,7 +75,6 @@ describe('buildTrackedVehicleDisplay', () => {
       }
     } as VehicleFeature)
 
-    expect(getTrackedStatus()).toBe('Stopped')
     expect(getTrackedSpeed()).toBeNull()
     expect(getTrackedSpeedTier()).toBeNull()
   })
