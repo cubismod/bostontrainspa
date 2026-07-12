@@ -13,7 +13,7 @@ WORKDIR /build/map
 RUN npm install --global corepack@latest && corepack enable pnpm
 RUN pnpm install && pnpm build
 
-FROM hugomods/hugo:0.157.0@sha256:b3120a7fb2a29fca732193ec1273d21bae2353c81a432fa5f64902aaebc1e547 AS builder
+FROM hugomods/hugo:0.164.0@sha256:8e0437ccd0ba94f484a935edecb669678effcd558bb25d5cf21f851019bbbd29 AS builder
 WORKDIR /build
 
 COPY --from=node /build .
