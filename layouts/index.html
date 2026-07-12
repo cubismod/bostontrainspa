@@ -149,21 +149,27 @@
             :title="$store.ui.tracking.label"
           >
             <span
-              class="app-chip-text min-w-0 truncate text-center"
+              class="app-chip-text min-w-0 max-[768px]:truncate text-center"
               x-text="$store.ui.tracking.label"
               >Off</span
             >
           </span>
           <span
             id="tracking-status-text"
-            class="app-bottom-chip app-labeled-chip app-theme-status rounded-md border px-1 py-0.5 font-semibold"
-            data-chip-icon="place"
+            class="app-bottom-chip app-status-chip app-theme-status rounded-md border px-1 py-0.5 font-semibold"
+            :class="$store.ui.tracking.statusClass"
             x-show="$store.ui.tracking.statusVisible"
             :title="$store.ui.tracking.statusText"
             x-cloak
           >
             <span
-              class="app-chip-text min-w-0 truncate text-center"
+              class="material-symbols-rounded status-chip-icon"
+              aria-hidden="true"
+              x-text="$store.ui.tracking.statusIcon"
+              >place</span
+            >
+            <span
+              class="app-chip-text min-w-0 max-[768px]:truncate text-center"
               x-text="$store.ui.tracking.statusText"
             ></span>
           </span>

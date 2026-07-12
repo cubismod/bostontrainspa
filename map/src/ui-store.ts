@@ -58,6 +58,8 @@ export interface TrackingDisplayState {
   label: string
   labelClasses: string
   statusText: string
+  statusIcon: string
+  statusClass: string
   statusVisible: boolean
   speedText: string
   speedVisible: boolean
@@ -142,6 +144,8 @@ const defaultTracking: TrackingDisplayState = {
   label: 'Off',
   labelClasses: 'border-slate-400/40 bg-slate-500/20 text-slate-200',
   statusText: '',
+  statusIcon: 'place',
+  statusClass: '',
   statusVisible: false,
   speedText: '',
   speedVisible: false,
@@ -273,6 +277,8 @@ export function setTrackingDisplayState(
     current.label === next.label &&
     current.labelClasses === next.labelClasses &&
     current.statusText === next.statusText &&
+    current.statusIcon === next.statusIcon &&
+    current.statusClass === next.statusClass &&
     current.statusVisible === next.statusVisible &&
     current.speedText === next.speedText &&
     current.speedVisible === next.speedVisible &&

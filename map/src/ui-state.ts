@@ -4,6 +4,7 @@ import {
   getTrackedSpeed,
   getTrackedSpeedTier,
   getTrackedStatus,
+  getTrackedStatusType,
   trackedId
 } from './tracking'
 import {
@@ -69,17 +70,30 @@ const setTrackingDisplay = (
   label: string,
   status: string | null,
   speed: string | null,
-  speedTier: string | null
+  speedTier: string | null,
+  statusType: string | null
 ): void => {
   const state = getUiStoreState()
   let speedClasses = speedSlowClasses.join(' ')
   if (speedTier === 'moderate') speedClasses = speedModerateClasses.join(' ')
   if (speedTier === 'fast') speedClasses = speedFastClasses.join(' ')
   if (speedTier === 'very-fast') speedClasses = speedVeryFastClasses.join(' ')
+
+  let statusIcon = 'place'
+  let statusClass = ''
+  if (statusType === 'STOPPED_AT') {
+    statusIcon = 'stop_circle'
+  } else if (statusType === 'IN_TRANSIT_TO' || statusType === 'INCOMING_AT') {
+    statusIcon = 'play_circle'
+    statusClass = 'transit'
+  }
+
   const next: TrackingDisplayState = {
     label,
     labelClasses: state.tracking.labelClasses,
     statusText: status || '',
+    statusIcon,
+    statusClass,
     statusVisible: Boolean(status),
     speedText: speed || '',
     speedVisible: Boolean(speed),
@@ -101,7 +115,8 @@ export function updateTrackingStatusUI(): void {
       label || 'Tracking',
       getTrackedStatus(),
       getTrackedSpeed(),
-      getTrackedSpeedTier()
+      getTrackedSpeedTier(),
+      getTrackedStatusType()
     )
     const trackingNext = {
       ...state.tracking,
@@ -123,7 +138,7 @@ export function updateTrackingStatusUI(): void {
     }
     setFollowActiveState(followGroup, false)
   } else {
-    setTrackingDisplay('Off', null, null, null)
+    setTrackingDisplay('Off', null, null, null, null)
     const trackingNext = {
       ...state.tracking,
       labelClasses: liveOffClasses.join(' '),

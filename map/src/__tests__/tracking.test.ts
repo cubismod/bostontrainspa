@@ -6,6 +6,7 @@ import {
   getTrackedSpeed,
   getTrackedSpeedTier,
   getTrackedStatus,
+  getTrackedStatusType,
   isRandomTrackableTrain,
   setTrackedDisplayFromFeature,
   speedTierFromMph
@@ -27,6 +28,7 @@ describe('buildTrackedVehicleDisplay', () => {
     expect(display).toEqual({
       label: 'Red -> Alewife',
       status: 'South Station',
+      statusType: 'IN_TRANSIT_TO',
       speed: '34 mph',
       speedTier: 'fast'
     })
@@ -65,16 +67,19 @@ describe('buildTrackedVehicleDisplay', () => {
     } as VehicleFeature)
 
     expect(getTrackedStatus()).toBe('Park Street')
+    expect(getTrackedStatusType()).toBe('IN_TRANSIT_TO')
     expect(getTrackedSpeed()).toBe('22 mph')
     expect(getTrackedSpeedTier()).toBe('moderate')
 
     setTrackedDisplayFromFeature({
       properties: {
         status: 'STOPPED_AT',
+        stop: 'Kendall/MIT',
         speed: 0
       }
     } as VehicleFeature)
 
+    expect(getTrackedStatusType()).toBe('STOPPED_AT')
     expect(getTrackedSpeed()).toBeNull()
     expect(getTrackedSpeedTier()).toBeNull()
   })

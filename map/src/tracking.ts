@@ -13,6 +13,7 @@ type GetFeaturesFn = () => VehicleFeature[]
 type TrackedVehicleDisplay = {
   label: string | null
   status: string | null
+  statusType: string | null
   speed: string | null
   speedTier: SpeedTier | null
 }
@@ -24,6 +25,7 @@ export const RANDOM_TRACK_INTERVAL_MS = 10_000
 let trackedVehicleId: string | null = null
 let trackedVehicleLabel: string | null = null
 let trackedVehicleStatus: string | null = null
+let trackedVehicleStatusType: string | null = null
 let trackedVehicleSpeed: string | null = null
 let trackedVehicleSpeedTier: SpeedTier | null = null
 let trackedHalo: L.CircleMarker | null = null
@@ -48,6 +50,10 @@ export function getTrackedLabel(): string | null {
 
 export function getTrackedStatus(): string | null {
   return trackedVehicleStatus
+}
+
+export function getTrackedStatusType(): string | null {
+  return trackedVehicleStatusType
 }
 
 export function getTrackedSpeed(): string | null {
@@ -125,9 +131,12 @@ export function buildTrackedVehicleDisplay(
 
   if (!label && !stop && !speedText) return null
 
+  const statusType = feature.properties?.status || null
+
   return {
     label: label || null,
     status: stop || null,
+    statusType,
     speed: speedText || null,
     speedTier
   }
@@ -139,6 +148,7 @@ export function setTrackedDisplayFromFeature(
   const display = buildTrackedVehicleDisplay(feature)
   trackedVehicleLabel = display?.label || null
   trackedVehicleStatus = display?.status || null
+  trackedVehicleStatusType = display?.statusType || null
   trackedVehicleSpeed = display?.speed || null
   trackedVehicleSpeedTier = display?.speedTier || null
 }
@@ -160,6 +170,7 @@ export function untrack(map: L.Map, updateStatus: () => void): void {
   trackedVehicleId = null
   trackedVehicleLabel = null
   trackedVehicleStatus = null
+  trackedVehicleStatusType = null
   trackedVehicleSpeed = null
   trackedVehicleSpeedTier = null
   clearTrackingOverlays(map)
@@ -176,6 +187,7 @@ export function trackById(
   trackedVehicleId = String(id)
   trackedVehicleLabel = null
   trackedVehicleStatus = null
+  trackedVehicleStatusType = null
   trackedVehicleSpeed = null
   trackedVehicleSpeedTier = null
   const marker =
