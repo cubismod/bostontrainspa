@@ -5,7 +5,12 @@ import {
   type AppThemePresetKey
 } from './app-theme'
 
-export type MapStylePreference = 'basic' | 'streets' | 'openstreetmap'
+export type MapStylePreference =
+  | 'basic'
+  | 'streets'
+  | 'hybrid'
+  | 'outdoor'
+  | 'openstreetmap'
 type ColorModePreference = 'light' | 'dark'
 type VehicleIconPreference = 'vehicle' | 'triangle'
 type ClusteringPreference = 'enabled' | 'disabled'
@@ -24,7 +29,13 @@ const BETA_COOKIE = 'beta'
 
 export function getSavedMapStyle(): MapStylePreference | null {
   const value = getCookie(MAP_STYLE_COOKIE)
-  if (value === 'basic' || value === 'streets' || value === 'openstreetmap') {
+  if (
+    value === 'basic' ||
+    value === 'streets' ||
+    value === 'hybrid' ||
+    value === 'outdoor' ||
+    value === 'openstreetmap'
+  ) {
     return value
   }
   return null

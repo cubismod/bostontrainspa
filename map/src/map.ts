@@ -770,6 +770,8 @@ let selectedMapStyle: MapStylePreference =
   savedMapStyle || (canUseMapTiler ? 'basic' : 'openstreetmap')
 let useStreets = selectedMapStyle === 'streets'
 const getCurrentStyle = () => {
+  if (selectedMapStyle === 'hybrid') return 'hybrid-v4'
+  if (selectedMapStyle === 'outdoor') return 'outdoor-v4'
   const dark = getEffectiveDarkMode()
   if (useStreets) {
     return dark ? 'streets-v2-dark' : 'streets-v2'
@@ -836,6 +838,14 @@ function updateMapStyleControls(): void {
   refs.useOpenStreetMap?.setAttribute(
     'aria-pressed',
     String(selectedMapStyle === 'openstreetmap')
+  )
+  refs.useHybrid?.setAttribute(
+    'aria-pressed',
+    String(selectedMapStyle === 'hybrid')
+  )
+  refs.useOutdoor?.setAttribute(
+    'aria-pressed',
+    String(selectedMapStyle === 'outdoor')
   )
 }
 
@@ -1171,6 +1181,22 @@ if (useOpenStreetMapButton) {
   })
 }
 
+const useHybridButton = getDomRefs().useHybrid
+if (useHybridButton) {
+  updateMapStyleControls()
+  useHybridButton.addEventListener('click', async () => {
+    await applyBaseMapStyle('hybrid')
+  })
+}
+
+const useOutdoorButton = getDomRefs().useOutdoor
+if (useOutdoorButton) {
+  updateMapStyleControls()
+  useOutdoorButton.addEventListener('click', async () => {
+    await applyBaseMapStyle('outdoor')
+  })
+}
+
 const toggleDarkModeButton = getDomRefs().toggleDarkMode
 if (toggleDarkModeButton) {
   setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
@@ -1181,15 +1207,21 @@ if (toggleDarkModeButton) {
     saveColorMode(dark ? 'dark' : 'light')
 
     if (mapTilerLayer) {
-      const newStyle =
-        selectedMapStyle === 'streets'
-          ? dark
-            ? 'streets-v2-dark'
-            : 'streets-v2'
-          : dark
-            ? 'basic-v2-dark'
-            : 'basic-v2'
-      mapTilerLayer.setStyle(newStyle)
+      if (selectedMapStyle === 'hybrid') {
+        mapTilerLayer.setStyle('hybrid-v4')
+      } else if (selectedMapStyle === 'outdoor') {
+        mapTilerLayer.setStyle('outdoor-v4')
+      } else {
+        const newStyle =
+          selectedMapStyle === 'streets'
+            ? dark
+              ? 'streets-v2-dark'
+              : 'streets-v2'
+            : dark
+              ? 'basic-v2-dark'
+              : 'basic-v2'
+        mapTilerLayer.setStyle(newStyle)
+      }
     }
     setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
   })

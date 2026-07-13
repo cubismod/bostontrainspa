@@ -11,6 +11,8 @@ interface DomRefs {
   mapLoadingOverlay: HTMLElement | null
   toggleMapStyle: HTMLButtonElement | null
   useOpenStreetMap: HTMLButtonElement | null
+  useHybrid: HTMLButtonElement | null
+  useOutdoor: HTMLButtonElement | null
   toggleDarkMode: HTMLButtonElement | null
   toggleVehicleIcons: HTMLButtonElement | null
   toggleClustering: HTMLButtonElement | null
@@ -61,6 +63,12 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     useOpenStreetMap: document.getElementById(
       'use-openstreetmap'
+    ) as HTMLButtonElement | null,
+    useHybrid: document.getElementById(
+      'use-hybrid'
+    ) as HTMLButtonElement | null,
+    useOutdoor: document.getElementById(
+      'use-outdoor'
     ) as HTMLButtonElement | null,
     toggleDarkMode: document.getElementById(
       'toggle-dark-mode'
