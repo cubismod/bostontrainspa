@@ -23,7 +23,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "4.3.2",
     "@types/leaflet": "1.9.21",
-    "@types/node": "24.13.2",
+    "@types/node": "24.13.3",
     "@typescript-eslint/eslint-plugin": "8.63.0",
     "@typescript-eslint/parser": "8.63.0",
     "@vitest/ui": "4.1.10",
