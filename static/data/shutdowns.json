@@ -8,6 +8,13 @@
       "link": "https://www.mbta.com/news/2026-07-15/reminder-red-line-will-be-suspended-between-alewife-and-park-street-10-days-july-21"
     },
     {
+      "id": "needham-line-july-2026",
+      "message": "Needham Line: No service between Needham Heights and South Station July 24-26. Use bus Routes 35/36/37 to Forest Hills or Route 59 to Newton Highlands.",
+      "start": "2026-07-24T23:00:00-04:00",
+      "end": "2026-07-27T03:00:00-04:00",
+      "link": "https://www.mbta.com/news/2026-06-17/mbta-announces-july-service-changes"
+    },
+    {
       "id": "green-line-weekend-aug1",
       "message": "Green Line: All branches suspended between Government Center/Kenmore/North Station and Babcock Street/Kenmore/Cleveland Circle weekend of Aug 1-2. Shuttle buses provided.",
       "start": "2026-08-01T00:00:00-04:00",
@@ -15,10 +22,24 @@
       "link": "https://www.mbta.com/PlannedWork"
     },
     {
+      "id": "worcester-line-aug5",
+      "message": "Framingham/Worcester Line: No service between Worcester and Grafton Aug 5-11. Shuttle buses provided.",
+      "start": "2026-08-05T00:00:00-04:00",
+      "end": "2026-08-12T03:00:00-04:00",
+      "link": "https://www.mbta.com/PlannedWork"
+    },
+    {
       "id": "green-line-surge-aug8",
       "message": "Green Line: No service between Government Center and Babcock Street (B), Cleveland Circle (C), Kenmore (D), or North Station (E) Aug 8-16. Shuttle buses provided.",
       "start": "2026-08-08T00:00:00-04:00",
       "end": "2026-08-17T03:00:00-04:00",
+      "link": "https://www.mbta.com/PlannedWork"
+    },
+    {
+      "id": "needham-line-aug14",
+      "message": "Needham Line: No service between Needham Heights and South Station Aug 14-17. Use bus Routes 35/36/37 to Forest Hills or Route 59 to Newton Highlands.",
+      "start": "2026-08-14T23:00:00-04:00",
+      "end": "2026-08-18T03:00:00-04:00",
       "link": "https://www.mbta.com/PlannedWork"
     },
     {
