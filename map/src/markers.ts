@@ -287,7 +287,8 @@ export function getVehicleRenderState(
         routeShapes,
         feature.properties.status,
         feature.properties.route,
-        feature.properties.direction
+        feature.properties.direction,
+        feature.id
       )
       renderFeature = withRouteAlignedBearing(
         feature,
@@ -429,7 +430,7 @@ export function pointToLayer(
 
   return L.marker(adjustedLatLng, {
     icon: leafletIcon || undefined,
-    title: `${feature.id} ${feature.properties.route} ${status} ${station}`,
+    title: [feature.id, feature.properties.route, status, station].filter(Boolean).join(' '),
     opacity: 1.0,
     zIndexOffset: zIndex,
     riseOnHover: true,

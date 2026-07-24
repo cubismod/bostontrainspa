@@ -9,17 +9,29 @@ import * as L from 'leaflet'
 const MAX_SNAP_DISTANCE = 100
 const COMMUTER_RAIL_TRAIN_LENGTH = 200
 const MAX_BEARING_DISTANCE = 100
+const SNAP_CACHE_MOVEMENT_THRESHOLD = 50
 
-const snapCache = new Map<string, { result: L.LatLng; timestamp: number }>()
-const SNAP_CACHE_TTL = 5000
+type SnapCacheEntry = {
+  result: L.LatLng
+  timestamp: number
+  originalLat: number
+  originalLng: number
+}
+
+const snapCache = new Map<string, SnapCacheEntry>()
+const SNAP_CACHE_TTL = 2000
 const SNAP_CACHE_MAX_SIZE = 200
 
 function getSnapCacheKey(
   lat: number,
   lng: number,
   route: string,
-  direction?: number
+  direction?: number,
+  vehicleId?: string | number
 ): string {
+  if (vehicleId != null) {
+    return `id:${vehicleId},${route},${direction ?? 'x'}`
+  }
   const latRounded = Math.round(lat * 1000)
   const lngRounded = Math.round(lng * 1000)
   return `${latRounded},${lngRounded},${route},${direction ?? 'x'}`
@@ -62,115 +74,6 @@ function getShapeDirection(shape: L.Polyline): number | null {
     typeof rawDirection === 'string' ? Number(rawDirection) : rawDirection
 
   return direction === 0 || direction === 1 ? direction : null
-}
-
-function offsetPositionAlongRoute(
-  snappedPoint: L.LatLng,
-  routeShapes: L.Polyline[],
-  offsetMeters: number,
-  direction: number
-): L.LatLng {
-  try {
-    // Find the best matching route shape
-    let bestShape: L.Polyline | null = null
-    let minDistanceToShape = Infinity
-
-    for (const shape of routeShapes) {
-      let coordinates = shape.getLatLngs()
-      // Handle nested arrays (MultiPolyline case)
-      if (coordinates.length > 0 && Array.isArray(coordinates[0])) {
-        coordinates = (coordinates as L.LatLng[][]).flat()
-      }
-
-      const coordArray = coordinates as L.LatLng[]
-      if (coordArray.length < 2) continue
-
-      // Validate coordinates
-      const validCoordinates = coordArray.filter(isValidCoordinate)
-      if (validCoordinates.length < 2) continue
-
-      const lineCoordinates = validCoordinates
-        .map((coord) => [coord.lng, coord.lat])
-        .filter(([lng, lat]) => isValidLatLng(lat, lng))
-
-      if (lineCoordinates.length < 2) continue
-
-      try {
-        // Build a simple line for distance comparison
-        const line = lineString(lineCoordinates)
-        const shapePoint = point([snappedPoint.lng, snappedPoint.lat])
-        const nearestPoint = nearestPointOnLine(line, shapePoint)
-        const distanceToShape = distance(shapePoint, nearestPoint, {
-          units: 'meters'
-        })
-
-        if (distanceToShape < minDistanceToShape) {
-          minDistanceToShape = distanceToShape
-          bestShape = shape
-        }
-      } catch (_e) {
-        // Skip shapes with invalid geometry
-        continue
-      }
-    }
-
-    if (!bestShape) {
-      return snappedPoint
-    }
-
-    let coordinates = bestShape.getLatLngs()
-    if (coordinates.length > 0 && Array.isArray(coordinates[0])) {
-      coordinates = (coordinates as L.LatLng[][]).flat()
-    }
-    const coordArray = coordinates as L.LatLng[]
-    const validCoordinates = coordArray.filter(isValidCoordinate)
-    const lineCoordinates = validCoordinates
-      .map((coord) => [coord.lng, coord.lat])
-      .filter(([lng, lat]) => isValidLatLng(lat, lng))
-
-    if (!Array.isArray(lineCoordinates) || lineCoordinates.length < 2) {
-      return snappedPoint
-    }
-
-    const line = lineString(lineCoordinates)
-
-    // Get the line length and current position along the line
-    const lineLength = length(line, { units: 'meters' })
-    const shapePoint = point([snappedPoint.lng, snappedPoint.lat])
-    const nearestPoint = nearestPointOnLine(line, shapePoint, {
-      units: 'meters'
-    })
-
-    // Turf returns location as distance along the line in the requested units.
-    const location = Number(nearestPoint.properties.location)
-    const distanceAlongLine =
-      isFinite(location) && !isNaN(location) ? location : 0
-
-    // Calculate new position based on direction
-    let newDistanceAlongLine: number
-    if (direction === 1) {
-      // Inbound - move forward along the line (toward destination)
-      newDistanceAlongLine = Math.min(
-        lineLength,
-        distanceAlongLine + offsetMeters
-      )
-    } else {
-      // Outbound - don't offset (locomotive is at front)
-      return snappedPoint
-    }
-
-    // Get the new point along the line
-    const newPoint = along(line, newDistanceAlongLine / 1000, {
-      units: 'kilometers'
-    })
-    return L.latLng(
-      newPoint.geometry.coordinates[1],
-      newPoint.geometry.coordinates[0]
-    )
-  } catch (error) {
-    console.warn('Error calculating train offset:', error)
-    return snappedPoint
-  }
 }
 
 function isValidCoordinate(coord: any): coord is L.LatLng {
@@ -301,7 +204,8 @@ export function snapVehicleToRoute(
   routeShapes: L.Polyline[],
   vehicleStatus?: string,
   route?: string,
-  direction?: number
+  direction?: number,
+  vehicleId?: string | number
 ): L.LatLng {
   if (!route || vehicleStatus === 'STOPPED_AT' || routeShapes.length === 0) {
     return vehicleLatLng
@@ -321,11 +225,15 @@ export function snapVehicleToRoute(
     vehicleLatLng.lat,
     vehicleLatLng.lng,
     route,
-    direction
+    direction,
+    vehicleId
   )
   const cached = snapCache.get(cacheKey)
   if (cached && Date.now() - cached.timestamp < SNAP_CACHE_TTL) {
-    return cached.result
+    const distance = vehicleLatLng.distanceTo(L.latLng(cached.originalLat, cached.originalLng))
+    if (distance <= SNAP_CACHE_MOVEMENT_THRESHOLD) {
+      return cached.result
+    }
   }
 
   const result = snapVehicleToRouteInternal(
@@ -340,7 +248,12 @@ export function snapVehicleToRoute(
     const oldestKey = snapCache.keys().next().value
     if (oldestKey) snapCache.delete(oldestKey)
   }
-  snapCache.set(cacheKey, { result, timestamp: Date.now() })
+  snapCache.set(cacheKey, {
+    result,
+    timestamp: Date.now(),
+    originalLat: vehicleLatLng.lat,
+    originalLng: vehicleLatLng.lng
+  })
 
   return result
 }
@@ -390,6 +303,7 @@ function snapVehicleToRouteInternal(
   const vehiclePoint = point([vehicleLatLng.lng, vehicleLatLng.lat])
   let closestPoint = vehicleLatLng
   let minDistance = Infinity
+  let bestFinalCoords: number[][] | null = null
 
   // Filter shapes by direction for rail routes
   const relevantShapes = filterShapesByDirection(routeShapes, route, direction)
@@ -467,6 +381,7 @@ function snapVehicleToRouteInternal(
         const [lng, lat] = snapped.geometry.coordinates
         if (isValidLatLng(lat, lng)) {
           closestPoint = L.latLng(lat, lng)
+          bestFinalCoords = finalCoords
         }
       }
     } catch (error) {
@@ -485,18 +400,53 @@ function snapVehicleToRouteInternal(
 
   if (shouldSnapToGeometry(vehicleStatus, route, minDistance)) {
     // Apply commuter rail train length offset for inbound trains
-    if (route && route.startsWith('CR') && direction === 1) {
-      return offsetPositionAlongRoute(
-        closestPoint,
-        relevantShapes,
-        COMMUTER_RAIL_TRAIN_LENGTH,
-        direction
-      )
+    if (
+      route &&
+      route.startsWith('CR') &&
+      direction === 1 &&
+      bestFinalCoords
+    ) {
+      return computeTrainOffset(closestPoint, bestFinalCoords, COMMUTER_RAIL_TRAIN_LENGTH)
     }
     return closestPoint
   }
 
   return vehicleLatLng
+}
+
+function computeTrainOffset(
+  snappedPoint: L.LatLng,
+  lineCoords: number[][],
+  offsetMeters: number
+): L.LatLng {
+  try {
+    const line = lineString(lineCoords)
+    const lineLength = length(line, { units: 'meters' })
+    const shapePoint = point([snappedPoint.lng, snappedPoint.lat])
+    const nearestPoint = nearestPointOnLine(line, shapePoint, {
+      units: 'meters'
+    })
+
+    const location = Number(nearestPoint.properties.location)
+    const distanceAlongLine =
+      isFinite(location) && !isNaN(location) ? location : 0
+
+    const newDistanceAlongLine = Math.min(
+      lineLength,
+      distanceAlongLine + offsetMeters
+    )
+
+    const newPoint = along(line, newDistanceAlongLine / 1000, {
+      units: 'kilometers'
+    })
+    return L.latLng(
+      newPoint.geometry.coordinates[1],
+      newPoint.geometry.coordinates[0]
+    )
+  } catch (error) {
+    console.warn('Error calculating train offset:', error)
+    return snappedPoint
+  }
 }
 
 function shouldSnapToGeometry(

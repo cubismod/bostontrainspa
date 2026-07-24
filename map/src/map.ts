@@ -575,7 +575,6 @@ function processVehicleData(
       if (handled || !savedTrackedVehicleId) {
         resumeTrackingPromptHandled = true
       }
-      ;``
     }
 
     updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)

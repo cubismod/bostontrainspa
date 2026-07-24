@@ -124,11 +124,13 @@ Each item lists location, problem, and a concrete fix. Check a box when done and
   `getVehicleRenderState` if-condition. Stopped vehicles skip all shape work
   entirely.
 
-### [ ] P6. Triple turf `nearestPointOnLine` for commuter-rail inbound
-- **Location:** `geometry-utils.ts:462`, `:102`, `:140`, and `:280`
-- **Problem:** For `CR` direction=1 the same geometry is walked 3+ times per vehicle
-  per tick.
-- **Fix:** Compute snap, offset, and bearing in a single pass.
+### [x] P6. Triple turf `nearestPointOnLine` for commuter-rail inbound
+- **Location:** `geometry-utils.ts`
+- **Fix:** Refactored `snapVehicleToRouteInternal` to track the best shape's optimized
+  coordinates (`bestFinalCoords`) during the main shape loop. Replaced
+  `offsetPositionAlongRoute` (which re-iterated all shapes with `nearestPointOnLine`)
+  with a new `computeTrainOffset` that computes the offset on the already-known best
+  shape coordinates in a single pass.
 
 ### [x] P7. Unconditional `setOpacity(1.0)` every tick
 - **Location:** `marker-manager.ts:121`
@@ -153,10 +155,12 @@ Each item lists location, problem, and a concrete fix. Check a box when done and
 - **Fix:** Computed once in `createIconForFeature` and the boolean is passed through
   to `createTriangleIcon` and `createVehicleIcon` as a parameter.
 
-### [ ] P11. Snap cache always misses for fast vehicles
-- **Location:** `geometry-utils.ts:17-26, 320-329`
-- **Fix:** Key snap cache by `vehicleId + route + direction` with movement-distance
-  guard.
+### [x] P11. Snap cache always misses for fast vehicles
+- **Location:** `geometry-utils.ts`
+- **Fix:** When `vehicleId` is available, the snap cache key is now based on
+  `vehicleId + route + direction` (stable per vehicle) instead of rounded lat/lng.
+  Added a 50 m movement-distance guard so the cache entry expires if the vehicle has
+  actually moved. TTL reduced from 5000 ms to 2000 ms.
 
 ### [x] P12. Per-tick array/Set allocations
 - **Location:** `marker-manager.ts:90-94`
@@ -167,18 +171,19 @@ Each item lists location, problem, and a concrete fix. Check a box when done and
 
 ## Minor / robustness
 
-### [ ] M1. `pointToLayer` title contains "undefined"
+### [x] M1. `pointToLayer` title contains "undefined"
 - **Fix:** `[feature.id, feature.properties.route, status, station].filter(Boolean).join(' ')`.
 
 ### [ ] M2. `mapRef` null guard leaks detached markers
 - **Fix:** Assert or log if null at teardown.
 
 ### [ ] M3. Redundant `String()` in removal loop
-- **Fix:** `newMarkerIds.has(markerKey)`.
+- **Note:** Cannot remove — `currentMarkers` is `Map<string | number, L.Marker>`,
+  so `markerKey` may be a number.
 
-### [ ] M4. Stray empty statement `;`` in caller
+### [x] M4. Stray empty statement `;`` in caller
 - **Location:** `map.ts:578`
-- **Fix:** Delete the line.
+- **Fix:** Deleted the line.
 
 ---
 
