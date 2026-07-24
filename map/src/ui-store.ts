@@ -120,6 +120,11 @@ export interface UiStoreState {
     error: string
   }
   nearbyVehicles: NearestVehicleView[]
+  banner: {
+    messages: string[]
+    visible: boolean
+    hasActive: boolean
+  }
 }
 
 const sseTextByState: Record<SseState, string> = {
@@ -214,7 +219,12 @@ export function createUiStoreState(): UiStoreState {
       items: [],
       error: ''
     },
-    nearbyVehicles: []
+    nearbyVehicles: [],
+    banner: {
+      messages: [],
+      visible: false,
+      hasActive: false
+    }
   }
 }
 

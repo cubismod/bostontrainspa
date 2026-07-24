@@ -1,0 +1,91 @@
+import { getCookie, setCookie } from './utils'
+import { getUiStoreState } from './ui-store'
+
+interface ShutdownEvent {
+  id: string
+  message: string
+  start: string
+  end: string
+  link?: string
+}
+
+interface ShutdownData {
+  shutdowns: ShutdownEvent[]
+}
+
+const DISMISS_COOKIE = 'news-ticker-dismissed'
+const SHUTDOWNS_URL = '/data/shutdowns.json'
+
+function isActive(event: ShutdownEvent): boolean {
+  const now = Date.now()
+  return (
+    new Date(event.start).getTime() <= now &&
+    new Date(event.end).getTime() > now
+  )
+}
+
+function escapeHtml(text: string): string {
+  const div = document.createElement('div')
+  div.appendChild(document.createTextNode(text))
+  return div.innerHTML
+}
+
+function buildMarqueeHtml(events: ShutdownEvent[]): string {
+  const items = events
+    .map((event) => {
+      const text = escapeHtml(event.message)
+      if (event.link) {
+        const href = escapeHtml(event.link)
+        return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-sm font-medium leading-[2.25rem] whitespace-nowrap"><a class="app-banner-link" href="${href}" target="_blank" rel="noopener">${text}</a></span>`
+      }
+      return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-sm font-medium leading-[2.25rem] whitespace-nowrap">${text}</span>`
+    })
+    .join('')
+  return `<div class="app-banner-marquee inline-flex">${items}${items}</div>`
+}
+
+export async function initBanner(): Promise<void> {
+  const state = getUiStoreState()
+
+  let data: ShutdownData
+  try {
+    const res = await fetch(SHUTDOWNS_URL)
+    if (!res.ok) return
+    data = await res.json()
+  } catch {
+    return
+  }
+
+  const active = data.shutdowns.filter(isActive)
+  if (active.length === 0) return
+
+  const messages = active.map((s) => s.message)
+
+  state.banner.messages = messages
+  state.banner.hasActive = true
+
+  const track = document.getElementById('banner-track')
+  if (track) {
+    track.innerHTML = buildMarqueeHtml(active)
+  }
+
+  const dismissed = getCookie(DISMISS_COOKIE) === 'true'
+  state.banner.visible = !dismissed
+
+  const closeBtn = document.getElementById('banner-close')
+  const toggleBtn = document.getElementById('banner-toggle')
+
+  closeBtn?.addEventListener('click', () => {
+    state.banner.visible = false
+    setCookie(DISMISS_COOKIE, 'true')
+  })
+
+  toggleBtn?.addEventListener('click', () => {
+    state.banner.visible = !state.banner.visible
+    if (state.banner.visible) {
+      setCookie(DISMISS_COOKIE, '', -1)
+    } else {
+      setCookie(DISMISS_COOKIE, 'true')
+    }
+  })
+}

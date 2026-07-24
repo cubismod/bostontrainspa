@@ -78,6 +78,7 @@ import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
 import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
+import { initBanner } from './banner'
 import {
   clearSavedTrackedVehicleId,
   findActiveSavedTrackedVehicle,
@@ -1162,6 +1163,7 @@ if (followLocationButton) {
 }
 
 initDashboardModals(vehicles_url)
+initBanner()
 initNearbyModal(map, () => latestFeatures)
 initAppThemeControls()
 
