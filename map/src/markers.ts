@@ -430,7 +430,9 @@ export function pointToLayer(
 
   return L.marker(adjustedLatLng, {
     icon: leafletIcon || undefined,
-    title: [feature.id, feature.properties.route, status, station].filter(Boolean).join(' '),
+    title: [feature.id, feature.properties.route, status, station]
+      .filter(Boolean)
+      .join(' '),
     opacity: 1.0,
     zIndexOffset: zIndex,
     riseOnHover: true,

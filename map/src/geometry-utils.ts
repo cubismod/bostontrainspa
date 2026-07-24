@@ -230,7 +230,9 @@ export function snapVehicleToRoute(
   )
   const cached = snapCache.get(cacheKey)
   if (cached && Date.now() - cached.timestamp < SNAP_CACHE_TTL) {
-    const distance = vehicleLatLng.distanceTo(L.latLng(cached.originalLat, cached.originalLng))
+    const distance = vehicleLatLng.distanceTo(
+      L.latLng(cached.originalLat, cached.originalLng)
+    )
     if (distance <= SNAP_CACHE_MOVEMENT_THRESHOLD) {
       return cached.result
     }
@@ -400,13 +402,12 @@ function snapVehicleToRouteInternal(
 
   if (shouldSnapToGeometry(vehicleStatus, route, minDistance)) {
     // Apply commuter rail train length offset for inbound trains
-    if (
-      route &&
-      route.startsWith('CR') &&
-      direction === 1 &&
-      bestFinalCoords
-    ) {
-      return computeTrainOffset(closestPoint, bestFinalCoords, COMMUTER_RAIL_TRAIN_LENGTH)
+    if (route && route.startsWith('CR') && direction === 1 && bestFinalCoords) {
+      return computeTrainOffset(
+        closestPoint,
+        bestFinalCoords,
+        COMMUTER_RAIL_TRAIN_LENGTH
+      )
     }
     return closestPoint
   }
