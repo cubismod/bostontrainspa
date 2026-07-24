@@ -25,6 +25,7 @@ const VEHICLE_ICON_COOKIE = 'vehicle-icon-mode'
 const CLUSTERING_COOKIE = 'map-clustering'
 const APP_THEME_COOKIE = 'app-theme'
 const APP_THEME_CUSTOM_COLOR_COOKIE = 'app-theme-custom-color'
+const FREQUENT_BUS_MODE_COOKIE = 'frequent-bus-mode'
 const BETA_COOKIE = 'beta'
 
 export function getSavedMapStyle(): MapStylePreference | null {
@@ -79,6 +80,14 @@ export function getSavedClustering(): ClusteringPreference | null {
 
 export function saveClustering(mode: ClusteringPreference): void {
   setCookie(CLUSTERING_COOKIE, mode)
+}
+
+export function getSavedFrequentBusMode(): boolean {
+  return getCookie(FREQUENT_BUS_MODE_COOKIE) === 'true'
+}
+
+export function saveFrequentBusMode(enabled: boolean): void {
+  setCookie(FREQUENT_BUS_MODE_COOKIE, enabled ? 'true' : 'false')
 }
 
 export function getSavedBeta(): BetaPreference | null {

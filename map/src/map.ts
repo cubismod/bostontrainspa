@@ -28,9 +28,19 @@ import {
   checkAllVehicleLayerGroupsHidden,
   createOverlayMaps,
   getLayerKeyFromDisplayName,
-  getVehicleLayerKeyForRoute,
+getVehicleLayerKeyForRoute,
+  isLayerEnabled,
   shouldShowOffHoursWarning
 } from './layer-control'
+import {
+  buildShapesUrl,
+  buildVehiclesStreamUrl,
+  createFeatureArrayFromMergedSources,
+  markFeaturesAsFrequentBus,
+  shouldLoadFrequentShapes,
+  shouldStartFrequentVehiclesStream
+} from './frequent-bus'
+import { createFrameCoalescer } from './frame-coalescer'
 import {
   disableClustering,
   enableClustering,
@@ -45,6 +55,8 @@ import {
   getSavedClustering,
   getSavedAppTheme,
   getSavedBeta,
+  getSavedFrequentBusMode,
+  saveFrequentBusMode,
   getSavedColorMode,
   getSavedCustomAppThemeColor,
   getSavedMapStyle,
@@ -110,6 +122,8 @@ import {
   setBetaToggleLabel,
   setClusteringToggleLabel,
   setDarkModeToggleLabel,
+  setFrequentBusLoading,
+  setFrequentBusMode,
   setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setModeConflictText,
@@ -137,6 +151,12 @@ let currentAppThemeSelection = getInitialAppThemeSelection()
 applyCurrentAppTheme()
 
 setVehicleIconMode(getSavedVehicleIconMode() || 'vehicle')
+
+const savedFrequentBusMode = getSavedFrequentBusMode()
+if (savedFrequentBusMode) {
+  setFrequentBusMode(getUiStoreState(), true)
+  setFrequentBusButtonActive(true)
+}
 
 setMarkerManagerMap(map)
 
@@ -199,11 +219,28 @@ function getFeaturesArray(
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
+let latestMainFeatures: VehicleFeature[] = []
+let latestFrequentFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 let resumeTrackingPromptHandled = false
 let clusteringAllowed = getSavedClustering() !== 'disabled'
 let randomTrackingEnabled = false
 let randomTrackingInterval: number | null = null
+let frequentVehiclesLoading = false
+let frequentShapesLoading = false
+
+const processVehicleDataCoalesced = createFrameCoalescer<VehicleFeature[]>(
+  (cb) => window.requestAnimationFrame(cb),
+  (features) => {
+    processVehicleData(features)
+  }
+)
+
+function maybeHideFrequentBusLoading(): void {
+  if (!frequentVehiclesLoading && !frequentShapesLoading) {
+    setFrequentBusLoading(getUiStoreState(), false)
+  }
+}
 
 const modalRefs = getDomRefs()
 const resumeTrackingModal = createResumeTrackingModalController({
@@ -511,180 +548,213 @@ function maybeEnableMapClustering(): void {
  * reconciliation, clustering transitions, tracking overlays, warnings, and
  * deferred shape loading.
  *
- * @param data - Normalized SSE payload or null when unavailable.
+ * @param featuresArray - Pre-merged vehicle features from the main and
+ *   frequent-bus streams. The frame coalescer invokes this on a rAF cadence.
  */
-function processVehicleData(
-  data: {
-    type?: string
-    features?: VehicleFeature[] | Record<string, VehicleFeature>
-  } | null
-): void {
-  requestAnimationFrame(async () => {
-    if (!data) {
-      console.warn('processVehicleData: data is null/undefined')
-      return
+async function processVehicleData(
+  featuresArray: VehicleFeature[]
+): Promise<void> {
+  const staleCutoff = Date.now() - 20 * 60 * 1000
+  const commuterCutoff = Date.now() - 60 * 60 * 1000
+  featuresArray = featuresArray.filter((feature) => {
+    const updateTime = feature.properties.update_time
+    if (!updateTime) return true
+    const parsed = new Date(updateTime).getTime()
+    if (isNaN(parsed)) return true
+    const isCommuterRail = feature.properties.route?.startsWith('CR')
+    return parsed >= (isCommuterRail ? commuterCutoff : staleCutoff)
+  })
+  updateVehicleFeatures(featuresArray)
+  latestFeatures = featuresArray
+  setCountsPrideVehicles(
+    getUiStoreState(),
+    buildPrideVehicleViews(featuresArray)
+  )
+
+  if (!resumeTrackingPromptHandled) {
+    const savedTrackedVehicleId = getSavedTrackedVehicleId()
+    const activeSavedVehicle = savedTrackedVehicleId
+      ? findActiveSavedTrackedVehicle(savedTrackedVehicleId, featuresArray)
+      : null
+    if (activeSavedVehicle && checkAllVehicleLayersHidden(layerStates)) {
+      ensureVehicleLayerVisibleForFeature(activeSavedVehicle)
     }
-    let featuresArray = getFeaturesArray(data.features)
-    if (featuresArray.length === 0 && data.features) {
-      console.warn(
-        'processVehicleData: features array empty but data.features present'
-      )
-      return
-    }
-    const staleCutoff = Date.now() - 20 * 60 * 1000
-    const commuterCutoff = Date.now() - 60 * 60 * 1000
-    featuresArray = featuresArray.filter((feature) => {
-      const updateTime = feature.properties.update_time
-      if (!updateTime) return true
-      const parsed = new Date(updateTime).getTime()
-      if (isNaN(parsed)) return true
-      const isCommuterRail = feature.properties.route?.startsWith('CR')
-      return parsed >= (isCommuterRail ? commuterCutoff : staleCutoff)
+    const handled = await maybeResumeSavedTracking({
+      savedVehicleId: savedTrackedVehicleId,
+      features: featuresArray,
+      isTrackingActive: Boolean(trackedId()),
+      confirmContinue: async (message) => {
+        setResumeTrackingMessage(getUiStoreState(), message)
+        return await resumeTrackingModal.prompt(message)
+      },
+      onResume: (id) => {
+        startTracking(id)
+      },
+      onDecline: () => {
+        clearSavedTrackedVehicleId()
+      }
     })
-    updateVehicleFeatures(featuresArray)
-    latestFeatures = featuresArray
-    setCountsPrideVehicles(
-      getUiStoreState(),
-      buildPrideVehicleViews(featuresArray)
-    )
 
-    if (!resumeTrackingPromptHandled) {
-      const savedTrackedVehicleId = getSavedTrackedVehicleId()
-      const activeSavedVehicle = savedTrackedVehicleId
-        ? findActiveSavedTrackedVehicle(savedTrackedVehicleId, featuresArray)
-        : null
-      if (activeSavedVehicle && checkAllVehicleLayersHidden(layerStates)) {
-        ensureVehicleLayerVisibleForFeature(activeSavedVehicle)
-      }
-      const handled = await maybeResumeSavedTracking({
-        savedVehicleId: savedTrackedVehicleId,
-        features: featuresArray,
-        isTrackingActive: Boolean(trackedId()),
-        confirmContinue: async (message) => {
-          setResumeTrackingMessage(getUiStoreState(), message)
-          return await resumeTrackingModal.prompt(message)
-        },
-        onResume: (id) => {
-          startTracking(id)
-        },
-        onDecline: () => {
-          clearSavedTrackedVehicleId()
-        }
-      })
-
-      if (handled || !savedTrackedVehicleId) {
-        resumeTrackingPromptHandled = true
-      }
-      ;``
+    if (handled || !savedTrackedVehicleId) {
+      resumeTrackingPromptHandled = true
     }
+  }
 
+  const pausePopupUpdates = shouldPausePopupUpdates({
+    popupOpen,
+    isTracking: Boolean(trackedId())
+  })
+  if (!pausePopupUpdates) {
     updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)
-
-    const pausePopupUpdates = shouldPausePopupUpdates({
-      popupOpen,
-      isTracking: Boolean(trackedId())
-    })
-    if (!pausePopupUpdates && popupOpen && openPopupMarker) {
+    if (popupOpen && openPopupMarker) {
       handleMarkerPopupOpen(openPopupMarker)
     }
+  }
+  try {
+    maybeEnableMapClustering()
+  } catch (clusterErr) {
+    console.warn('Failed to enable marker clustering:', clusterErr)
+  }
+  if (
+    randomTrackingEnabled &&
+    (!trackedId() ||
+      !featuresArray.some((feature) => String(feature.id) === trackedId()))
+  ) {
+    selectRandomTrackedTrain()
+  }
+  if (trackedId()) {
+    const id = trackedId() as string
+    let trackedFeature: VehicleFeature | null = null
     try {
-      maybeEnableMapClustering()
-    } catch (clusterErr) {
-      console.warn('Failed to enable marker clustering:', clusterErr)
+      trackedFeature =
+        (featuresArray || []).find(
+          (f: VehicleFeature) => String(f.id) === String(id)
+        ) ?? null
+    } catch (_e) {
+      // find tracked feature failed
     }
-    if (
-      randomTrackingEnabled &&
-      (!trackedId() ||
-        !featuresArray.some((feature) => String(feature.id) === trackedId()))
-    ) {
-      selectRandomTrackedTrain()
+    setTrackedDisplayFromFeature(trackedFeature)
+    const marker =
+      currentMarkers.get(String(id)) ||
+      currentMarkers.get(id as unknown as number)
+    if (marker) {
+      const latlng = marker.getLatLng()
+      if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
+      updateTrackedOverlays(map, marker, trackedFeature)
     }
-    if (trackedId()) {
-      const id = trackedId() as string
-      let trackedFeature: VehicleFeature | null = null
-      try {
-        trackedFeature =
-          (featuresArray || []).find(
-            (f: VehicleFeature) => String(f.id) === String(id)
-          ) ?? null
-      } catch (_e) {
-        // find tracked feature failed
-      }
-      setTrackedDisplayFromFeature(trackedFeature)
-      const marker =
-        currentMarkers.get(String(id)) ||
-        currentMarkers.get(id as unknown as number)
-      if (marker) {
-        const latlng = marker.getLatLng()
-        if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
-        updateTrackedOverlays(map, marker, trackedFeature)
-      }
-      updateTrackingStatusUI()
+    updateTrackingStatusUI()
+  }
+  if (!buildingMarkers) {
+    const featureCollection = {
+      type: 'FeatureCollection',
+      features: featuresArray
     }
-    if (!buildingMarkers) {
-      buildingMarkers = L.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
+    buildingMarkers = L.geoJSON(
+      featureCollection as unknown as GeoJSON.GeoJsonObject,
+      {
         pointToLayer:
           pointToLayer as unknown as L.GeoJSONOptions['pointToLayer'],
         onEachFeature:
           onEachFeature as unknown as L.GeoJSONOptions['onEachFeature'],
         filter: (feature) => feature.properties['marker-symbol'] === 'building'
-      }).addTo(map)
-    }
-    if (mapLoading) {
-      mapLoading = false
-      hideMapLoading()
-    }
-    setOffHoursWarningVisible(
-      getUiStoreState(),
-      shouldShowOffHoursWarning(currentMarkers.size)
-    )
-    scheduleShapesLoad()
-  })
+      }
+    ).addTo(map)
+  }
+  if (mapLoading) {
+    mapLoading = false
+    hideMapLoading()
+  }
+  setOffHoursWarningVisible(
+    getUiStoreState(),
+    shouldShowOffHoursWarning(currentMarkers.size)
+  )
+  scheduleShapesLoad(shouldLoadFrequentShapes(getUiStoreState().frequentBusMode))
 }
 
-function loadShapesOnce(): Promise<void> {
-  if (baseLayerLoaded) return Promise.resolve()
+function loadShapesOnce(includeFrequent: boolean): Promise<void> {
+  if (baseLayerLoaded && (!includeFrequent || frequentShapesLoaded)) {
+    return Promise.resolve()
+  }
   if (shapesLoadInFlight) return shapesLoadInFlight
 
-  Object.values(shapesLayerGroups).forEach((group) => {
-    group.clearLayers()
-  })
-
-  const fetchShapes = async (): Promise<void> => {
-    const res = await fetch(`${vehicles_url}/shapes`)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const data = await res.json()
-    L.geoJSON(data, {
-      style: (feature) => {
-        if (feature && feature.geometry.type === 'LineString') {
-          let weight = 4
-          if (
-            feature.properties.route?.startsWith('CR') ||
-            feature.properties.route?.startsWith('SL')
-          )
-            weight = 3
-          if (
-            parseInt(feature.properties.route || '') ==
-            parseInt(feature.properties.route || '')
-          )
-            weight = 2
-          return {
-            color: return_colors(feature.properties.route || ''),
-            weight
-          }
-        }
-        return {}
-      },
-      onEachFeature: (feature, layer) => {
-        if (feature.properties.route) {
-          const shapesGroup = getShapesLayerGroupForRoute(
-            feature.properties.route
-          )
-          shapesGroup.addLayer(layer)
-        }
-        onEachFeature(feature as VehicleFeature, layer)
+  const clearMainShapes = (): void => {
+    Object.entries(shapesLayerGroups).forEach(([key, group]) => {
+      if (key !== 'frequentBus') {
+        group.clearLayers()
       }
     })
+  }
+
+  const clearFrequentShapes = (): void => {
+    shapesLayerGroups.frequentBus.clearLayers()
+  }
+
+  const renderShapes = (
+    data: { features?: VehicleFeature[] | Record<string, VehicleFeature> },
+    frequent: boolean
+  ): void => {
+    const features = getFeaturesArray(data.features)
+    const featuresWithSource = frequent
+      ? markFeaturesAsFrequentBus(features)
+      : features
+    L.geoJSON(
+      {
+        type: 'FeatureCollection',
+        features: featuresWithSource
+      } as unknown as GeoJSON.GeoJsonObject,
+      {
+        style: (feature) => {
+          if (feature && feature.geometry.type === 'LineString') {
+            let weight = 4
+            if (
+              feature.properties.route?.startsWith('CR') ||
+              feature.properties.route?.startsWith('SL')
+            )
+              weight = 3
+            if (
+              parseInt(feature.properties.route || '') ==
+              parseInt(feature.properties.route || '')
+            )
+              weight = 2
+            const color = feature.properties.frequent_bus
+              ? '#FFFF00'
+              : return_colors(feature.properties.route || '')
+            return {
+              color,
+              weight
+            }
+          }
+          return {}
+        },
+        onEachFeature: (feature, layer) => {
+          if (feature.properties.route) {
+            const shapesGroup = feature.properties.frequent_bus
+              ? shapesLayerGroups.frequentBus
+              : getShapesLayerGroupForRoute(feature.properties.route)
+            shapesGroup.addLayer(layer)
+          }
+          onEachFeature(feature as VehicleFeature, layer)
+        }
+      }
+    )
+  }
+
+  const fetchShapes = async (): Promise<void> => {
+    if (!baseLayerLoaded) {
+      clearMainShapes()
+      const mainRes = await fetch(buildShapesUrl(vehicles_url, false))
+      if (!mainRes.ok) throw new Error(`HTTP ${mainRes.status}`)
+      const mainData = await mainRes.json()
+      renderShapes(mainData, false)
+    }
+
+    if (includeFrequent && !frequentShapesLoaded) {
+      clearFrequentShapes()
+      const frequentRes = await fetch(buildShapesUrl(vehicles_url, true))
+      if (!frequentRes.ok) throw new Error(`HTTP ${frequentRes.status}`)
+      const frequentData = await frequentRes.json()
+      renderShapes(frequentData, true)
+    }
   }
 
   shapesLoadInFlight = retryAsync(fetchShapes, {
@@ -700,12 +770,19 @@ function loadShapesOnce(): Promise<void> {
   })
     .then(() => {
       baseLayerLoaded = true
+      if (includeFrequent) {
+        frequentShapesLoaded = true
+        frequentShapesLoading = false
+        maybeHideFrequentBusLoading()
+      }
     })
     .catch((e: unknown) => {
       console.warn(
         'Failed to load shapes data:',
         e instanceof Error ? e.message : String(e)
       )
+      frequentShapesLoading = false
+      maybeHideFrequentBusLoading()
     })
     .finally(() => {
       shapesLoadInFlight = null
@@ -715,34 +792,86 @@ function loadShapesOnce(): Promise<void> {
 }
 
 let shapesLoadScheduled = false
+let frequentShapesLoaded = false
 /**
  * Defers expensive shape loading until idle time (or timeout fallback) while
  * ensures only one scheduled load attempt exists at a time.
  */
-function scheduleShapesLoad(): void {
-  if (baseLayerLoaded || shapesLoadScheduled || shapesLoadInFlight) return
+function scheduleShapesLoad(includeFrequent: boolean): void {
+  const mainReady = baseLayerLoaded
+  const frequentReady = !includeFrequent || frequentShapesLoaded
+  if (
+    (mainReady && frequentReady) ||
+    shapesLoadScheduled ||
+    shapesLoadInFlight
+  ) {
+    return
+  }
   shapesLoadScheduled = true
   const cb = () => {
-    try {
-      loadShapesOnce()
-    } catch (_e) {
-      shapesLoadScheduled = false
-    }
+    loadShapesOnce(includeFrequent)
+      .catch(() => {})
+      .finally(() => {
+        shapesLoadScheduled = false
+      })
   }
   if (typeof window.requestIdleCallback === 'function')
     window.requestIdleCallback(cb, { timeout: 3000 })
   else window.setTimeout(cb, 1200)
 }
 
-const compressParam = compressionEnabled ? '?compress=true' : ''
-const sse = createVehicleSSE(
-  `${vehicles_url}/vehicles/stream${compressParam}`,
+const compressSuffix = compressionEnabled ? '&compress=true' : ''
+const mainSse = createVehicleSSE(
+  `${buildVehiclesStreamUrl(vehicles_url, false)}${compressSuffix}`,
   {
-    onData: processVehicleData,
-    onStatusChange: updateSSEStatusUI,
+    onData: () => {
+      if (getUiStoreState().frequentBusMode) return
+      const merged = createFeatureArrayFromMergedSources(
+        latestMainFeatures,
+        latestFrequentFeatures
+      )
+      latestFeatures = merged
+      processVehicleDataCoalesced(merged)
+    },
+    onStatusChange: (state) => {
+      if (getUiStoreState().frequentBusMode) return
+      updateSSEStatusUI(state)
+    },
     getFeaturesArray,
     setLatestFeatures: (features) => {
-      latestFeatures = features
+      latestMainFeatures = features
+    }
+  }
+)
+
+const frequentSse = createVehicleSSE(
+  buildVehiclesStreamUrl(vehicles_url, true),
+  {
+    onData: () => {
+      if (frequentVehiclesLoading) {
+        frequentVehiclesLoading = false
+        maybeHideFrequentBusLoading()
+      }
+      if (getUiStoreState().frequentBusMode) {
+        latestFeatures = latestFrequentFeatures
+        updateMarkers(latestFrequentFeatures, null)
+        if (mapLoading) {
+          mapLoading = false
+          hideMapLoading()
+        }
+      } else {
+        const merged = createFeatureArrayFromMergedSources(
+          latestMainFeatures,
+          latestFrequentFeatures
+        )
+        latestFeatures = merged
+        processVehicleDataCoalesced(merged)
+      }
+    },
+    onStatusChange: () => {},
+    getFeaturesArray,
+    setLatestFeatures: (features) => {
+      latestFrequentFeatures = markFeaturesAsFrequentBus(features)
     }
   }
 )
@@ -930,6 +1059,127 @@ if (randomTrackingButton) {
   })
 }
 
+function setFrequentBusButtonActive(active: boolean): void {
+  const button = getDomRefs().toggleFrequentBus
+  if (!button) return
+  button.dataset.frequentBusActive = active ? 'true' : 'false'
+  button.setAttribute('aria-pressed', active.toString())
+  button.setAttribute(
+    'aria-label',
+    active ? 'Frequent bus mode active' : 'Frequent bus mode'
+  )
+  button.title = active ? 'Frequent bus mode active' : 'Frequent bus mode'
+}
+
+const frequentBusButton = getDomRefs().toggleFrequentBus
+let previousLayerSnapshot: Record<string, boolean> | null = null
+function toggleFrequentBusMode(active: boolean): void {
+  const state = getUiStoreState()
+  if (active) {
+    if (!setFrequentBusMode(state, true)) return
+    setFrequentBusButtonActive(true)
+
+    previousLayerSnapshot = { ...layerStates }
+
+    for (const key of Object.keys(layerGroups)) {
+      if (key === 'frequentBus') continue
+      const group = layerGroups[key as keyof typeof layerGroups]
+      if (map.hasLayer(group)) {
+        map.removeLayer(group)
+      }
+    }
+
+    for (const key of Object.keys(shapesLayerGroups)) {
+      if (key === 'frequentBus') continue
+      const group = shapesLayerGroups[key as keyof typeof shapesLayerGroups]
+      if (map.hasLayer(group)) {
+        map.removeLayer(group)
+      }
+    }
+
+    layerGroups.frequentBus.addTo(map)
+    shapesLayerGroups.frequentBus.addTo(map)
+
+    mainSse.stop()
+    frequentVehiclesLoading = true
+    setFrequentBusLoading(state, true)
+    frequentShapesLoading = true
+    setFrequentBusLoading(state, true)
+    frequentSse.start()
+    scheduleShapesLoad(true)
+
+    saveFrequentBusMode(true)
+    setLayersHiddenWarningVisible(state, false)
+  } else {
+    if (!setFrequentBusMode(state, false)) return
+    setFrequentBusButtonActive(false)
+
+    frequentSse.stop()
+    frequentVehiclesLoading = false
+    frequentShapesLoaded = false
+    frequentShapesLoading = false
+    maybeHideFrequentBusLoading()
+    latestFrequentFeatures = []
+
+    if (map.hasLayer(layerGroups.frequentBus)) {
+      map.removeLayer(layerGroups.frequentBus)
+    }
+    shapesLayerGroups.frequentBus.clearLayers()
+    if (map.hasLayer(shapesLayerGroups.frequentBus)) {
+      map.removeLayer(shapesLayerGroups.frequentBus)
+    }
+
+    const restoredStates = previousLayerSnapshot
+      ? previousLayerSnapshot
+      : layerStates
+    previousLayerSnapshot = null
+
+    Object.entries(layerGroups).forEach(([key, group]) => {
+      if (key === 'frequentBus') return
+      const vehicleLayerKey = `vehicles-${key}`
+      if (
+        isLayerEnabled(restoredStates, vehicleLayerKey) &&
+        !map.hasLayer(group)
+      ) {
+        group.addTo(map)
+      }
+    })
+
+    Object.entries(shapesLayerGroups).forEach(([key, group]) => {
+      if (key === 'frequentBus') return
+      const routeLayerKey = `routes-${key}`
+      if (isLayerEnabled(restoredStates, routeLayerKey) && !map.hasLayer(group)) {
+        group.addTo(map)
+        if (!baseLayerLoaded) {
+          scheduleShapesLoad(false)
+        }
+      }
+    })
+
+    mainSse.start()
+    const merged = createFeatureArrayFromMergedSources(
+      latestMainFeatures,
+      latestFrequentFeatures
+    )
+    latestFeatures = merged
+    processVehicleData(merged)
+
+    saveFrequentBusMode(false)
+    setLayersHiddenWarningVisible(
+      state,
+      !getSavedTrackedVehicleId() &&
+        checkAllVehicleLayerGroupsHidden(map, layerGroups)
+    )
+  }
+}
+
+if (frequentBusButton) {
+  frequentBusButton.addEventListener('click', () => {
+    const isActive = getUiStoreState().frequentBusMode
+    toggleFrequentBusMode(!isActive)
+  })
+}
+
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null
 let locationWatchID: number | null = null
@@ -973,40 +1223,50 @@ if (savedLayerStates) {
   }
 }
 
-// Apply layer visibility based on saved states or defaults (all visible except Amtrak)
+// Apply layer visibility based on saved states or defaults.
+const fbMode = getUiStoreState().frequentBusMode
 Object.entries(layerGroups).forEach(([key, group]) => {
+  if (key === 'frequentBus') {
+    if (fbMode) {
+      group.addTo(map)
+    }
+    return
+  }
+  if (fbMode) return
   const vehicleLayerKey = `vehicles-${key}`
   if (key === 'amtrak') {
-    // Amtrak layer is off by default
     if (layerStates[vehicleLayerKey] === true) {
       group.addTo(map)
-      // If Amtrak is visible on load, fetch once
       import('./amtrak')
         .then((mod) => mod.fetchAmtrakData(bos_url))
         .catch((e) => {
           console.warn('Failed to load Amtrak data:', e)
         })
     }
-  } else {
-    // All other layers are on by default
-    if (layerStates[vehicleLayerKey] !== false) {
-      group.addTo(map)
-    }
+  } else if (isLayerEnabled(layerStates, vehicleLayerKey)) {
+    group.addTo(map)
   }
 })
 
 let anyShapesOn = false
 Object.entries(shapesLayerGroups).forEach(([key, group]) => {
+  if (key === 'frequentBus') {
+    if (fbMode) {
+      group.addTo(map)
+      anyShapesOn = true
+    }
+    return
+  }
+  if (fbMode) return
   const routeLayerKey = `routes-${key}`
-  // Default ON unless explicitly disabled by saved state (original behavior)
-  if (layerStates[routeLayerKey] !== false) {
+  if (isLayerEnabled(layerStates, routeLayerKey)) {
     group.addTo(map)
     anyShapesOn = true
   }
 })
 // If any shapes layers are on at load, schedule shapes data load
 if (anyShapesOn) {
-  scheduleShapesLoad()
+  scheduleShapesLoad(shouldLoadFrequentShapes(fbMode))
 }
 
 let overlayControl: L.Control.Layers | null = null
@@ -1034,11 +1294,24 @@ setLayersHiddenWarningVisible(
 
 hookZoom(map, () => latestFeatures)
 
-if (!sse.start()) {
+const initialFbMode = getUiStoreState().frequentBusMode
+if (!initialFbMode && !mainSse.start()) {
   updateSSEStatusUI('offline')
 }
 
-document.addEventListener('visibilitychange', sse.handleVisibilityChange)
+if (shouldStartFrequentVehiclesStream(initialFbMode)) {
+  frequentVehiclesLoading = true
+  frequentShapesLoading = true
+  setFrequentBusLoading(getUiStoreState(), true)
+  frequentSse.start()
+  scheduleShapesLoad(true)
+}
+
+document.addEventListener('visibilitychange', mainSse.handleVisibilityChange)
+document.addEventListener(
+  'visibilitychange',
+  frequentSse.handleVisibilityChange
+)
 
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
@@ -1060,9 +1333,10 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
         console.warn('Failed to load Amtrak module:', e)
       })
   }
+
   // Ensure shapes data is loaded when any routes overlay is enabled
   if (isVisible && /Routes$/.test(layerName)) {
-    scheduleShapesLoad()
+    scheduleShapesLoad(shouldLoadFrequentShapes(getUiStoreState().frequentBusMode))
   }
 
   setLayersHiddenWarningVisible(

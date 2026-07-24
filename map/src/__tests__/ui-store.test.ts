@@ -4,8 +4,9 @@ import {
   createUiStoreState,
   getUiStoreState,
   initUiStore,
-  setAppThemeDisplayState,
+setAppThemeDisplayState,
   setClusteringToggleLabel,
+  setFrequentBusLoading,
   setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setMapLoadingOverlayVisible,
@@ -101,5 +102,22 @@ describe('ui store update guards', () => {
     expect(state.randomTrackingActive).toBe(true)
     expect(state.randomTrackingToggleLabel).toBe('Random On')
     expect(state.appTheme.activeLabel).toBe('Bus')
+  })
+
+  it('updates frequent bus loading state', () => {
+    const state = createUiStoreState()
+
+    expect(state.frequentBusLoading).toBe(false)
+
+    const changed = setFrequentBusLoading(state, true)
+    expect(changed).toBe(true)
+    expect(state.frequentBusLoading).toBe(true)
+
+    const unchanged = setFrequentBusLoading(state, true)
+    expect(unchanged).toBe(false)
+
+    const changedBack = setFrequentBusLoading(state, false)
+    expect(changedBack).toBe(true)
+    expect(state.frequentBusLoading).toBe(false)
   })
 })

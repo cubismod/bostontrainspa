@@ -72,7 +72,7 @@ export function getVehicleIconMode(): 'vehicle' | 'triangle' {
   return vehicleIconMode
 }
 
-function getIconCacheKey(
+export function getIconCacheKey(
   markerSymbol?: string,
   markerColor?: string,
   markerSize?: string,

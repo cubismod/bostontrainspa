@@ -26,6 +26,20 @@ const vehicleLayerKeys = [
   'vehicles-amtrak'
 ]
 
+const layersDefaultOff = new Set<string>([
+  'vehicles-amtrak'
+])
+
+export function isLayerEnabled(
+  layerStates: Record<string, boolean>,
+  layerKey: string
+): boolean {
+  if (layersDefaultOff.has(layerKey)) {
+    return layerStates[layerKey] === true
+  }
+  return layerStates[layerKey] !== false
+}
+
 export function getLayerKeyFromDisplayName(
   layerName: string
 ): string | undefined {
@@ -110,7 +124,9 @@ export function shouldShowOffHoursWarning(vehicleCount: number): boolean {
 export function checkAllVehicleLayersHidden(
   layerStates: Record<string, boolean>
 ): boolean {
-  const anyVisible = vehicleLayerKeys.some((key) => layerStates[key] !== false)
+  const anyVisible = vehicleLayerKeys.some((key) =>
+    isLayerEnabled(layerStates, key)
+  )
   return !anyVisible
 }
 
