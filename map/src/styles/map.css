@@ -527,30 +527,20 @@ main h3 {
 .app-banner-track {
   overflow: hidden;
   height: 100%;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 3%,
-    #000 97%,
-    transparent
-  );
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 3%,
-    #000 97%,
-    transparent
-  );
 }
 
-.app-banner-marquee {
-  animation: banner-marquee 45s linear infinite;
+.app-banner-slider {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.5s ease;
+  will-change: transform;
 }
 
 .app-banner-msg {
   color: var(--app-theme-foreground);
   opacity: 0.92;
   letter-spacing: 0.01em;
+  justify-content: center;
 }
 
 .app-banner-link {
@@ -564,21 +554,6 @@ main h3 {
 .app-banner-link:hover {
   text-decoration-color: var(--app-theme-foreground);
   opacity: 1;
-}
-
-.app-banner-msg + .app-banner-msg::before {
-  content: '•';
-  margin-right: 1rem;
-  color: rgb(var(--app-theme-foreground-rgb) / 0.4);
-}
-
-@keyframes banner-marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
 }
 
 #shutdown-banner[x-cloak] {
@@ -597,8 +572,8 @@ main h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-banner-marquee {
-    animation: none;
+  .app-banner-slider {
+    transition: none;
   }
 }
 
