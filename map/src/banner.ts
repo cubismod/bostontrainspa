@@ -46,9 +46,9 @@ function buildSliderHtml(events: ShutdownEvent[]): string {
       const text = escapeHtml(event.message)
       if (event.link) {
         const href = escapeHtml(event.link)
-        return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-sm font-medium leading-[2.25rem] whitespace-nowrap"><a class="app-banner-link" href="${href}" target="_blank" rel="noopener">${text}</a></span>`
+        return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-xs font-medium leading-[2.25rem] whitespace-nowrap"><a class="app-banner-link" href="${href}" target="_blank" rel="noopener">${text}</a></span>`
       }
-      return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-sm font-medium leading-[2.25rem] whitespace-nowrap">${text}</span>`
+      return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-xs font-medium leading-[2.25rem] whitespace-nowrap">${text}</span>`
     })
     .join('')
   return `<div class="app-banner-slider" id="banner-slider">${items}</div>`

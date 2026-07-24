@@ -527,6 +527,8 @@ main h3 {
 .app-banner-track {
   overflow: hidden;
   height: 100%;
+  mask-image: linear-gradient(90deg, #000 94%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent);
 }
 
 .app-banner-slider {
@@ -540,7 +542,6 @@ main h3 {
   color: var(--app-theme-foreground);
   opacity: 0.92;
   letter-spacing: 0.01em;
-  justify-content: center;
 }
 
 .app-banner-link {

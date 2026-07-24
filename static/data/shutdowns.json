@@ -2,14 +2,14 @@
   "shutdowns": [
     {
       "id": "red-line-july-2026",
-      "message": "Red Line: No service between Alewife and Park Street through July 30.",
+      "message": "Red Line: Shutdown from Alewife to Park Street through July 30.",
       "start": "2026-07-21T00:00:00-04:00",
       "end": "2026-07-30T03:00:00-04:00",
       "link": "https://www.mbta.com/news/2026-07-15/reminder-red-line-will-be-suspended-between-alewife-and-park-street-10-days-july-21"
     },
     {
       "id": "needham-line-july-2026",
-      "message": "Needham Line: No service between Needham Heights and South Station July 24-26. Use bus Routes 35/36/37 to Forest Hills or Route 59 to Newton Highlands.",
+      "message": "Needham Line: Shutdown between Needham Heights and South Station July 24-26.",
       "start": "2026-07-24T23:00:00-04:00",
       "end": "2026-07-27T03:00:00-04:00",
       "link": "https://www.mbta.com/news/2026-06-17/mbta-announces-july-service-changes"
@@ -23,28 +23,28 @@
     },
     {
       "id": "worcester-line-aug5",
-      "message": "Framingham/Worcester Line: No service between Worcester and Grafton Aug 5-11.",
+      "message": "Framingham/Worcester Line: Shutdown between Worcester and Grafton Aug 5-11.",
       "start": "2026-08-05T00:00:00-04:00",
       "end": "2026-08-12T03:00:00-04:00",
       "link": "https://www.mbta.com/PlannedWork"
     },
     {
       "id": "green-line-surge-aug8",
-      "message": "Green Line: No service between Government Center and Babcock Street (B), Cleveland Circle (C), Kenmore (D), or North Station (E) Aug 8-16.",
+      "message": "Green Line: Shutdown between Government Center and Babcock Street (B), Cleveland Circle (C), Kenmore (D), or North Station (E) Aug 8-16.",
       "start": "2026-08-08T00:00:00-04:00",
       "end": "2026-08-17T03:00:00-04:00",
       "link": "https://www.mbta.com/PlannedWork"
     },
     {
       "id": "needham-line-aug14",
-      "message": "Needham Line: No service between Needham Heights and South Station Aug 14-17. Use bus Routes 35/36/37 to Forest Hills or Route 59 to Newton Highlands.",
+      "message": "Needham Line: Shutdown between Needham Heights and South Station Aug 14-17. Use bus Routes 35/36/37 to Forest Hills or Route 59 to Newton Highlands.",
       "start": "2026-08-14T23:00:00-04:00",
       "end": "2026-08-18T03:00:00-04:00",
       "link": "https://www.mbta.com/PlannedWork"
     },
     {
       "id": "orange-line-surge-aug20",
-      "message": "Orange Line: No service between Oak Grove and Back Bay Aug 20-30.",
+      "message": "Orange Line: Shutdown between Oak Grove and Back Bay Aug 20-30.",
       "start": "2026-08-20T00:00:00-04:00",
       "end": "2026-08-31T03:00:00-04:00",
       "link": "https://www.mbta.com/PlannedWork"
