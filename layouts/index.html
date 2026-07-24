@@ -151,6 +151,22 @@
   </div>
 
   <div
+    id="frequent-bus-loading"
+    class="absolute left-1/2 top-14 z-[700] -translate-x-1/2 flex items-center gap-2 rounded-md bg-yellow-500/90 px-4 py-2 text-sm font-medium text-yellow-950 shadow-lg"
+    x-show="$store.ui.frequentBusLoading"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0 -translate-y-2"
+    x-transition:enter-end="opacity-100 translate-y-0"
+    x-transition:leave="transition ease-in duration-300"
+    x-transition:leave-start="opacity-100 translate-y-0"
+    x-transition:leave-end="opacity-0 -translate-y-2"
+    x-cloak
+  >
+    <div class="h-4 w-4 rounded-full border-2 border-yellow-900/30 border-t-yellow-900 animate-spin"></div>
+    Loading frequent buses...
+  </div>
+
+  <div
     id="bottom-menu"
     x-data
     class="app-bottom-menu fixed inset-x-0 bottom-0 z-[1000] flex flex-col border-t text-[0.8rem] backdrop-blur-md max-[768px]:text-[0.75rem] max-[480px]:text-[0.7rem]"

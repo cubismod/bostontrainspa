@@ -984,6 +984,15 @@ main h3 {
   background-color: #004887;
 }
 
+.marker-cluster-frequent-bus {
+  background-color: #ffff00;
+}
+
+.marker-cluster-frequent-bus div,
+.marker-cluster-frequent-bus span {
+  color: #111111;
+}
+
 .vehicle-triangle-icon {
   background: transparent;
   border: 0;

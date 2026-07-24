@@ -58,7 +58,8 @@ export const layerGroups: Record<string, L.LayerGroup> = {
   orange: L.layerGroup(),
   silver: L.layerGroup(),
   commuter: L.layerGroup(),
-  amtrak: L.layerGroup()
+  amtrak: L.layerGroup(),
+  frequentBus: L.layerGroup()
 }
 
 export const shapesLayerGroups = {
@@ -67,7 +68,8 @@ export const shapesLayerGroups = {
   green: L.layerGroup(),
   orange: L.layerGroup(),
   silver: L.layerGroup(),
-  commuter: L.layerGroup()
+  commuter: L.layerGroup(),
+  frequentBus: L.layerGroup()
 }
 
 export function getLayerGroupForRoute(route: string): L.LayerGroup {
@@ -173,7 +175,8 @@ export async function enableClustering(map: L.Map): Promise<void> {
     orange: makeClusterGroup('orange', 30),
     silver: makeClusterGroup('silver', 50),
     commuter: makeClusterGroup('commuter', 30),
-    amtrak: makeClusterGroup('amtrak', 80)
+    amtrak: makeClusterGroup('amtrak', 80),
+    frequentBus: makeClusterGroup('frequent-bus', 50)
   }
 
   // Move layers from plain groups to cluster groups and swap
