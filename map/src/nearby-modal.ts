@@ -34,6 +34,8 @@ function toVehicleView(
     route: feature.properties?.route || '',
     markerColor: feature.properties?.['marker-color'] || '#888',
     headsign: feature.properties?.headsign || '',
+    stop: feature.properties?.stop || '',
+    stopEta: feature.properties?.stop_eta || '',
     lat,
     lng,
     distance: dist,
@@ -60,7 +62,19 @@ export function initNearbyModal(
   if (!button || !backdrop || !modal || !closeBtn) return
 
   button.addEventListener('click', () => {
-    const center = map.getCenter()
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude
+        const lng = position.coords.longitude
+        map.setView([lat, lng], Math.max(map.getZoom(), 15))
+        showNearbyVehicles(L.latLng(lat, lng))
+      },
+      () => showNearbyVehicles(map.getCenter()),
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 }
+    )
+  })
+
+  function showNearbyVehicles(center: L.LatLng): void {
     const features = getFeatures()
 
     const vehicles: NearestVehicleView[] = []
@@ -76,7 +90,7 @@ export function initNearbyModal(
 
     setNearestVehicles(getUiStoreState(), top)
     setModalState(getUiStoreState(), 'nearbyOpen', true)
-  })
+  }
 
   closeBtn.addEventListener('click', () =>
     setModalState(getUiStoreState(), 'nearbyOpen', false)

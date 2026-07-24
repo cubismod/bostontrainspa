@@ -40,6 +40,8 @@ export interface NearestVehicleView {
   route: string
   markerColor: string
   headsign: string
+  stop: string
+  stopEta: string
   lat: number
   lng: number
   distance: number
