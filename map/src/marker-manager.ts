@@ -11,11 +11,13 @@ import {
 } from './markers'
 import { isTracking } from './tracking'
 import { VehicleFeature } from './types'
-
 export let currentMarkers: Map<string | number, L.Marker> = new Map()
 const markerToLayerGroup: Map<L.Marker, L.LayerGroup> = new Map()
 const markerFeatureCache: Map<L.Marker, VehicleFeature> = new Map()
+const markerLastIcon = new WeakMap<L.Marker, L.Icon | L.DivIcon>()
+const markerPopupHash = new WeakMap<L.Marker, string>()
 const detachedMarkers: Set<L.Marker> = new Set()
+const reusableNewMarkerIds = new Set<string>()
 let mapRef: L.Map | null = null
 
 export function setMarkerManagerMap(map: L.Map): void {
@@ -87,18 +89,16 @@ export function updateMarkers(
   features: VehicleFeature[],
   skipPositionUpdateId?: string | null
 ): void {
-  const newMarkerIds = new Set<string>()
+  reusableNewMarkerIds.clear()
 
-  const vehicleFeatures = features.filter(
-    (f) => f.properties['marker-symbol'] !== 'building'
-  )
+  for (const feature of features) {
+    if (feature.properties['marker-symbol'] === 'building') continue
 
-  for (const feature of vehicleFeatures) {
     const markerId =
       feature.id ||
       `${feature.geometry.coordinates[0]}-${feature.geometry.coordinates[1]}`
     const markerKey = String(markerId)
-    newMarkerIds.add(markerKey)
+    reusableNewMarkerIds.add(markerKey)
 
     const latlng = L.latLng(
       feature.geometry.coordinates[1],
@@ -115,14 +115,16 @@ export function updateMarkers(
       markerFeatureCache.set(existingMarker, feature)
 
       const newIcon = createIconForFeature(renderState.feature)
-      if (newIcon) {
+      const lastIcon = markerLastIcon.get(existingMarker)
+      if (newIcon && newIcon !== lastIcon) {
         existingMarker.setIcon(newIcon)
+        markerLastIcon.set(existingMarker, newIcon)
       }
-      existingMarker.setOpacity(1.0)
     } else {
-      const marker = pointToLayer(feature, latlng)
+      const marker = pointToLayer(feature, latlng, renderState)
       currentMarkers.set(markerKey, marker)
       markerFeatureCache.set(marker, feature)
+      markerLastIcon.set(marker, marker.getIcon() as L.Icon | L.DivIcon)
 
       if (feature.properties.route) {
         const layerGroup = getLayerGroupForRoute(feature.properties.route)
@@ -135,7 +137,7 @@ export function updateMarkers(
   }
 
   for (const [markerKey, marker] of currentMarkers.entries()) {
-    if (!newMarkerIds.has(String(markerKey))) {
+    if (!reusableNewMarkerIds.has(String(markerKey))) {
       if (detachedMarkers.has(marker) && mapRef) {
         mapRef.removeLayer(marker)
         detachedMarkers.delete(marker)
@@ -166,15 +168,43 @@ function buildPopupContent(feature: VehicleFeature): string {
   )
 }
 
+function getPopupContentHash(feature: VehicleFeature): string {
+  const p = feature.properties
+  return [
+    feature.id,
+    p.route,
+    p.status,
+    p.stop,
+    p.headsign,
+    p.speed,
+    p.occupancy_status,
+    p.stop_eta,
+    p.platform_prediction,
+    p['stop-coordinates'],
+    p['marker-color'],
+    p['marker-symbol'],
+    p.carriages,
+    p.update_time,
+    getCachedAlerts().length,
+    isTracking(String(feature.id))
+  ].join('|')
+}
+
 /**
  * Refreshes popup content when a marker popup opens so the displayed status
- * reflects current alerts and tracking state.
+ * reflects current alerts and tracking state. Only rebuilds the popup HTML
+ * when feature data, alert count, or tracking state actually changed.
  *
  * @param marker - Marker whose popup is being shown.
  */
 export function handleMarkerPopupOpen(marker: L.Marker): void {
   const feature = markerFeatureCache.get(marker)
-  if (feature) {
-    marker.setPopupContent(buildPopupContent(feature))
-  }
+  if (!feature) return
+
+  const hash = getPopupContentHash(feature)
+  const lastHash = markerPopupHash.get(marker)
+  if (hash === lastHash) return
+
+  markerPopupHash.set(marker, hash)
+  marker.setPopupContent(buildPopupContent(feature))
 }

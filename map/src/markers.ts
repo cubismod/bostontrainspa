@@ -80,7 +80,14 @@ function getIconCacheKey(
   bearing?: number,
   isPrideVehicle?: boolean
 ): string {
-  const bearingKey = vehicleIconMode === 'triangle' ? `${bearing ?? ''}` : ''
+  let bearingKey = ''
+  if (
+    vehicleIconMode === 'triangle' &&
+    bearing !== undefined &&
+    Number.isFinite(bearing)
+  ) {
+    bearingKey = String(quantizeBearing(bearing))
+  }
   return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}|${isPrideVehicle ? 'pride' : ''}`
 }
 
@@ -113,6 +120,10 @@ export function isPrideVehicle(feature: VehicleFeature): boolean {
 
 function normalizeBearing(bearing: number): number {
   return ((bearing % 360) + 360) % 360
+}
+
+function quantizeBearing(bearing: number): number {
+  return Math.round(bearing / 5) * 5
 }
 
 function getAngularDifference(a: number, b: number): number {
@@ -211,7 +222,8 @@ function hasVehicleBearing(feature: VehicleFeature): boolean {
 
 export function withRouteAlignedBearing(
   feature: VehicleFeature,
-  latlng: L.LatLng
+  latlng: L.LatLng,
+  precomputedShapes?: L.Polyline[]
 ): VehicleFeature {
   if (
     !feature.properties.route ||
@@ -225,8 +237,11 @@ export function withRouteAlignedBearing(
   }
 
   try {
-    const shapesGroup = getShapesLayerGroupForRoute(feature.properties.route)
-    const routeShapes = getShapesFromLayerGroup(shapesGroup)
+    const routeShapes =
+      precomputedShapes ??
+      getShapesFromLayerGroup(
+        getShapesLayerGroupForRoute(feature.properties.route)
+      )
     const routeBearing = getRouteAlignedBearing(
       latlng,
       routeShapes,
@@ -260,7 +275,8 @@ export function getVehicleRenderState(
 
   if (
     feature.properties.route &&
-    feature.properties['marker-symbol'] !== 'building'
+    feature.properties['marker-symbol'] !== 'building' &&
+    feature.properties.status !== 'STOPPED_AT'
   ) {
     try {
       const shapesGroup = getShapesLayerGroupForRoute(feature.properties.route)
@@ -273,7 +289,11 @@ export function getVehicleRenderState(
         feature.properties.route,
         feature.properties.direction
       )
-      renderFeature = withRouteAlignedBearing(feature, adjustedLatLng)
+      renderFeature = withRouteAlignedBearing(
+        feature,
+        adjustedLatLng,
+        routeShapes
+      )
     } catch (error) {
       console.warn('Error snapping vehicle to route:', error)
       adjustedLatLng = latlng
@@ -283,13 +303,15 @@ export function getVehicleRenderState(
   return { feature: renderFeature, latlng: adjustedLatLng }
 }
 
-function createTriangleIcon(feature: VehicleFeature): L.DivIcon {
+function createTriangleIcon(
+  feature: VehicleFeature,
+  isPride?: boolean
+): L.DivIcon {
   const iconSize = Math.max(getVehicleIconSize(feature) + 8, 34)
   const color = getVehicleLineColor(feature)
-  const bearing = getVehicleBearing(feature)
-  const prideClass = isPrideVehicle(feature)
-    ? ' vehicle-triangle-icon--pride'
-    : ''
+  const bearing = quantizeBearing(getVehicleBearing(feature))
+  const prideVehicle = isPride ?? isPrideVehicle(feature)
+  const prideClass = prideVehicle ? ' vehicle-triangle-icon--pride' : ''
 
   return L.divIcon({
     className: `vehicle-triangle-icon${prideClass}`,
@@ -362,9 +384,11 @@ export function getIconName(props: {
  */
 export function pointToLayer(
   feature: VehicleFeature,
-  latlng: L.LatLng
+  latlng: L.LatLng,
+  precomputedRenderState?: { feature: VehicleFeature; latlng: L.LatLng }
 ): L.Marker {
-  const renderState = getVehicleRenderState(feature, latlng)
+  const renderState =
+    precomputedRenderState ?? getVehicleRenderState(feature, latlng)
   const adjustedLatLng = renderState.latlng
   const renderFeature = renderState.feature
   let icon_size = 30
@@ -420,13 +444,15 @@ export function createIconForFeature(
     return null
   }
 
+  const prideVehicle = isPrideVehicle(feature)
+
   const cacheKey = getIconCacheKey(
     feature.properties['marker-symbol'],
     feature.properties['marker-color'],
     feature.properties['marker-size'],
     feature.properties.route,
     feature.properties.bearing,
-    isPrideVehicle(feature)
+    prideVehicle
   )
 
   const cached = iconCache.get(cacheKey)
@@ -436,8 +462,8 @@ export function createIconForFeature(
 
   const newIcon =
     vehicleIconMode === 'triangle'
-      ? createTriangleIcon(feature)
-      : createVehicleIcon(feature)
+      ? createTriangleIcon(feature, prideVehicle)
+      : createVehicleIcon(feature, prideVehicle)
 
   if (iconCache.size > 100) {
     const firstKey = iconCache.keys().next().value
@@ -448,12 +474,17 @@ export function createIconForFeature(
   return newIcon
 }
 
-function createVehicleIcon(feature: VehicleFeature): L.Icon | L.DivIcon {
+function createVehicleIcon(
+  feature: VehicleFeature,
+  isPride?: boolean
+): L.Icon | L.DivIcon {
   const icon_size = getVehicleIconSize(feature)
   let icon = 'bus-yellow'
   icon = getIconName(feature.properties)
 
-  if (isPrideVehicle(feature)) {
+  const prideVehicle = isPride ?? isPrideVehicle(feature)
+
+  if (prideVehicle) {
     return L.divIcon({
       className: 'vehicle-pride-icon',
       iconSize: L.point(icon_size, icon_size),
@@ -516,6 +547,7 @@ function ensurePopupStateFactory(): void {
           formattedUpdatedTime: string
           _updateTimer?: ReturnType<typeof setInterval>
         }
+        if (s._updateTimer) clearInterval(s._updateTimer)
         s._updateTimer = setInterval(() => {
           s.formattedUpdatedTime = formatDistanceToNow(s.updatedTimestamp, {
             addSuffix: true

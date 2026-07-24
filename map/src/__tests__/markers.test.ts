@@ -281,6 +281,50 @@ describe('createIconForFeature caching', () => {
 
     expect(aligned.properties.bearing).toBe(180)
   })
+
+  describe('icon cache key bearing quantization', () => {
+    beforeEach(() => {
+      setVehicleIconMode('triangle')
+    })
+
+    it('shares icon cache entry for bearings within the same 5-degree bucket', () => {
+      const feature1 = createTestFeature({ bearing: 133 })
+      const feature2 = createTestFeature({ bearing: 137 })
+
+      const icon1 = createIconForFeature(feature1)
+      const icon2 = createIconForFeature(feature2)
+
+      expect(icon1).toBe(icon2)
+    })
+
+    it('uses different cache entries for bearings more than 5 degrees apart', () => {
+      const feature1 = createTestFeature({ bearing: 132 })
+      const feature2 = createTestFeature({ bearing: 138 })
+
+      const icon1 = createIconForFeature(feature1)
+      const icon2 = createIconForFeature(feature2)
+
+      expect(icon1).not.toBe(icon2)
+    })
+
+    it('displays quantized bearing in triangle CSS', () => {
+      const feature = createTestFeature({ bearing: 133 })
+      const icon = createIconForFeature(feature) as L.DivIcon
+
+      expect(String(icon.options.html)).toContain(
+        '--vehicle-icon-bearing: 135deg'
+      )
+    })
+
+    it('preserves existing 5-degree-boundary bearings unchanged', () => {
+      const feature = createTestFeature({ bearing: 135 })
+      const icon = createIconForFeature(feature) as L.DivIcon
+
+      expect(String(icon.options.html)).toContain(
+        '--vehicle-icon-bearing: 135deg'
+      )
+    })
+  })
 })
 
 describe('vehicle popup rendering', () => {
