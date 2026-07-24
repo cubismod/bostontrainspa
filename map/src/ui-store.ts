@@ -100,6 +100,7 @@ export interface UiStoreState {
   mapLoadingOverlayVisible: boolean
   offHoursWarningVisible: boolean
   layersHiddenWarningVisible: boolean
+  frequentBusMode: boolean
   frequentBusLoading: boolean
   mapStyleToggleLabel: string
   darkModeToggleLabel: string
@@ -193,6 +194,7 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingOverlayVisible: true,
     offHoursWarningVisible: false,
     layersHiddenWarningVisible: false,
+    frequentBusMode: false,
     frequentBusLoading: false,
     mapStyleToggleLabel: 'Switch to Streets',
     darkModeToggleLabel: 'Toggle Dark Mode',
@@ -362,6 +364,15 @@ export function setLayersHiddenWarningVisible(
 ): boolean {
   if (state.layersHiddenWarningVisible === visible) return false
   state.layersHiddenWarningVisible = visible
+  return true
+}
+
+export function setFrequentBusMode(
+  state: UiStoreState,
+  active: boolean
+): boolean {
+  if (state.frequentBusMode === active) return false
+  state.frequentBusMode = active
   return true
 }
 

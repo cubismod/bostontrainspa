@@ -55,6 +55,8 @@ import {
   getSavedClustering,
   getSavedAppTheme,
   getSavedBeta,
+  getSavedFrequentBusMode,
+  saveFrequentBusMode,
   getSavedColorMode,
   getSavedCustomAppThemeColor,
   getSavedMapStyle,
@@ -121,6 +123,7 @@ import {
   setClusteringToggleLabel,
   setDarkModeToggleLabel,
   setFrequentBusLoading,
+  setFrequentBusMode,
   setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setModeConflictText,
@@ -148,6 +151,12 @@ let currentAppThemeSelection = getInitialAppThemeSelection()
 applyCurrentAppTheme()
 
 setVehicleIconMode(getSavedVehicleIconMode() || 'vehicle')
+
+const savedFrequentBusMode = getSavedFrequentBusMode()
+if (savedFrequentBusMode) {
+  setFrequentBusMode(getUiStoreState(), true)
+  setFrequentBusButtonActive(true)
+}
 
 setMarkerManagerMap(map)
 
@@ -659,7 +668,7 @@ async function processVehicleData(
     getUiStoreState(),
     shouldShowOffHoursWarning(currentMarkers.size)
   )
-  scheduleShapesLoad(shouldLoadFrequentShapes(layerStates))
+  scheduleShapesLoad(shouldLoadFrequentShapes(getUiStoreState().frequentBusMode))
 }
 
 function loadShapesOnce(includeFrequent: boolean): Promise<void> {
@@ -816,6 +825,7 @@ const mainSse = createVehicleSSE(
   `${buildVehiclesStreamUrl(vehicles_url, false)}${compressSuffix}`,
   {
     onData: () => {
+      if (getUiStoreState().frequentBusMode) return
       const merged = createFeatureArrayFromMergedSources(
         latestMainFeatures,
         latestFrequentFeatures
@@ -823,7 +833,10 @@ const mainSse = createVehicleSSE(
       latestFeatures = merged
       processVehicleDataCoalesced(merged)
     },
-    onStatusChange: updateSSEStatusUI,
+    onStatusChange: (state) => {
+      if (getUiStoreState().frequentBusMode) return
+      updateSSEStatusUI(state)
+    },
     getFeaturesArray,
     setLatestFeatures: (features) => {
       latestMainFeatures = features
@@ -839,12 +852,21 @@ const frequentSse = createVehicleSSE(
         frequentVehiclesLoading = false
         maybeHideFrequentBusLoading()
       }
-      const merged = createFeatureArrayFromMergedSources(
-        latestMainFeatures,
-        latestFrequentFeatures
-      )
-      latestFeatures = merged
-      processVehicleDataCoalesced(merged)
+      if (getUiStoreState().frequentBusMode) {
+        latestFeatures = latestFrequentFeatures
+        updateMarkers(latestFrequentFeatures, null)
+        if (mapLoading) {
+          mapLoading = false
+          hideMapLoading()
+        }
+      } else {
+        const merged = createFeatureArrayFromMergedSources(
+          latestMainFeatures,
+          latestFrequentFeatures
+        )
+        latestFeatures = merged
+        processVehicleDataCoalesced(merged)
+      }
     },
     onStatusChange: () => {},
     getFeaturesArray,
@@ -1037,6 +1059,127 @@ if (randomTrackingButton) {
   })
 }
 
+function setFrequentBusButtonActive(active: boolean): void {
+  const button = getDomRefs().toggleFrequentBus
+  if (!button) return
+  button.dataset.frequentBusActive = active ? 'true' : 'false'
+  button.setAttribute('aria-pressed', active.toString())
+  button.setAttribute(
+    'aria-label',
+    active ? 'Frequent bus mode active' : 'Frequent bus mode'
+  )
+  button.title = active ? 'Frequent bus mode active' : 'Frequent bus mode'
+}
+
+const frequentBusButton = getDomRefs().toggleFrequentBus
+let previousLayerSnapshot: Record<string, boolean> | null = null
+function toggleFrequentBusMode(active: boolean): void {
+  const state = getUiStoreState()
+  if (active) {
+    if (!setFrequentBusMode(state, true)) return
+    setFrequentBusButtonActive(true)
+
+    previousLayerSnapshot = { ...layerStates }
+
+    for (const key of Object.keys(layerGroups)) {
+      if (key === 'frequentBus') continue
+      const group = layerGroups[key as keyof typeof layerGroups]
+      if (map.hasLayer(group)) {
+        map.removeLayer(group)
+      }
+    }
+
+    for (const key of Object.keys(shapesLayerGroups)) {
+      if (key === 'frequentBus') continue
+      const group = shapesLayerGroups[key as keyof typeof shapesLayerGroups]
+      if (map.hasLayer(group)) {
+        map.removeLayer(group)
+      }
+    }
+
+    layerGroups.frequentBus.addTo(map)
+    shapesLayerGroups.frequentBus.addTo(map)
+
+    mainSse.stop()
+    frequentVehiclesLoading = true
+    setFrequentBusLoading(state, true)
+    frequentShapesLoading = true
+    setFrequentBusLoading(state, true)
+    frequentSse.start()
+    scheduleShapesLoad(true)
+
+    saveFrequentBusMode(true)
+    setLayersHiddenWarningVisible(state, false)
+  } else {
+    if (!setFrequentBusMode(state, false)) return
+    setFrequentBusButtonActive(false)
+
+    frequentSse.stop()
+    frequentVehiclesLoading = false
+    frequentShapesLoaded = false
+    frequentShapesLoading = false
+    maybeHideFrequentBusLoading()
+    latestFrequentFeatures = []
+
+    if (map.hasLayer(layerGroups.frequentBus)) {
+      map.removeLayer(layerGroups.frequentBus)
+    }
+    shapesLayerGroups.frequentBus.clearLayers()
+    if (map.hasLayer(shapesLayerGroups.frequentBus)) {
+      map.removeLayer(shapesLayerGroups.frequentBus)
+    }
+
+    const restoredStates = previousLayerSnapshot
+      ? previousLayerSnapshot
+      : layerStates
+    previousLayerSnapshot = null
+
+    Object.entries(layerGroups).forEach(([key, group]) => {
+      if (key === 'frequentBus') return
+      const vehicleLayerKey = `vehicles-${key}`
+      if (
+        isLayerEnabled(restoredStates, vehicleLayerKey) &&
+        !map.hasLayer(group)
+      ) {
+        group.addTo(map)
+      }
+    })
+
+    Object.entries(shapesLayerGroups).forEach(([key, group]) => {
+      if (key === 'frequentBus') return
+      const routeLayerKey = `routes-${key}`
+      if (isLayerEnabled(restoredStates, routeLayerKey) && !map.hasLayer(group)) {
+        group.addTo(map)
+        if (!baseLayerLoaded) {
+          scheduleShapesLoad(false)
+        }
+      }
+    })
+
+    mainSse.start()
+    const merged = createFeatureArrayFromMergedSources(
+      latestMainFeatures,
+      latestFrequentFeatures
+    )
+    latestFeatures = merged
+    processVehicleData(merged)
+
+    saveFrequentBusMode(false)
+    setLayersHiddenWarningVisible(
+      state,
+      !getSavedTrackedVehicleId() &&
+        checkAllVehicleLayerGroupsHidden(map, layerGroups)
+    )
+  }
+}
+
+if (frequentBusButton) {
+  frequentBusButton.addEventListener('click', () => {
+    const isActive = getUiStoreState().frequentBusMode
+    toggleFrequentBusMode(!isActive)
+  })
+}
+
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null
 let locationWatchID: number | null = null
@@ -1081,7 +1224,15 @@ if (savedLayerStates) {
 }
 
 // Apply layer visibility based on saved states or defaults.
+const fbMode = getUiStoreState().frequentBusMode
 Object.entries(layerGroups).forEach(([key, group]) => {
+  if (key === 'frequentBus') {
+    if (fbMode) {
+      group.addTo(map)
+    }
+    return
+  }
+  if (fbMode) return
   const vehicleLayerKey = `vehicles-${key}`
   if (key === 'amtrak') {
     if (layerStates[vehicleLayerKey] === true) {
@@ -1099,6 +1250,14 @@ Object.entries(layerGroups).forEach(([key, group]) => {
 
 let anyShapesOn = false
 Object.entries(shapesLayerGroups).forEach(([key, group]) => {
+  if (key === 'frequentBus') {
+    if (fbMode) {
+      group.addTo(map)
+      anyShapesOn = true
+    }
+    return
+  }
+  if (fbMode) return
   const routeLayerKey = `routes-${key}`
   if (isLayerEnabled(layerStates, routeLayerKey)) {
     group.addTo(map)
@@ -1107,7 +1266,7 @@ Object.entries(shapesLayerGroups).forEach(([key, group]) => {
 })
 // If any shapes layers are on at load, schedule shapes data load
 if (anyShapesOn) {
-  scheduleShapesLoad(shouldLoadFrequentShapes(layerStates))
+  scheduleShapesLoad(shouldLoadFrequentShapes(fbMode))
 }
 
 let overlayControl: L.Control.Layers | null = null
@@ -1135,12 +1294,17 @@ setLayersHiddenWarningVisible(
 
 hookZoom(map, () => latestFeatures)
 
-if (!mainSse.start()) {
+const initialFbMode = getUiStoreState().frequentBusMode
+if (!initialFbMode && !mainSse.start()) {
   updateSSEStatusUI('offline')
 }
 
-if (shouldStartFrequentVehiclesStream(layerStates)) {
+if (shouldStartFrequentVehiclesStream(initialFbMode)) {
+  frequentVehiclesLoading = true
+  frequentShapesLoading = true
+  setFrequentBusLoading(getUiStoreState(), true)
   frequentSse.start()
+  scheduleShapesLoad(true)
 }
 
 document.addEventListener('visibilitychange', mainSse.handleVisibilityChange)
@@ -1170,41 +1334,9 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
       })
   }
 
-  if (layerName === '🚌 Frequent Buses') {
-    if (isVisible) {
-      frequentVehiclesLoading = true
-      setFrequentBusLoading(getUiStoreState(), true)
-      frequentSse.start()
-    } else {
-      frequentSse.stop()
-      frequentVehiclesLoading = false
-      maybeHideFrequentBusLoading()
-      latestFrequentFeatures = []
-      const merged = createFeatureArrayFromMergedSources(
-        latestMainFeatures,
-        latestFrequentFeatures
-      )
-      latestFeatures = merged
-      processVehicleDataCoalesced(merged)
-    }
-  }
-
-  if (layerName === '🛣️ Frequent Bus Routes') {
-    if (isVisible) {
-      frequentShapesLoading = true
-      setFrequentBusLoading(getUiStoreState(), true)
-      scheduleShapesLoad(true)
-    } else {
-      frequentShapesLoaded = false
-      frequentShapesLoading = false
-      maybeHideFrequentBusLoading()
-      shapesLayerGroups.frequentBus.clearLayers()
-    }
-  }
-
   // Ensure shapes data is loaded when any routes overlay is enabled
   if (isVisible && /Routes$/.test(layerName)) {
-    scheduleShapesLoad(shouldLoadFrequentShapes(layerStates))
+    scheduleShapesLoad(shouldLoadFrequentShapes(getUiStoreState().frequentBusMode))
   }
 
   setLayersHiddenWarningVisible(

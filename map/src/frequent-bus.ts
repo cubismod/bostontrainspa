@@ -1,8 +1,5 @@
 import type { VehicleFeature } from './types'
 
-const FREQUENT_VEHICLES_KEY = 'vehicles-frequent-bus'
-const FREQUENT_ROUTES_KEY = 'routes-frequent-bus'
-
 export function buildVehiclesStreamUrl(
   baseUrl: string,
   frequentBuses: boolean
@@ -27,15 +24,15 @@ export function buildShapesUrl(
 }
 
 export function shouldStartFrequentVehiclesStream(
-  layerStates: Record<string, boolean>
+  frequentMode: boolean
 ): boolean {
-  return layerStates[FREQUENT_VEHICLES_KEY] === true
+  return frequentMode
 }
 
 export function shouldLoadFrequentShapes(
-  layerStates: Record<string, boolean>
+  frequentMode: boolean
 ): boolean {
-  return layerStates[FREQUENT_ROUTES_KEY] === true
+  return frequentMode
 }
 
 export function markFeaturesAsFrequentBus(

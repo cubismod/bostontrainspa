@@ -30,19 +30,11 @@ describe('frequent bus helpers', () => {
     )
   })
 
-  it('enables frequent calls only for explicit true state', () => {
-    expect(shouldStartFrequentVehiclesStream({})).toBe(false)
-    expect(shouldLoadFrequentShapes({})).toBe(false)
-    expect(
-      shouldStartFrequentVehiclesStream({ 'vehicles-frequent-bus': false })
-    ).toBe(false)
-    expect(shouldLoadFrequentShapes({ 'routes-frequent-bus': false })).toBe(
-      false
-    )
-    expect(
-      shouldStartFrequentVehiclesStream({ 'vehicles-frequent-bus': true })
-    ).toBe(true)
-    expect(shouldLoadFrequentShapes({ 'routes-frequent-bus': true })).toBe(true)
+  it('enables frequent calls based on mode boolean', () => {
+    expect(shouldStartFrequentVehiclesStream(false)).toBe(false)
+    expect(shouldLoadFrequentShapes(false)).toBe(false)
+    expect(shouldStartFrequentVehiclesStream(true)).toBe(true)
+    expect(shouldLoadFrequentShapes(true)).toBe(true)
   })
 
   it('merges main and frequent features with frequent overrides by id', () => {

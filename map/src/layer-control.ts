@@ -8,14 +8,12 @@ const overlayLabelToKey: Record<string, string> = {
   '🚍 Silver Line': 'vehicles-silver',
   '🟪 Commuter Rail': 'vehicles-commuter',
   '🚄 Amtrak': 'vehicles-amtrak',
-  '🚌 Frequent Buses': 'vehicles-frequent-bus',
   '🔴 Red Line Routes': 'routes-red',
   '🔵 Blue Line Routes': 'routes-blue',
   '🟢 Green Line Routes': 'routes-green',
   '🟠 Orange Line Routes': 'routes-orange',
   '🚏 Silver Line Routes': 'routes-silver',
-  '🟣 Commuter Rail Routes': 'routes-commuter',
-  '🛣️ Frequent Bus Routes': 'routes-frequent-bus'
+  '🟣 Commuter Rail Routes': 'routes-commuter'
 }
 
 const vehicleLayerKeys = [
@@ -25,14 +23,11 @@ const vehicleLayerKeys = [
   'vehicles-orange',
   'vehicles-silver',
   'vehicles-commuter',
-  'vehicles-amtrak',
-  'vehicles-frequent-bus'
+  'vehicles-amtrak'
 ]
 
 const layersDefaultOff = new Set<string>([
-  'vehicles-amtrak',
-  'vehicles-frequent-bus',
-  'routes-frequent-bus'
+  'vehicles-amtrak'
 ])
 
 export function isLayerEnabled(
@@ -97,14 +92,12 @@ export function createOverlayMaps(
     '🚍 Silver Line': layerGroups.silver,
     '🟪 Commuter Rail': layerGroups.commuter,
     '🚄 Amtrak': layerGroups.amtrak,
-    '🚌 Frequent Buses': layerGroups.frequentBus,
     '🔴 Red Line Routes': shapesLayerGroups.red,
     '🔵 Blue Line Routes': shapesLayerGroups.blue,
     '🟢 Green Line Routes': shapesLayerGroups.green,
     '🟠 Orange Line Routes': shapesLayerGroups.orange,
     '🚏 Silver Line Routes': shapesLayerGroups.silver,
-    '🟣 Commuter Rail Routes': shapesLayerGroups.commuter,
-    '🛣️ Frequent Bus Routes': shapesLayerGroups.frequentBus
+    '🟣 Commuter Rail Routes': shapesLayerGroups.commuter
   }
 }
 

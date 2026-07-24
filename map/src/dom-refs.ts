@@ -18,6 +18,7 @@ interface DomRefs {
   toggleClustering: HTMLButtonElement | null
   toggleBeta: HTMLButtonElement | null
   toggleRandomTracking: HTMLButtonElement | null
+  toggleFrequentBus: HTMLButtonElement | null
   themeButton: HTMLButtonElement | null
   themeModalBackdrop: HTMLElement | null
   themeModal: HTMLElement | null
@@ -84,6 +85,9 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     toggleRandomTracking: document.getElementById(
       'toggle-random-tracking'
+    ) as HTMLButtonElement | null,
+    toggleFrequentBus: document.getElementById(
+      'toggle-frequent-bus'
     ) as HTMLButtonElement | null,
     themeButton: document.getElementById(
       'theme-button'

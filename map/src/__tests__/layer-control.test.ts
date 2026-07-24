@@ -17,12 +17,6 @@ describe('layer-control helpers', () => {
     expect(getLayerKeyFromDisplayName('🟣 Commuter Rail Routes')).toBe(
       'routes-commuter'
     )
-    expect(getLayerKeyFromDisplayName('🚌 Frequent Buses')).toBe(
-      'vehicles-frequent-bus'
-    )
-    expect(getLayerKeyFromDisplayName('🛣️ Frequent Bus Routes')).toBe(
-      'routes-frequent-bus'
-    )
     expect(getLayerKeyFromDisplayName('Unknown')).toBeUndefined()
   })
 
@@ -38,15 +32,6 @@ it('maps tracked vehicle routes to vehicle layer keys', () => {
     expect(isLayerEnabled({}, 'vehicles-red')).toBe(true)
     expect(isLayerEnabled({}, 'routes-red')).toBe(true)
     expect(isLayerEnabled({}, 'vehicles-amtrak')).toBe(false)
-    expect(isLayerEnabled({}, 'vehicles-frequent-bus')).toBe(false)
-    expect(isLayerEnabled({}, 'routes-frequent-bus')).toBe(false)
-
-    expect(
-      isLayerEnabled({ 'vehicles-frequent-bus': true }, 'vehicles-frequent-bus')
-    ).toBe(true)
-    expect(
-      isLayerEnabled({ 'routes-frequent-bus': true }, 'routes-frequent-bus')
-    ).toBe(true)
     expect(isLayerEnabled({ 'vehicles-red': false }, 'vehicles-red')).toBe(
       false
     )
