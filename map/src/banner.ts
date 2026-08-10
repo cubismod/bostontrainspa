@@ -15,16 +15,6 @@ interface ShutdownData {
 
 const DISMISS_COOKIE = 'news-ticker-dismissed'
 const SHUTDOWNS_URL = '/data/shutdowns.json'
-const SLIDE_INTERVAL_MS = 5000
-
-let slideInterval: number | null = null
-
-function clearSlideCycle(): void {
-  if (slideInterval !== null) {
-    clearInterval(slideInterval)
-    slideInterval = null
-  }
-}
 
 function isActive(event: ShutdownEvent): boolean {
   const now = Date.now()
@@ -51,32 +41,10 @@ function buildSliderHtml(events: ShutdownEvent[]): string {
       return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-xs font-medium leading-[2.25rem] whitespace-nowrap">${text}</span>`
     })
     .join('')
-  return `<div class="app-banner-slider" id="banner-slider">${items}</div>`
-}
-
-function startSlideCycle(): void {
-  clearSlideCycle()
-  const slider = document.getElementById('banner-slider') as HTMLElement | null
-  if (!slider) return
-
-  const children = slider.children
-  if (children.length <= 1) return
-
-  let index = 0
-
-  function getSlideHeight(): number {
-    const first = children[0] as HTMLElement
-    return first.getBoundingClientRect().height
-  }
-
-  slideInterval = window.setInterval(() => {
-    index = (index + 1) % children.length
-    slider.style.transform = `translateY(-${index * getSlideHeight()}px)`
-  }, SLIDE_INTERVAL_MS)
+  return `<div class="app-banner-slider" id="banner-slider">${items}${items}</div>`
 }
 
 export async function initBanner(): Promise<void> {
-  clearSlideCycle()
   const state = getUiStoreState()
 
   let data: ShutdownData
@@ -99,7 +67,6 @@ export async function initBanner(): Promise<void> {
   const track = document.getElementById('banner-track')
   if (track) {
     track.innerHTML = buildSliderHtml(active)
-    startSlideCycle()
   }
 
   const dismissed = getCookie(DISMISS_COOKIE) === 'true'

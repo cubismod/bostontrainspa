@@ -525,17 +525,41 @@ main h3 {
 }
 
 .app-banner-track {
+  position: relative;
   overflow: hidden;
   height: 100%;
-  mask-image: linear-gradient(90deg, #000 94%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent);
+}
+
+.app-banner-track::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6%;
+  content: '';
+  background: linear-gradient(90deg, transparent, var(--app-theme-color));
+  pointer-events: none;
 }
 
 .app-banner-slider {
   display: flex;
-  flex-direction: column;
-  transition: transform 0.5s ease;
+  width: max-content;
+  animation: app-banner-scroll 40s linear infinite;
   will-change: transform;
+}
+
+@keyframes app-banner-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.app-banner-track:hover .app-banner-slider,
+.app-banner-slider:hover {
+  animation-play-state: paused;
 }
 
 .app-banner-msg {
@@ -567,6 +591,10 @@ main h3 {
     rgb(15 23 42);
 }
 
+:root[data-app-theme-palette='multi'] .app-banner-track::after {
+  background: linear-gradient(90deg, transparent, rgb(15 23 42));
+}
+
 :root[data-app-theme-palette='multi'] #shutdown-banner::after {
   background: var(--app-theme-color-stops);
   height: 2px;
@@ -574,7 +602,7 @@ main h3 {
 
 @media (prefers-reduced-motion: reduce) {
   .app-banner-slider {
-    transition: none;
+    animation: none;
   }
 }
 
