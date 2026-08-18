@@ -32,7 +32,7 @@
   <div class="fixed inset-0">
     <div
       class="app-top-chrome absolute left-0 right-0 top-0 z-[600] flex items-center justify-center px-4 pb-2"
-      style="padding-top: max(0.5rem, env(safe-area-inset-top))"
+      style="padding-top: max(0.5rem, min(env(safe-area-inset-top), 4rem))"
     >
       <span
         id="sse-status"
@@ -76,8 +76,8 @@
     </div>
     <div
       id="shutdown-banner"
-      class="absolute left-0 right-0 z-[500]"
-      style="top: calc(3rem + env(safe-area-inset-top, 0px))"
+      class="absolute left-0 right-0 z-[700]"
+      style="top: var(--app-top-chrome-height)"
       x-show="$store.ui.banner.visible"
       x-cloak
     >
@@ -93,7 +93,7 @@
     </div>
     <div
       class="absolute inset-0"
-      :style="`top: calc(${$store.ui.banner.visible ? '5.5rem' : '3rem'} + env(safe-area-inset-top))`"
+      :style="`top: calc(var(--app-top-chrome-height) + ${$store.ui.banner.visible ? '2.25rem' : '0px'})`"
     >
       <div
         id="map"

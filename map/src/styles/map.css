@@ -69,6 +69,9 @@
   --app-theme-badge-bg: #ffffff;
   --app-theme-badge-bg-rgb: 255 255 255;
   --app-theme-badge-fg: #000000;
+  --app-top-chrome-height: calc(
+    3rem + min(env(safe-area-inset-top, 0px), 4rem)
+  );
 }
 
 @theme {
@@ -165,7 +168,8 @@ main h3 {
 
 /* ===== Application chrome theme ===== */
 .app-top-chrome {
-  min-height: 3rem;
+  box-sizing: border-box;
+  height: var(--app-top-chrome-height);
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 58%),
     var(--app-theme-surface);
@@ -506,6 +510,24 @@ main h3 {
     0 1px 0 rgb(var(--app-theme-foreground-rgb) / 0.18) inset,
     0 8px 16px rgb(0 0 0 / 0.2);
   color: var(--app-theme-foreground);
+}
+
+@media (display-mode: standalone) {
+  .app-bottom-menu {
+    box-sizing: border-box;
+    height: calc(2.4rem + min(env(safe-area-inset-bottom, 0px), 2rem));
+    min-height: 0;
+    padding-bottom: max(0.2rem, min(env(safe-area-inset-bottom, 0px), 2rem));
+  }
+
+  .app-bottom-actions {
+    gap: 0.65rem;
+  }
+
+  .app-bottom-actions .app-chrome-button {
+    width: 2rem !important;
+    height: 2rem !important;
+  }
 }
 
 #shutdown-banner::after {
