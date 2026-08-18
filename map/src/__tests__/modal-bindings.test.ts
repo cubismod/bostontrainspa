@@ -21,6 +21,14 @@ describe('modal bindings', () => {
     expect(html).toContain('[x-cloak]')
   })
 
+  it('keeps safe-area chrome inside the app controls', () => {
+    const html = readFileSync(templatePath, 'utf8')
+
+    expect(html).not.toContain('app-safe-area-chrome')
+    expect(html).not.toContain('app-bottom-safe-area-chrome')
+    expect(html).not.toContain('<body class="text-gray-100" style="padding-top:')
+  })
+
   it('uses x-cloak on x-show warning and tracking elements', () => {
     const html = readFileSync(templatePath, 'utf8')
 

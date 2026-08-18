@@ -194,14 +194,6 @@ main h3 {
     rgb(var(--app-theme-foreground-rgb) / 0.18);
 }
 
-.app-safe-area-chrome {
-  background: var(--app-theme-surface);
-}
-
-.app-bottom-safe-area-chrome {
-  background: var(--app-theme-surface);
-}
-
 .app-bottom-menu {
   gap: 0.4rem;
   padding: 0.35rem 0.75rem;
