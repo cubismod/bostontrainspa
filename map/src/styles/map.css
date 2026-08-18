@@ -272,6 +272,12 @@ main h3 {
   color: var(--app-theme-foreground);
 }
 
+.app-top-chrome .app-top-status {
+  top: calc(min(env(safe-area-inset-top, 0px), 4rem) + 0.75rem);
+  translate: 0 0 !important;
+  transform: none;
+}
+
 .app-chrome-icon {
   filter: var(--app-theme-icon-filter, invert(1));
 }

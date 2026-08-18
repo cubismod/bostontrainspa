@@ -26,7 +26,27 @@ describe('modal bindings', () => {
 
     expect(html).not.toContain('app-safe-area-chrome')
     expect(html).not.toContain('app-bottom-safe-area-chrome')
-    expect(html).not.toContain('<body class="text-gray-100" style="padding-top:')
+    expect(html).not.toContain(
+      '<body class="text-gray-100" style="padding-top:'
+    )
+  })
+
+  it('keeps modal layers above the app chrome', () => {
+    const html = readFileSync(templatePath, 'utf8')
+
+    expect(html).toMatch(/id="info-modal-backdrop"[\s\S]*z-\[4000\]/)
+    expect(html).toMatch(/id="info-modal"[\s\S]*z-\[4100\]/)
+  })
+
+  it('does not leave top status controls vertically translated', () => {
+    const styles = readFileSync(
+      resolve(process.cwd(), 'src/styles/map.css'),
+      'utf8'
+    )
+
+    expect(styles).toMatch(
+      /\.app-top-chrome \.app-top-status[\s\S]*translate:\s*0 0 !important/
+    )
   })
 
   it('uses x-cloak on x-show warning and tracking elements', () => {
