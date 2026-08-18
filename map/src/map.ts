@@ -76,6 +76,7 @@ import {
 import { initPopupActions } from './popup-actions'
 import { getPopupSourceMarker } from './popup-events'
 import { shouldPausePopupUpdates } from './popup-update-policy'
+import { initStandalonePwaClass } from './pwa'
 import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
 import { initBanner } from './banner'
@@ -123,6 +124,8 @@ import {
 import { getCookie, return_colors, setCookie } from './utils'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 // Amtrak helpers are lazy-loaded when the layer is enabled
+
+initStandalonePwaClass()
 
 const map = L.map('map', {
   doubleTouchDragZoom: isTouchDevice,

@@ -530,6 +530,22 @@ main h3 {
   }
 }
 
+:root.is-standalone .app-bottom-menu {
+  box-sizing: border-box;
+  height: calc(2.4rem + min(env(safe-area-inset-bottom, 0px), 2rem));
+  min-height: 0;
+  padding-bottom: max(0.2rem, min(env(safe-area-inset-bottom, 0px), 2rem));
+}
+
+:root.is-standalone .app-bottom-actions {
+  gap: 0.65rem;
+}
+
+:root.is-standalone .app-bottom-actions .app-chrome-button {
+  width: 2rem !important;
+  height: 2rem !important;
+}
+
 #shutdown-banner::after {
   position: absolute;
   left: 0;

@@ -1,7 +1,7 @@
 import { getCookie, setCookie } from './utils'
 import { getUiStoreState } from './ui-store'
 
-interface ShutdownEvent {
+export interface ShutdownEvent {
   id: string
   message: string
   start: string
@@ -22,6 +22,19 @@ function isActive(event: ShutdownEvent): boolean {
     new Date(event.start).getTime() <= now &&
     new Date(event.end).getTime() > now
   )
+}
+
+export function hasUndismissedShutdowns(
+  events: ShutdownEvent[],
+  dismissedCookie: string | null
+): boolean {
+  const dismissedIds = new Set(
+    (dismissedCookie || '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean)
+  )
+  return events.some((event) => !dismissedIds.has(event.id))
 }
 
 function escapeHtml(text: string): string {
@@ -69,15 +82,15 @@ export async function initBanner(): Promise<void> {
     track.innerHTML = buildSliderHtml(active)
   }
 
-  const dismissed = getCookie(DISMISS_COOKIE) === 'true'
-  state.banner.visible = !dismissed
+  const dismissed = getCookie(DISMISS_COOKIE)
+  state.banner.visible = hasUndismissedShutdowns(active, dismissed)
 
   const closeBtn = document.getElementById('banner-close')
   const toggleBtn = document.getElementById('banner-toggle')
 
   closeBtn?.addEventListener('click', () => {
     state.banner.visible = false
-    setCookie(DISMISS_COOKIE, 'true')
+    setCookie(DISMISS_COOKIE, active.map((event) => event.id).join(','))
   })
 
   toggleBtn?.addEventListener('click', () => {
@@ -85,7 +98,7 @@ export async function initBanner(): Promise<void> {
     if (state.banner.visible) {
       setCookie(DISMISS_COOKIE, '', -1)
     } else {
-      setCookie(DISMISS_COOKIE, 'true')
+      setCookie(DISMISS_COOKIE, active.map((event) => event.id).join(','))
     }
   })
 }
