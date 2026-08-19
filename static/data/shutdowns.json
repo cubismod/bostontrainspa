@@ -1,53 +1,60 @@
 {
   "shutdowns": [
     {
-      "id": "red-line-july-2026",
-      "message": "Red Line: Shutdown from Alewife to Park Street through July 30.",
-      "start": "2026-07-21T00:00:00-04:00",
-      "end": "2026-07-30T03:00:00-04:00",
-      "link": "https://www.mbta.com/news/2026-07-15/reminder-red-line-will-be-suspended-between-alewife-and-park-street-10-days-july-21"
-    },
-    {
-      "id": "needham-line-july-2026",
-      "message": "Needham Line: Shutdown between Needham Heights and South Station July 24-26.",
-      "start": "2026-07-24T23:00:00-04:00",
-      "end": "2026-07-27T03:00:00-04:00",
-      "link": "https://www.mbta.com/news/2026-06-17/mbta-announces-july-service-changes"
-    },
-    {
-      "id": "green-line-weekend-aug1",
-      "message": "Green Line: All branches suspended between Government Center/Kenmore/North Station and Babcock Street/Kenmore/Cleveland Circle weekend of Aug 1-2.",
-      "start": "2026-08-01T00:00:00-04:00",
-      "end": "2026-08-03T03:00:00-04:00",
-      "link": "https://www.mbta.com/PlannedWork"
-    },
-    {
-      "id": "worcester-line-aug5",
-      "message": "Framingham/Worcester Line: Shutdown between Worcester and Grafton Aug 5-11.",
-      "start": "2026-08-05T00:00:00-04:00",
-      "end": "2026-08-12T03:00:00-04:00",
-      "link": "https://www.mbta.com/PlannedWork"
-    },
-    {
-      "id": "green-line-surge-aug8",
-      "message": "Green Line: Shutdown between Government Center and Babcock Street (B), Cleveland Circle (C), Kenmore (D), or North Station (E) Aug 8-16.",
-      "start": "2026-08-08T00:00:00-04:00",
-      "end": "2026-08-17T03:00:00-04:00",
-      "link": "https://www.mbta.com/PlannedWork"
-    },
-    {
-      "id": "needham-line-aug14",
-      "message": "Needham Line: Shutdown between Needham Heights and South Station Aug 14-17. Use bus Routes 35/36/37 to Forest Hills or Route 59 to Newton Highlands.",
-      "start": "2026-08-14T23:00:00-04:00",
-      "end": "2026-08-18T03:00:00-04:00",
-      "link": "https://www.mbta.com/PlannedWork"
-    },
-    {
       "id": "orange-line-surge-aug20",
       "message": "Orange Line: Shutdown between Oak Grove and Back Bay Aug 20-30.",
       "start": "2026-08-20T00:00:00-04:00",
       "end": "2026-08-31T03:00:00-04:00",
       "link": "https://www.mbta.com/PlannedWork"
+    },
+    {
+      "id": "orange-line-sept10",
+      "message": "Orange Line: Shutdown between Forest Hills and Back Bay Sept 10-14. Free shuttle buses; Commuter Rail is a fare-free alternative.",
+      "start": "2026-09-10T00:00:00-04:00",
+      "end": "2026-09-15T03:00:00-04:00",
+      "link": "https://www.mbta.com/news/2026-08-18/mbta-announces-september-service-changes"
+    },
+    {
+      "id": "needham-line-sept18",
+      "message": "Needham Line: Shutdown between Needham Heights and South Station Sept 18-20. No shuttle; use bus Routes 35/36/37 or 59.",
+      "start": "2026-09-18T23:00:00-04:00",
+      "end": "2026-09-21T03:00:00-04:00",
+      "link": "https://www.mbta.com/news/2026-08-18/mbta-announces-september-service-changes"
+    },
+    {
+      "id": "green-line-weekend-sept19",
+      "message": "Green Line: All branches suspended between Government Center and Babcock St (B), Kenmore (C/D), or North Station (E) Sept 19-20. Shuttle buses replace service.",
+      "start": "2026-09-19T00:00:00-04:00",
+      "end": "2026-09-21T03:00:00-04:00",
+      "link": "https://www.mbta.com/news/2026-08-18/mbta-announces-september-service-changes"
+    },
+    {
+      "id": "red-line-sept19",
+      "message": "Red Line: Shutdown between JFK/UMass and Ashmont Sept 19-20. Free shuttle buses.",
+      "start": "2026-09-19T00:00:00-04:00",
+      "end": "2026-09-21T03:00:00-04:00",
+      "link": "https://www.mbta.com/news/2026-08-18/mbta-announces-september-service-changes"
+    },
+    {
+      "id": "worcester-line-sept19",
+      "message": "Framingham/Worcester Line: Shutdown between Framingham and South Station Sept 19-20. Shuttle buses replace service.",
+      "start": "2026-09-19T00:00:00-04:00",
+      "end": "2026-09-21T03:00:00-04:00",
+      "link": "https://www.mbta.com/news/2026-08-18/mbta-announces-september-service-changes"
+    },
+    {
+      "id": "south-shore-lines-sept19",
+      "message": "New Bedford/Fall River, Greenbush & Kingston Lines: Shutdown between South Station and Braintree Sept 19-20. Use Red Line to Braintree.",
+      "start": "2026-09-19T00:00:00-04:00",
+      "end": "2026-09-21T03:00:00-04:00",
+      "link": "https://www.mbta.com/news/2026-08-18/mbta-announces-september-service-changes"
+    },
+    {
+      "id": "green-line-surge-sept26",
+      "message": "Green Line: All branches suspended between Government Center and Babcock St (B), Kenmore (C/D), or North Station (E) Sept 26-Oct 4. Shuttle buses replace service.",
+      "start": "2026-09-26T00:00:00-04:00",
+      "end": "2026-10-05T03:00:00-04:00",
+      "link": "https://www.mbta.com/news/2026-08-18/mbta-announces-september-service-changes"
     }
   ]
 }
