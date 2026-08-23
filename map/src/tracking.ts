@@ -44,6 +44,15 @@ export function isTracking(id: string | number): boolean {
   return String(trackedVehicleId) === String(id)
 }
 
+export function isTrackedVehiclePresent(
+  features: VehicleFeature[],
+  trackedVehicleId: string | number | null
+): boolean {
+  if (trackedVehicleId === null || trackedVehicleId === undefined) return false
+  const id = String(trackedVehicleId)
+  return features.some((f) => String(f.id) === id)
+}
+
 export function getTrackedLabel(): string | null {
   return trackedVehicleLabel
 }

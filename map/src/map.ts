@@ -90,6 +90,7 @@ import {
 import {
   chooseRandomTrackableTrain,
   hookZoom,
+  isTrackedVehiclePresent,
   RANDOM_TRACK_INTERVAL_MS,
   setTrackedDisplayFromFeature,
   trackById,
@@ -596,8 +597,7 @@ function processVehicleData(
     }
     if (
       randomTrackingEnabled &&
-      (!trackedId() ||
-        !featuresArray.some((feature) => String(feature.id) === trackedId()))
+      (!trackedId() || !isTrackedVehiclePresent(featuresArray, trackedId()))
     ) {
       selectRandomTrackedTrain()
     }
@@ -612,16 +612,20 @@ function processVehicleData(
       } catch (_e) {
         // find tracked feature failed
       }
-      setTrackedDisplayFromFeature(trackedFeature)
-      const marker =
-        currentMarkers.get(String(id)) ||
-        currentMarkers.get(id as unknown as number)
-      if (marker) {
-        const latlng = marker.getLatLng()
-        if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
-        updateTrackedOverlays(map, marker, trackedFeature)
+      if (!trackedFeature && !randomTrackingEnabled) {
+        stopTracking()
+      } else {
+        setTrackedDisplayFromFeature(trackedFeature)
+        const marker =
+          currentMarkers.get(String(id)) ||
+          currentMarkers.get(id as unknown as number)
+        if (marker) {
+          const latlng = marker.getLatLng()
+          if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
+          updateTrackedOverlays(map, marker, trackedFeature)
+        }
+        updateTrackingStatusUI()
       }
-      updateTrackingStatusUI()
     }
     if (!buildingMarkers) {
       buildingMarkers = L.geoJSON(data as unknown as GeoJSON.GeoJsonObject, {
@@ -1166,7 +1170,11 @@ if (followLocationButton) {
 
 initDashboardModals(vehicles_url)
 initBanner()
-initNearbyModal(map, () => latestFeatures)
+initNearbyModal(
+  map,
+  () => latestFeatures,
+  (id) => startManualTracking(id)
+)
 initAppThemeControls()
 
 const toggleMapStyleButton = getDomRefs().toggleMapStyle

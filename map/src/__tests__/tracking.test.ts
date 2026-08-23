@@ -8,6 +8,7 @@ import {
   getTrackedStatus,
   getTrackedStatusType,
   isRandomTrackableTrain,
+  isTrackedVehiclePresent,
   setTrackedDisplayFromFeature,
   speedTierFromMph
 } from '../tracking'
@@ -129,5 +130,38 @@ describe('buildTrackedVehicleDisplay', () => {
     expect(chooseRandomTrackableTrain(features, 'red-1', () => 0)?.id).toBe(
       'orange-1'
     )
+  })
+})
+
+describe('isTrackedVehiclePresent', () => {
+  const features = [
+    {
+      id: 'red-1',
+      geometry: { type: 'Point', coordinates: [-71, 42] },
+      properties: { route: 'Red' }
+    },
+    {
+      id: 42,
+      geometry: { type: 'Point', coordinates: [-71, 42] },
+      properties: { route: 'Orange' }
+    }
+  ] as VehicleFeature[]
+
+  it('returns true when a feature matches the tracked id', () => {
+    expect(isTrackedVehiclePresent(features, 'red-1')).toBe(true)
+  })
+
+  it('matches numeric ids regardless of type coercion', () => {
+    expect(isTrackedVehiclePresent(features, 42)).toBe(true)
+    expect(isTrackedVehiclePresent(features, '42')).toBe(true)
+  })
+
+  it('returns false when the tracked vehicle is absent', () => {
+    expect(isTrackedVehiclePresent(features, 'green-1')).toBe(false)
+  })
+
+  it('returns false when nothing is tracked', () => {
+    expect(isTrackedVehiclePresent(features, null)).toBe(false)
+    expect(isTrackedVehiclePresent([], 'red-1')).toBe(false)
   })
 })

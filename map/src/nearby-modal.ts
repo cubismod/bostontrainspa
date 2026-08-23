@@ -46,7 +46,8 @@ function toVehicleView(
 
 export function initNearbyModal(
   map: L.Map,
-  getFeatures: () => VehicleFeature[]
+  getFeatures: () => VehicleFeature[],
+  onTrackVehicle: (id: string) => void
 ): void {
   const button = document.getElementById(
     'nearby-button'
@@ -109,7 +110,11 @@ export function initNearbyModal(
     const lng = parseFloat(row.getAttribute('data-lng') || '')
     if (Number.isNaN(lat) || Number.isNaN(lng)) return
 
+    const vehicleId = row.getAttribute('data-vehicle-id')
+    if (!vehicleId) return
+
     map.setView([lat, lng], Math.max(map.getZoom(), 16))
     setModalState(getUiStoreState(), 'nearbyOpen', false)
+    onTrackVehicle(vehicleId)
   })
 }
