@@ -491,9 +491,14 @@ main h3 {
   }
 }
 
+#sse-status .material-symbols-rounded {
+  animation-duration: 6s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #toggle-random-tracking[data-random-tracking-active='true'],
-  #follow-location[data-follow-location-active='true'] {
+  #follow-location[data-follow-location-active='true'],
+  #sse-status .material-symbols-rounded {
     animation: none;
   }
 }

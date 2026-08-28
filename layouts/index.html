@@ -44,6 +44,7 @@
         <span
           class="material-symbols-rounded"
           aria-hidden="true"
+          :class="$store.ui.sse.state === 'streaming' ? 'animate-spin' : ''"
           x-text="$store.ui.sse.icon"
           >sync</span
         >
