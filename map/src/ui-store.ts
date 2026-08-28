@@ -98,6 +98,7 @@ export interface UiStoreState {
   followLocationActive: boolean
   modeConflictText: string
   mapLoadingOverlayVisible: boolean
+  mapLoadingLabel: string
   offHoursWarningVisible: boolean
   layersHiddenWarningVisible: boolean
   mapStyleToggleLabel: string
@@ -190,6 +191,7 @@ export function createUiStoreState(): UiStoreState {
     followLocationActive: false,
     modeConflictText: '',
     mapLoadingOverlayVisible: true,
+    mapLoadingLabel: 'Loading map',
     offHoursWarningVisible: false,
     layersHiddenWarningVisible: false,
     mapStyleToggleLabel: 'Switch to Streets',
@@ -333,6 +335,15 @@ export function setModeConflictText(
 ): boolean {
   if (state.modeConflictText === text) return false
   state.modeConflictText = text
+  return true
+}
+
+export function setMapLoadingLabel(
+  state: UiStoreState,
+  label: string
+): boolean {
+  if (state.mapLoadingLabel === label) return false
+  state.mapLoadingLabel = label
   return true
 }
 

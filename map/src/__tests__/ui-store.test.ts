@@ -8,6 +8,7 @@ import {
   setClusteringToggleLabel,
   setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
+  setMapLoadingLabel,
   setMapLoadingOverlayVisible,
   setOffHoursWarningVisible,
   setRandomTrackingState,
@@ -58,6 +59,18 @@ describe('ui store update guards', () => {
 
     expect(changed).toBe(true)
     expect(unchanged).toBe(false)
+  })
+
+  it('updates the map loading label in the store', () => {
+    const state = createUiStoreState()
+
+    expect(state.mapLoadingLabel).toBe('Loading map')
+    const changed = setMapLoadingLabel(state, 'Finding trains')
+    const unchanged = setMapLoadingLabel(state, 'Finding trains')
+
+    expect(changed).toBe(true)
+    expect(unchanged).toBe(false)
+    expect(state.mapLoadingLabel).toBe('Finding trains')
   })
 
   it('returns Alpine store proxy after init', () => {

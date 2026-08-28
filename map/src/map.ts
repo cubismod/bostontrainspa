@@ -39,7 +39,7 @@ import {
   layerGroups,
   shapesLayerGroups
 } from './layer-groups'
-import { hideMapLoadingOverlay, revealMap } from './loading-overlay'
+import { createLoadingSequence } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
 import {
   getSavedClustering,
@@ -528,6 +528,7 @@ function processVehicleData(
       console.warn('processVehicleData: data is null/undefined')
       return
     }
+    loadingSequence.vehiclesLoaded()
     let featuresArray = getFeaturesArray(data.features)
     if (featuresArray.length === 0 && data.features) {
       console.warn(
@@ -753,6 +754,14 @@ const sse = createVehicleSSE(
   }
 )
 
+// Loading overlay sequence: "Loading map" until tiles land, then
+// "Finding trains" until the first vehicle payload (or 30s fallback).
+const loadingSequence = createLoadingSequence({
+  mapEl: getDomRefs().mapEl,
+  overlay: getDomRefs().mapLoadingOverlay,
+  state: getUiStoreState()
+})
+
 // Loading state management
 let mapLoading = true
 
@@ -892,9 +901,7 @@ void applyBaseMapStyle(selectedMapStyle, false)
 
 // Loading overlay functions
 function hideMapLoading(): void {
-  const refs = getDomRefs()
-  revealMap(refs.mapEl)
-  hideMapLoadingOverlay(refs.mapLoadingOverlay, getUiStoreState())
+  loadingSequence.tilesLoaded()
 }
 
 // Event-delegated popup actions (replaces window globals)
@@ -1042,6 +1049,7 @@ hookZoom(map, () => latestFeatures)
 
 if (!sse.start()) {
   updateSSEStatusUI('offline')
+  loadingSequence.vehiclesLoaded()
 }
 
 document.addEventListener('visibilitychange', sse.handleVisibilityChange)
