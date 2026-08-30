@@ -24,6 +24,7 @@
     "@tailwindcss/vite": "4.3.3",
     "@types/leaflet": "1.9.22",
     "@types/node": "24.13.3",
+    "@typescript/native": "npm:typescript@7.0.2",
     "@typescript-eslint/eslint-plugin": "8.67.0",
     "@typescript-eslint/parser": "8.67.0",
     "@vitest/ui": "4.1.11",
@@ -36,7 +37,7 @@
     "prettier": "3.8.5",
     "prettier-config-standard": "7.0.0",
     "tailwindcss": "4.3.3",
-    "typescript": "7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.2.2",
     "vitest": "4.1.11"
   },
