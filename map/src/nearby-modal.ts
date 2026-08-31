@@ -15,7 +15,7 @@ const AMTRAK_ROUTES = new Set([
   'Northeast Regional',
   'Downeaster'
 ])
-const MAX_RESULTS = 5
+const MAX_RESULTS = 12
 
 function toVehicleView(
   feature: VehicleFeature,
