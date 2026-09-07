@@ -32,3 +32,5 @@ Thumbs.db
 .worktrees/
 
 hugo.local.toml
+.playwright-mcp/
+static/stats.js
