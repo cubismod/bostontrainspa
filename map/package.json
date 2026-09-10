@@ -8,11 +8,9 @@
   "dependencies": {
     "@maptiler/leaflet-maptilersdk": "^4.0.2",
     "@petoc/leaflet-double-touch-drag-zoom": "^1.0.3",
-    "@turf/along": "^7.2.0",
     "@turf/bearing": "^7.3.5",
     "@turf/distance": "^7.2.0",
     "@turf/helpers": "^7.2.0",
-    "@turf/length": "^7.2.0",
     "@turf/nearest-point-on-line": "^7.2.0",
     "alpinejs": "^3.15.1",
     "date-fns": "^4.4.0",

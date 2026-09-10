@@ -10,8 +10,7 @@ import {
 import { getConfig } from './config'
 import {
   getRouteAlignedBearing,
-  getShapesFromLayerGroup,
-  snapVehicleToRoute
+  getShapesFromLayerGroup
 } from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
@@ -270,9 +269,6 @@ export function getVehicleRenderState(
   feature: VehicleFeature,
   latlng: L.LatLng
 ): { feature: VehicleFeature; latlng: L.LatLng } {
-  let adjustedLatLng = latlng
-  let renderFeature = feature
-
   if (
     feature.properties.route &&
     feature.properties['marker-symbol'] !== 'building' &&
@@ -282,26 +278,17 @@ export function getVehicleRenderState(
       const shapesGroup = getShapesLayerGroupForRoute(feature.properties.route)
       const routeShapes = getShapesFromLayerGroup(shapesGroup)
 
-      adjustedLatLng = snapVehicleToRoute(
-        latlng,
-        routeShapes,
-        feature.properties.status,
-        feature.properties.route,
-        feature.properties.direction,
-        feature.id
-      )
-      renderFeature = withRouteAlignedBearing(
-        feature,
-        adjustedLatLng,
-        routeShapes
-      )
+      return {
+        feature: withRouteAlignedBearing(feature, latlng, routeShapes),
+        latlng
+      }
     } catch (error) {
-      console.warn('Error snapping vehicle to route:', error)
-      adjustedLatLng = latlng
+      console.warn('Error aligning vehicle bearing to route:', error)
+      return { feature, latlng }
     }
   }
 
-  return { feature: renderFeature, latlng: adjustedLatLng }
+  return { feature, latlng }
 }
 
 function createTriangleIcon(
@@ -376,8 +363,8 @@ export function getIconName(props: {
 }
 
 /**
- * Builds a Leaflet marker for one feature, including optional geometry
- * snapping to route shapes and route-specific icon selection.
+ * Builds a Leaflet marker for one feature, including route-aligned bearing
+ * and route-specific icon selection.
  *
  * @param feature - Vehicle or stop feature to render.
  * @param latlng - Raw feature position.
