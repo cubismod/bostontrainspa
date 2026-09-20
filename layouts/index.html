@@ -325,7 +325,7 @@
       x-cloak
       @click="moreOpen = false"
     >
-      <div class="grid grid-cols-2 gap-2 py-2 sm:grid-cols-5">
+      <div class="grid grid-cols-2 gap-2 py-2 sm:grid-cols-6">
         <button
           id="toggle-random-tracking"
           class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
@@ -356,6 +356,19 @@
           >
           <span class="app-bottom-label">Counts</span>
         </button>
+
+        <a
+          id="stats-button"
+          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+          aria-label="Vehicle stats"
+          title="Vehicle stats"
+          href="/stats/"
+        >
+          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+            >query_stats</span
+          >
+          <span class="app-bottom-label">Stats</span>
+        </a>
 
         <button
           id="theme-button"

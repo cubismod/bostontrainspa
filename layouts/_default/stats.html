@@ -1,0 +1,70 @@
+{{ define "head" }}
+<link rel="stylesheet" href="/app.css" />
+<style>
+  html,
+  body {
+    min-height: 100%;
+    overflow: auto;
+  }
+</style>
+{{ end }} {{ define "main" }}
+<main class="min-h-screen bg-slate-950 px-5 py-10 text-slate-100 sm:px-6">
+  <article class="mx-auto max-w-5xl">
+    <a
+      class="inline-flex items-center text-sm font-medium text-sky-300 transition hover:text-sky-200"
+      href="/"
+      >Back to map</a
+    >
+    <header class="mt-8 border-b border-white/10 pb-6">
+      <h1 class="text-3xl font-semibold tracking-normal text-white">
+        {{ .Title }}
+      </h1>
+      {{ with .Description }}
+      <p class="mt-3 text-base leading-7 text-slate-300">{{ . }}</p>
+      {{ end }}
+      <p id="stats-status" class="mt-3 text-sm text-slate-400" aria-live="polite">
+        Loading vehicle history…
+      </p>
+      <p class="mt-1 text-xs text-slate-500">
+        Drag to zoom, Ctrl-drag to pan, double-click to reset.
+      </p>
+    </header>
+    <section class="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <h2 class="text-lg font-semibold text-white">Counts by line</h2>
+      <div class="relative mt-4 h-80">
+        <canvas id="stats-lines" aria-label="Vehicle counts by line over time"></canvas>
+      </div>
+    </section>
+    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <h2 class="text-lg font-semibold text-white">Counts by vehicle type</h2>
+      <div class="relative mt-4 h-80">
+        <canvas id="stats-types" aria-label="Vehicle counts by type over time"></canvas>
+      </div>
+    </section>
+    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <h2 class="text-lg font-semibold text-white">Average speed by line (mph)</h2>
+      <div class="relative mt-4 h-80">
+        <canvas id="stats-speed-avg" aria-label="Average vehicle speed by line over time in mph"></canvas>
+      </div>
+    </section>
+    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <h2 class="text-lg font-semibold text-white">Minimum speed by line (mph)</h2>
+      <div class="relative mt-4 h-80">
+        <canvas id="stats-speed-min" aria-label="Minimum vehicle speed by line over time in mph"></canvas>
+      </div>
+    </section>
+    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <h2 class="text-lg font-semibold text-white">Maximum speed by line (mph)</h2>
+      <div class="relative mt-4 h-80">
+        <canvas id="stats-speed-max" aria-label="Maximum vehicle speed by line over time in mph"></canvas>
+      </div>
+    </section>
+    <noscript>
+      <p class="mt-6 text-sm text-slate-300">
+        Enable JavaScript to view vehicle statistics.
+      </p>
+    </noscript>
+  </article>
+</main>
+<script type="module" src="/stats.js"></script>
+{{ end }}

@@ -12,12 +12,18 @@ export default defineConfig({
     emptyOutDir: false,
     rollupOptions: {
       external: [/^.*\.test\.ts$/],
-      input: resolve(
-        fileURLToPath(new URL('.', import.meta.url)),
-        'src/main.ts'
-      ),
+      input: {
+        app: resolve(
+          fileURLToPath(new URL('.', import.meta.url)),
+          'src/main.ts'
+        ),
+        stats: resolve(
+          fileURLToPath(new URL('.', import.meta.url)),
+          'src/stats.ts'
+        )
+      },
       output: {
-        entryFileNames: 'app.js',
+        entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',
         assetFileNames: (assetInfo) => {
           if (assetInfo.names?.[0] === 'main.css') return 'app.css'
