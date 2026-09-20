@@ -87,4 +87,21 @@ describe('modal bindings', () => {
       ':checked="$store.ui.appTheme.selectedValue === `preset:${preset.key}`"'
     )
   })
+
+  it('keeps primary actions labeled with a More sheet for secondaries', () => {
+    const html = readFileSync(templatePath, 'utf8')
+
+    expect(html).toContain('id="follow-location"')
+    expect(html).toContain('id="nearby-button"')
+    expect(html).toContain('id="alerts-button"')
+    expect(html).toContain('id="more-button"')
+    expect(html).toContain('id="more-sheet"')
+    expect(html).toContain('app-bottom-label')
+    expect(html).toContain('id="counts-button"')
+    expect(html).toContain('id="theme-button"')
+    expect(html).toContain('id="info-button"')
+    expect(html).toContain('id="display-button"')
+    expect(html).toContain('id="toggle-random-tracking"')
+  })
+
 })

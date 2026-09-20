@@ -148,7 +148,7 @@
 
   <div
     id="bottom-menu"
-    x-data
+    x-data="{ moreOpen: false }"
     class="app-bottom-menu fixed inset-x-0 bottom-0 z-[1000] flex flex-col border-t text-[0.8rem] backdrop-blur-md max-[768px]:text-[0.75rem] max-[480px]:text-[0.7rem]"
     :class="$store.ui.tracking.stopVisible || $store.ui.modeConflictText ? 'is-expanded' : ''"
   >
@@ -243,30 +243,11 @@
     </div>
 
     <div
-      class="app-bottom-actions flex items-center justify-center gap-4 max-[768px]:gap-3 max-[480px]:gap-2.5"
+      class="app-bottom-actions flex items-stretch justify-center gap-4 max-[768px]:gap-3 max-[480px]:gap-2.5"
     >
       <button
-        id="toggle-random-tracking"
-        class="app-chrome-button relative inline-flex h-9 w-9 items-center justify-center overflow-visible rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
-        :class="$store.ui.randomTrackingActive ? 'app-random-tracking-active border-sky-200 bg-sky-500/35 text-sky-50 shadow-[0_0_0_3px_rgb(14_165_233/0.28),0_0_22px_rgb(14_165_233/0.38)]' : ''"
-        type="button"
-        :aria-label="$store.ui.randomTrackingToggleLabel"
-        :aria-pressed="$store.ui.randomTrackingActive.toString()"
-        :title="$store.ui.randomTrackingToggleLabel"
-      >
-        <span class="material-symbols-rounded" aria-hidden="true">shuffle</span>
-        <span
-          class="app-random-tracking-label text-[0.72rem] font-bold leading-none"
-          >Random</span
-        >
-        <span class="sr-only" x-text="$store.ui.randomTrackingToggleLabel"
-          >Random</span
-        >
-      </button>
-
-      <button
         id="follow-location"
-        class="app-chrome-button relative inline-flex h-9 w-9 items-center justify-center overflow-visible rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
+        class="app-chrome-button relative inline-flex h-auto min-h-9 w-12 flex-col items-center justify-center gap-0.5 overflow-visible rounded-md border px-1 py-1 text-sm transition active:scale-95 max-[768px]:w-11 max-[768px]:text-xs max-[480px]:w-12"
         :class="$store.ui.followLocationActive ? 'app-follow-location-active border-emerald-200 bg-emerald-500/35 text-emerald-50 shadow-[0_0_0_3px_rgb(16_185_129/0.28),0_0_22px_rgb(16_185_129/0.38)]' : ''"
         type="button"
         :aria-label="$store.ui.followLocationActive ? 'Following location' : 'Follow location'"
@@ -279,10 +260,7 @@
           x-text="$store.ui.followLocationActive ? 'gps_fixed' : 'my_location'"
           >my_location</span
         >
-        <span
-          class="app-follow-location-label text-[0.72rem] font-bold leading-none"
-          >Following</span
-        >
+        <span class="app-bottom-label">Follow</span>
         <span
           class="sr-only"
           x-text="$store.ui.followLocationActive ? 'Following location' : 'Follow location'"
@@ -291,77 +269,135 @@
       </button>
 
       <button
-        id="alerts-button"
-        class="app-chrome-button relative inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
-        aria-label="Alerts"
-        type="button"
-      >
-        <img
-          src="/images/icons/caution.svg"
-          alt=""
-          class="app-chrome-icon h-5 w-5"
-          aria-hidden="true"
-        />
-        <span
-          class="app-theme-badge absolute -right-1 -top-1 min-w-[1rem] rounded-full border px-1 text-[10px] leading-4"
-          x-show="$store.ui.alerts.items.length > 0"
-          x-text="$store.ui.alerts.items.length"
-          x-cloak
-          aria-hidden="true"
-        ></span>
-      </button>
-
-      <button
-        id="counts-button"
-        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
-        aria-label="Vehicle counts"
-        type="button"
-      >
-        <img
-          src="/images/icons/rail_plain.svg"
-          alt=""
-          class="app-chrome-icon h-5 w-5"
-          aria-hidden="true"
-        />
-      </button>
-
-      <button
-        id="theme-button"
-        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
-        aria-label="Theme"
-        type="button"
-        title="Theme"
-      >
-        <span
-          class="h-5 w-5 rounded-full border-2 shadow-inner"
-          :style="`background-color: ${$store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
-          aria-hidden="true"
-        ></span>
-      </button>
-
-      <button
         id="nearby-button"
-        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
+        class="app-chrome-button inline-flex h-auto min-h-9 w-12 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-sm transition active:scale-95 max-[768px]:w-11 max-[768px]:text-xs max-[480px]:w-12"
         aria-label="Nearby vehicles"
         type="button"
         title="Nearby vehicles"
       >
         <span class="material-symbols-rounded" aria-hidden="true">radar</span>
+        <span class="app-bottom-label">Nearby</span>
       </button>
 
       <button
-        id="info-button"
-        class="app-chrome-button inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm transition active:scale-95 max-[768px]:h-8 max-[768px]:w-8 max-[768px]:text-xs max-[480px]:h-9 max-[480px]:w-9"
-        aria-label="Info"
+        id="alerts-button"
+        class="app-chrome-button relative inline-flex h-auto min-h-9 w-12 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-sm transition active:scale-95 max-[768px]:w-11 max-[768px]:text-xs max-[480px]:w-12"
+        aria-label="Alerts"
+        title="Service alerts"
         type="button"
       >
-        <img
-          src="/images/icons/hardware.svg"
-          alt=""
-          class="app-chrome-icon h-5 w-5"
-          aria-hidden="true"
-        />
+        <span class="relative inline-flex">
+          <img
+            src="/images/icons/caution.svg"
+            alt=""
+            class="app-chrome-icon h-5 w-5"
+            aria-hidden="true"
+          />
+          <span
+            class="app-theme-badge absolute -right-2 -top-2 min-w-[1rem] rounded-full border px-1 text-[10px] leading-4"
+            x-show="$store.ui.alerts.items.length > 0"
+            x-text="$store.ui.alerts.items.length"
+            x-cloak
+            aria-hidden="true"
+          ></span>
+        </span>
+        <span class="app-bottom-label">Alerts</span>
       </button>
+
+      <button
+        id="more-button"
+        class="app-chrome-button inline-flex h-auto min-h-9 w-12 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-sm transition active:scale-95 max-[768px]:w-11 max-[768px]:text-xs max-[480px]:w-12"
+        aria-label="More actions"
+        title="More actions"
+        type="button"
+        @click="moreOpen = !moreOpen"
+        :aria-expanded="moreOpen.toString()"
+        aria-controls="more-sheet"
+      >
+        <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+        <span class="app-bottom-label">More</span>
+      </button>
+    </div>
+    <div
+      id="more-sheet"
+      class="mx-auto w-full max-w-md"
+      x-show="moreOpen"
+      x-cloak
+      @click="moreOpen = false"
+    >
+      <div class="grid grid-cols-2 gap-2 py-2 sm:grid-cols-5">
+        <button
+          id="toggle-random-tracking"
+          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+          :class="$store.ui.randomTrackingActive ? 'app-random-tracking-active border-sky-200 bg-sky-500/35 text-sky-50 shadow-[0_0_0_3px_rgb(14_165_233/0.28),0_0_22px_rgb(14_165_233/0.38)]' : ''"
+          type="button"
+          :aria-label="$store.ui.randomTrackingToggleLabel"
+          :aria-pressed="$store.ui.randomTrackingActive.toString()"
+          :title="$store.ui.randomTrackingToggleLabel"
+        >
+          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+            >shuffle</span
+          >
+          <span class="app-bottom-label">Random</span>
+          <span class="sr-only" x-text="$store.ui.randomTrackingToggleLabel"
+            >Random</span
+          >
+        </button>
+
+        <button
+          id="counts-button"
+          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+          aria-label="Vehicle counts"
+          title="Vehicle counts"
+          type="button"
+        >
+          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+            >bar_chart</span
+          >
+          <span class="app-bottom-label">Counts</span>
+        </button>
+
+        <button
+          id="theme-button"
+          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+          aria-label="Theme"
+          type="button"
+          title="Theme"
+        >
+          <span
+            class="h-5 w-5 shrink-0 rounded-full border-2 shadow-inner"
+            :style="`background-color: ${$store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
+            aria-hidden="true"
+          ></span>
+          <span class="app-bottom-label">Theme</span>
+        </button>
+
+        <button
+          id="info-button"
+          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+          aria-label="Info and credits"
+          title="Info and credits"
+          type="button"
+        >
+          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+            >info</span
+          >
+          <span class="app-bottom-label">Info</span>
+        </button>
+
+        <button
+          id="display-button"
+          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+          aria-label="Display settings"
+          title="Display settings"
+          type="button"
+        >
+          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+            >display_settings</span
+          >
+          <span class="app-bottom-label">Display</span>
+        </button>
+      </div>
     </div>
   </div>
 
