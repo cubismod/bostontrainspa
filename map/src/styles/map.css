@@ -710,6 +710,13 @@ main h3 {
   transform: translateY(0.01em);
 }
 
+#tracking-label::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: none;
+}
+
 #tracking-status-text,
 #tracking-speed-text {
   gap: 0.5rem;
