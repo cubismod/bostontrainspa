@@ -85,6 +85,7 @@ export interface UiStoreState {
     countsOpen: boolean
     alertsOpen: boolean
     themeOpen: boolean
+    displayOpen: boolean
     resumeTrackingOpen: boolean
     nearbyOpen: boolean
   }
@@ -178,6 +179,7 @@ export function createUiStoreState(): UiStoreState {
       countsOpen: false,
       alertsOpen: false,
       themeOpen: false,
+      displayOpen: false,
       resumeTrackingOpen: false,
       nearbyOpen: false
     },
@@ -264,6 +266,7 @@ export function setModalState(
     | 'countsOpen'
     | 'alertsOpen'
     | 'themeOpen'
+    | 'displayOpen'
     | 'resumeTrackingOpen'
     | 'nearbyOpen',
   isOpen: boolean

@@ -13,6 +13,7 @@ describe('modal bindings', () => {
     expect(html).not.toContain(':hidden="!$store.ui.modals.countsOpen"')
     expect(html).not.toContain(':hidden="!$store.ui.modals.alertsOpen"')
     expect(html).not.toContain(':hidden="!$store.ui.modals.themeOpen"')
+    expect(html).not.toContain(':hidden="!$store.ui.modals.displayOpen"')
   })
 
   it('defines a global x-cloak style', () => {
@@ -104,4 +105,17 @@ describe('modal bindings', () => {
     expect(html).toContain('id="toggle-random-tracking"')
   })
 
+  it('defines display modal controls and Alpine bindings', () => {
+    const html = readFileSync(templatePath, 'utf8')
+
+    expect(html).toContain('id="display-button"')
+    expect(html).toContain('id="display-modal"')
+    expect(html).toContain('id="display-modal-backdrop"')
+    expect(html).toContain('id="display-modal-close"')
+    expect(html).toContain('id="toggle-map-style"')
+    expect(html).toContain('id="use-openstreetmap"')
+    expect(html).toContain('id="use-hybrid"')
+    expect(html).toContain('id="use-outdoor"')
+    expect(html).toContain("$store.ui.modals.displayOpen ? 'is-open' : ''")
+  })
 })
