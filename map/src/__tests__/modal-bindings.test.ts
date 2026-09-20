@@ -50,6 +50,16 @@ describe('modal bindings', () => {
     )
   })
 
+  it('lets the bottom menu grow when the More sheet opens in standalone PWA', () => {
+    const styles = readFileSync(
+      resolve(process.cwd(), 'src/styles/map.css'),
+      'utf8'
+    )
+
+    expect(styles).not.toMatch(/^\s*height: calc\(2\.4rem/m)
+    expect(styles).toContain('min-height: calc(2.4rem')
+  })
+
   it('uses x-cloak on x-show warning and tracking elements', () => {
     const html = readFileSync(templatePath, 'utf8')
 
@@ -102,6 +112,7 @@ describe('modal bindings', () => {
     expect(html).toContain('id="theme-button"')
     expect(html).toContain('id="info-button"')
     expect(html).toContain('id="display-button"')
+    expect(html).toContain('id="stats-button"')
     expect(html).toContain('id="toggle-random-tracking"')
   })
 
