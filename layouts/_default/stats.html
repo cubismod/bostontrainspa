@@ -25,37 +25,91 @@
       <p id="stats-status" class="mt-3 text-sm text-slate-400" aria-live="polite">
         Loading vehicle history…
       </p>
-      <p class="mt-1 text-xs text-slate-500">
+      <div
+        class="sticky top-0 z-10 mt-4 flex flex-wrap items-center gap-2 bg-slate-950/90 py-2 backdrop-blur"
+        role="toolbar"
+        aria-label="Chart time range and zoom"
+      >
+        <button
+          data-range="24h"
+          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+        >
+          24h
+        </button>
+        <button
+          data-range="7d"
+          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+        >
+          7d
+        </button>
+        <button
+          data-range="30d"
+          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+        >
+          30d
+        </button>
+        <button
+          data-range="all"
+          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+        >
+          All
+        </button>
+        <span class="mx-1 h-4 w-px bg-white/10"></span>
+        <button
+          id="stats-zoom-in"
+          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          aria-label="Zoom in"
+        >
+          +
+        </button>
+        <button
+          id="stats-zoom-out"
+          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          aria-label="Zoom out"
+        >
+          −
+        </button>
+        <button
+          id="stats-reset"
+          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+        >
+          Reset
+        </button>
+      </div>
+      <p class="mt-1 hidden text-xs text-slate-500 sm:block">
         Drag to zoom, Ctrl-drag to pan, double-click to reset.
+      </p>
+      <p class="mt-1 text-xs text-slate-500 sm:hidden">
+        Pinch to zoom, drag sideways to pan, tap Reset to reset.
       </p>
     </header>
     <section class="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4">
       <h2 class="text-lg font-semibold text-white">Counts by line</h2>
-      <div class="relative mt-4 h-80">
+      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
         <canvas id="stats-lines" aria-label="Vehicle counts by line over time"></canvas>
       </div>
     </section>
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
       <h2 class="text-lg font-semibold text-white">Counts by vehicle type</h2>
-      <div class="relative mt-4 h-80">
+      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
         <canvas id="stats-types" aria-label="Vehicle counts by type over time"></canvas>
       </div>
     </section>
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
       <h2 class="text-lg font-semibold text-white">Average speed by line (mph)</h2>
-      <div class="relative mt-4 h-80">
+      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
         <canvas id="stats-speed-avg" aria-label="Average vehicle speed by line over time in mph"></canvas>
       </div>
     </section>
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
       <h2 class="text-lg font-semibold text-white">Minimum speed by line (mph)</h2>
-      <div class="relative mt-4 h-80">
+      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
         <canvas id="stats-speed-min" aria-label="Minimum vehicle speed by line over time in mph"></canvas>
       </div>
     </section>
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
       <h2 class="text-lg font-semibold text-white">Maximum speed by line (mph)</h2>
-      <div class="relative mt-4 h-80">
+      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
         <canvas id="stats-speed-max" aria-label="Maximum vehicle speed by line over time in mph"></canvas>
       </div>
     </section>

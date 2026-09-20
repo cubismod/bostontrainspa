@@ -1,6 +1,7 @@
 import { Chart, registerables } from 'chart.js'
 import zoomPlugin from 'chartjs-plugin-zoom'
 import { getCategoryZoomOptions } from './stats/zoom'
+import { filterByRange, type StatsRange } from './stats/range'
 import { getConfig } from './config'
 import {
   LINE_KEYS,
@@ -57,6 +58,16 @@ function shortLabel(iso: string): string {
   })
 }
 
+type ZoomableChart = Chart & {
+  zoom: (scale: number) => void
+  zoomScale: (scaleId: string, range: { min?: unknown; max?: unknown }) => void
+  resetZoom: () => void
+}
+
+function asZoomable(chart: Chart): ZoomableChart {
+  return chart as ZoomableChart
+}
+
 async function load(): Promise<void> {
   setStatus('Loading vehicle history…')
   const [countsRes, speedsRes] = await Promise.all([
@@ -73,13 +84,36 @@ async function load(): Promise<void> {
   const speedsData = (await speedsRes.json()) as {
     snapshots: HistoricalSpeedSnapshot[]
   }
-  const chartData = toLineChartData(data.snapshots ?? [])
-  if (chartData.labels.length === 0) {
+  const allCounts = data.snapshots ?? []
+  const allSpeeds = speedsData.snapshots ?? []
+  if (allCounts.length === 0 && allSpeeds.length === 0) {
     setStatus('No historical snapshots available.')
     return
   }
-  const labels = chartData.labels.map(shortLabel)
-  const zoom = getCategoryZoomOptions()
+
+  let currentRange: StatsRange = 'all'
+  const charts: Chart[] = []
+  let isSyncing = false
+
+  function syncZoom(source: Chart): void {
+    if (isSyncing) return
+    isSyncing = true
+    try {
+      const xScale = source.scales['x']
+      const min = xScale?.min
+      const max = xScale?.max
+      for (const target of charts) {
+        if (target === source) continue
+        asZoomable(target).zoomScale('x', { min, max })
+      }
+    } finally {
+      isSyncing = false
+    }
+  }
+
+  const zoom = getCategoryZoomOptions(({ chart }) => {
+    syncZoom(chart as Chart)
+  })
   const baseOptions = {
     responsive: true,
     maintainAspectRatio: false,
@@ -115,7 +149,41 @@ async function load(): Promise<void> {
   if (!lineCanvas || !typeCanvas || !avgCanvas || !minCanvas || !maxCanvas)
     throw new Error('stats canvases missing')
 
-  const charts: Chart[] = []
+  function currentFiltered(): {
+    counts: HistoricalCountSnapshot[]
+    speeds: HistoricalSpeedSnapshot[]
+  } {
+    const now = Date.now()
+    return {
+      counts: filterByRange(allCounts, currentRange, now),
+      speeds: filterByRange(allSpeeds, currentRange, now)
+    }
+  }
+
+  function statusFor(countLabels: string[]): void {
+    if (countLabels.length === 0) {
+      setStatus('No snapshots in selected range.')
+      return
+    }
+    setStatus(
+      `${countLabels.length} snapshots, ${countLabels[0] ?? ''} → ${countLabels[countLabels.length - 1] ?? ''}`
+    )
+  }
+
+  function markActiveRange(): void {
+    for (const btn of document.querySelectorAll<HTMLButtonElement>(
+      '[data-range]'
+    )) {
+      btn.setAttribute(
+        'aria-pressed',
+        String(btn.dataset['range'] === currentRange)
+      )
+    }
+  }
+
+  const initial = currentFiltered()
+  const chartData = toLineChartData(initial.counts)
+  const labels = chartData.labels.map(shortLabel)
 
   charts.push(
     new Chart(lineCanvas, {
@@ -177,7 +245,7 @@ async function load(): Promise<void> {
     })
   )
 
-  const speedData = toSpeedChartData(speedsData.snapshots ?? [])
+  const speedData = toSpeedChartData(initial.speeds)
   const speedLabels = speedData.labels.map(shortLabel)
   const speedEntries = [
     { canvas: avgCanvas, series: speedData.avg },
@@ -214,15 +282,83 @@ async function load(): Promise<void> {
     )
   }
 
+  function renderRange(): void {
+    const { counts, speeds } = currentFiltered()
+    const nextCounts = toLineChartData(counts)
+    const nextSpeeds = toSpeedChartData(speeds)
+    const nextLabels = nextCounts.labels.map(shortLabel)
+    const nextSpeedLabels = nextSpeeds.labels.map(shortLabel)
+    if (nextCounts.labels.length === 0 && nextSpeeds.labels.length === 0) {
+      setStatus('No snapshots in selected range.')
+      return
+    }
+    const [lineChart, typeChart, avgChart, minChart, maxChart] = charts
+    if (!lineChart || !typeChart || !avgChart || !minChart || !maxChart) return
+    lineChart.data.labels = nextLabels
+    lineChart.data.datasets.forEach((ds, i) => {
+      if (i < LINE_KEYS.length)
+        ds.data = nextCounts.byLine[LINE_KEYS[i]!] as never
+      else ds.data = nextCounts.totalByLine as never
+    })
+    typeChart.data.labels = nextLabels
+    typeChart.data.datasets.forEach((ds, i) => {
+      if (i < TYPE_KEYS.length)
+        ds.data = nextCounts.byType[TYPE_KEYS[i]!] as never
+      else ds.data = nextCounts.totalByType as never
+    })
+    const speedCharts = [avgChart, minChart, maxChart]
+    const speedSeries = [nextSpeeds.avg, nextSpeeds.min, nextSpeeds.max]
+    speedCharts.forEach((chart, ci) => {
+      chart.data.labels = nextSpeedLabels
+      const series = speedSeries[ci]!
+      chart.data.datasets.forEach((ds, i) => {
+        ds.data = series[SPEED_LINE_KEYS[i]!] as never
+      })
+    })
+    for (const chart of charts) {
+      chart.update()
+      asZoomable(chart).resetZoom()
+    }
+    markActiveRange()
+    statusFor(nextCounts.labels)
+  }
+
   for (const chart of charts) {
     chart.canvas.addEventListener('dblclick', () => {
-      chart.resetZoom()
+      asZoomable(chart).resetZoom()
     })
   }
 
-  setStatus(
-    `${chartData.labels.length} snapshots, ${chartData.labels[0] ?? ''} → ${chartData.labels[chartData.labels.length - 1] ?? ''}`
-  )
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    '[data-range]'
+  )) {
+    btn.addEventListener('click', () => {
+      const range = btn.dataset['range'] as StatsRange | undefined
+      if (
+        range !== '24h' &&
+        range !== '7d' &&
+        range !== '30d' &&
+        range !== 'all'
+      )
+        return
+      currentRange = range
+      renderRange()
+    })
+  }
+  document.getElementById('stats-zoom-in')?.addEventListener('click', () => {
+    const first = charts[0]
+    if (first) asZoomable(first).zoom(1.25)
+  })
+  document.getElementById('stats-zoom-out')?.addEventListener('click', () => {
+    const first = charts[0]
+    if (first) asZoomable(first).zoom(0.8)
+  })
+  document.getElementById('stats-reset')?.addEventListener('click', () => {
+    for (const chart of charts) asZoomable(chart).resetZoom()
+  })
+
+  markActiveRange()
+  statusFor(chartData.labels)
 }
 
 load().catch((err: unknown) => {
