@@ -398,7 +398,6 @@ main h3 {
 
 #toggle-random-tracking,
 #follow-location {
-  gap: 0;
   transition:
     width 180ms ease,
     background-color 180ms ease,
@@ -408,10 +407,44 @@ main h3 {
     transform 120ms ease;
 }
 
-#toggle-random-tracking .app-random-tracking-label,
-#follow-location .app-follow-location-label {
-  display: none;
+.app-bottom-label {
+  font-size: 0.68rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   white-space: nowrap;
+  text-shadow: none;
+}
+
+.app-bottom-actions .app-chrome-button,
+#more-sheet .app-more-row {
+  text-shadow: none;
+}
+
+:root[data-app-theme-palette='multi'] .app-bottom-actions .app-chrome-button,
+:root[data-app-theme-palette='multi'] #more-sheet .app-more-row {
+  text-shadow: none;
+}
+
+#more-sheet .app-more-row {
+  min-height: 2.25rem;
+}
+
+.app-bottom-actions .app-chrome-button > :first-child,
+#more-sheet .app-more-row > :first-child {
+  height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#more-sheet .app-more-row .material-symbols-rounded {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+#more-sheet #toggle-random-tracking[data-random-tracking-active='true'] {
+  width: 100% !important;
 }
 
 #toggle-random-tracking[data-random-tracking-active='true'] {
@@ -585,7 +618,7 @@ main h3 {
 .app-banner-slider {
   display: flex;
   width: max-content;
-  animation: app-banner-scroll 40s linear infinite;
+  animation: app-banner-scroll 80s linear infinite;
   will-change: transform;
 }
 
@@ -675,6 +708,13 @@ main h3 {
   line-height: 1;
   opacity: 0.72;
   transform: translateY(0.01em);
+}
+
+#tracking-label::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: none;
 }
 
 #tracking-status-text,

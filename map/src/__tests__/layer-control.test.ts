@@ -4,7 +4,9 @@ import type * as L from 'leaflet'
 import {
   checkAllVehicleLayerGroupsHidden,
   checkAllVehicleLayersHidden,
+  createOverlayMaps,
   getLayerKeyFromDisplayName,
+  getRouteLayerKeyForVehicleKey,
   getVehicleLayerKeyForRoute,
   isOffHours,
   shouldShowOffHoursWarning
@@ -13,10 +15,44 @@ import {
 describe('layer-control helpers', () => {
   it('maps overlay labels to internal keys', () => {
     expect(getLayerKeyFromDisplayName('🟥 Red Line')).toBe('vehicles-red')
-    expect(getLayerKeyFromDisplayName('🟣 Commuter Rail Routes')).toBe(
+    expect(getLayerKeyFromDisplayName('🔴 Red Line Routes')).toBeUndefined()
+    expect(
+      getLayerKeyFromDisplayName('🟣 Commuter Rail Routes')
+    ).toBeUndefined()
+    expect(getLayerKeyFromDisplayName('Unknown')).toBeUndefined()
+  })
+
+  it('combines vehicle and shape toggles into single entries', () => {
+    const layerGroups = {
+      red: {} as L.LayerGroup,
+      blue: {} as L.LayerGroup,
+      green: {} as L.LayerGroup,
+      orange: {} as L.LayerGroup,
+      silver: {} as L.LayerGroup,
+      commuter: {} as L.LayerGroup,
+      amtrak: {} as L.LayerGroup
+    }
+    const shapesLayerGroups = {
+      red: {} as L.LayerGroup,
+      blue: {} as L.LayerGroup,
+      green: {} as L.LayerGroup,
+      orange: {} as L.LayerGroup,
+      silver: {} as L.LayerGroup,
+      commuter: {} as L.LayerGroup
+    }
+    const overlays = createOverlayMaps(layerGroups, shapesLayerGroups)
+    expect(Object.keys(overlays)).toHaveLength(7)
+    expect(Object.keys(overlays).some((k) => /Routes$/.test(k))).toBe(false)
+    expect(overlays['🟥 Red Line']).toBe(layerGroups.red)
+  })
+
+  it('maps vehicle keys to their shapes keys', () => {
+    expect(getRouteLayerKeyForVehicleKey('vehicles-red')).toBe('routes-red')
+    expect(getRouteLayerKeyForVehicleKey('vehicles-commuter')).toBe(
       'routes-commuter'
     )
-    expect(getLayerKeyFromDisplayName('Unknown')).toBeUndefined()
+    expect(getRouteLayerKeyForVehicleKey('vehicles-amtrak')).toBeUndefined()
+    expect(getRouteLayerKeyForVehicleKey('routes-red')).toBeUndefined()
   })
 
   it('maps tracked vehicle routes to vehicle layer keys', () => {

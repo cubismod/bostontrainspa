@@ -28,6 +28,7 @@ import {
   checkAllVehicleLayerGroupsHidden,
   createOverlayMaps,
   getLayerKeyFromDisplayName,
+  getRouteLayerKeyForVehicleKey,
   getVehicleLayerKeyForRoute,
   shouldShowOffHoursWarning
 } from './layer-control'
@@ -309,8 +310,18 @@ function ensureVehicleLayerVisibleForFeature(
   if (!map.hasLayer(group)) {
     group.addTo(map)
   }
-  if (layerStates[layerKey] !== true) {
+  const shapesGroup =
+    shapesLayerGroups[groupKey as keyof typeof shapesLayerGroups]
+  if (shapesGroup && !map.hasLayer(shapesGroup)) {
+    shapesGroup.addTo(map)
+  }
+  const routeLayerKey = getRouteLayerKeyForVehicleKey(layerKey)
+  if (
+    layerStates[layerKey] !== true ||
+    (routeLayerKey && layerStates[routeLayerKey] !== true)
+  ) {
     layerStates[layerKey] = true
+    if (routeLayerKey) layerStates[routeLayerKey] = true
     setCookie('layer-visibility', JSON.stringify(layerStates))
   }
   setLayersHiddenWarningVisible(getUiStoreState(), false)
@@ -987,6 +998,7 @@ if (savedLayerStates) {
 }
 
 // Apply layer visibility based on saved states or defaults (all visible except Amtrak)
+// Each entry toggles both vehicles and route shapes together.
 Object.entries(layerGroups).forEach(([key, group]) => {
   const vehicleLayerKey = `vehicles-${key}`
   if (key === 'amtrak') {
@@ -1010,9 +1022,9 @@ Object.entries(layerGroups).forEach(([key, group]) => {
 
 let anyShapesOn = false
 Object.entries(shapesLayerGroups).forEach(([key, group]) => {
-  const routeLayerKey = `routes-${key}`
-  // Default ON unless explicitly disabled by saved state (original behavior)
-  if (layerStates[routeLayerKey] !== false) {
+  const vehicleLayerKey = `vehicles-${key}`
+  // Shapes follow their vehicle layer visibility
+  if (layerStates[vehicleLayerKey] !== false) {
     group.addTo(map)
     anyShapesOn = true
   }
@@ -1063,6 +1075,20 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   const layerKey = getLayerKeyFromDisplayName(layerName)
   if (layerKey) {
     layerStates[layerKey] = isVisible
+    const routeLayerKey = getRouteLayerKeyForVehicleKey(layerKey)
+    if (routeLayerKey) {
+      layerStates[routeLayerKey] = isVisible
+      const groupKey = layerKey.replace(/^vehicles-/, '')
+      const shapesGroup =
+        shapesLayerGroups[groupKey as keyof typeof shapesLayerGroups]
+      if (shapesGroup) {
+        if (isVisible) {
+          if (!map.hasLayer(shapesGroup)) shapesGroup.addTo(map)
+        } else {
+          if (map.hasLayer(shapesGroup)) map.removeLayer(shapesGroup)
+        }
+      }
+    }
     setCookie('layer-visibility', JSON.stringify(layerStates))
   }
 
@@ -1074,8 +1100,8 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
         console.warn('Failed to load Amtrak module:', e)
       })
   }
-  // Ensure shapes data is loaded when any routes overlay is enabled
-  if (isVisible && /Routes$/.test(layerName)) {
+  // Ensure shapes data is loaded when any combined vehicle+shapes overlay is enabled
+  if (isVisible && layerKey && getRouteLayerKeyForVehicleKey(layerKey)) {
     scheduleShapesLoad()
   }
 

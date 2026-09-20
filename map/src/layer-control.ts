@@ -7,13 +7,7 @@ const overlayLabelToKey: Record<string, string> = {
   '🟧 Orange Line': 'vehicles-orange',
   '🚍 Silver Line': 'vehicles-silver',
   '🟪 Commuter Rail': 'vehicles-commuter',
-  '🚄 Amtrak': 'vehicles-amtrak',
-  '🔴 Red Line Routes': 'routes-red',
-  '🔵 Blue Line Routes': 'routes-blue',
-  '🟢 Green Line Routes': 'routes-green',
-  '🟠 Orange Line Routes': 'routes-orange',
-  '🚏 Silver Line Routes': 'routes-silver',
-  '🟣 Commuter Rail Routes': 'routes-commuter'
+  '🚄 Amtrak': 'vehicles-amtrak'
 }
 
 const vehicleLayerKeys = [
@@ -66,10 +60,20 @@ export function getVehicleLayerKeyForRoute(route: string): string {
   return 'vehicles-commuter'
 }
 
+export function getRouteLayerKeyForVehicleKey(
+  vehicleKey: string
+): string | undefined {
+  if (!vehicleKey.startsWith('vehicles-')) return undefined
+  const group = vehicleKey.replace(/^vehicles-/, '')
+  if (group === 'amtrak') return undefined
+  return `routes-${group}`
+}
+
 export function createOverlayMaps(
   layerGroups: Record<string, L.LayerGroup>,
-  shapesLayerGroups: Record<string, L.LayerGroup>
+  _shapesLayerGroups: Record<string, L.LayerGroup>
 ): Record<string, L.LayerGroup> {
+  void _shapesLayerGroups
   return {
     '🟥 Red Line': layerGroups.red,
     '🟦 Blue Line': layerGroups.blue,
@@ -77,13 +81,7 @@ export function createOverlayMaps(
     '🟧 Orange Line': layerGroups.orange,
     '🚍 Silver Line': layerGroups.silver,
     '🟪 Commuter Rail': layerGroups.commuter,
-    '🚄 Amtrak': layerGroups.amtrak,
-    '🔴 Red Line Routes': shapesLayerGroups.red,
-    '🔵 Blue Line Routes': shapesLayerGroups.blue,
-    '🟢 Green Line Routes': shapesLayerGroups.green,
-    '🟠 Orange Line Routes': shapesLayerGroups.orange,
-    '🚏 Silver Line Routes': shapesLayerGroups.silver,
-    '🟣 Commuter Rail Routes': shapesLayerGroups.commuter
+    '🚄 Amtrak': layerGroups.amtrak
   }
 }
 
