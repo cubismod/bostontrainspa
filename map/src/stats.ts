@@ -42,11 +42,6 @@ const TYPE_LABELS: Record<string, string> = {
   bus: 'Bus'
 }
 
-function setStatus(message: string): void {
-  const el = document.getElementById('stats-status')
-  if (el) el.textContent = message
-}
-
 function shortLabel(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
@@ -69,7 +64,6 @@ function asZoomable(chart: Chart): ZoomableChart {
 }
 
 async function load(): Promise<void> {
-  setStatus('Loading vehicle history…')
   const [countsRes, speedsRes] = await Promise.all([
     fetch(`${getConfig().vehiclesUrl}/historical/vehicles/counts`),
     fetch(`${getConfig().vehiclesUrl}/historical/vehicles/speeds`)
@@ -87,7 +81,6 @@ async function load(): Promise<void> {
   const allCounts = data.snapshots ?? []
   const allSpeeds = speedsData.snapshots ?? []
   if (allCounts.length === 0 && allSpeeds.length === 0) {
-    setStatus('No historical snapshots available.')
     return
   }
 
@@ -158,16 +151,6 @@ async function load(): Promise<void> {
       counts: filterByRange(allCounts, currentRange, now),
       speeds: filterByRange(allSpeeds, currentRange, now)
     }
-  }
-
-  function statusFor(countLabels: string[]): void {
-    if (countLabels.length === 0) {
-      setStatus('No snapshots in selected range.')
-      return
-    }
-    setStatus(
-      `${countLabels.length} snapshots, ${countLabels[0] ?? ''} → ${countLabels[countLabels.length - 1] ?? ''}`
-    )
   }
 
   function markActiveRange(): void {
@@ -289,7 +272,6 @@ async function load(): Promise<void> {
     const nextLabels = nextCounts.labels.map(shortLabel)
     const nextSpeedLabels = nextSpeeds.labels.map(shortLabel)
     if (nextCounts.labels.length === 0 && nextSpeeds.labels.length === 0) {
-      setStatus('No snapshots in selected range.')
       return
     }
     const [lineChart, typeChart, avgChart, minChart, maxChart] = charts
@@ -320,7 +302,6 @@ async function load(): Promise<void> {
       asZoomable(chart).resetZoom()
     }
     markActiveRange()
-    statusFor(nextCounts.labels)
   }
 
   for (const chart of charts) {
@@ -335,9 +316,12 @@ async function load(): Promise<void> {
     btn.addEventListener('click', () => {
       const range = btn.dataset['range'] as StatsRange | undefined
       if (
+        range !== '3h' &&
+        range !== '6h' &&
+        range !== '12h' &&
         range !== '24h' &&
-        range !== '7d' &&
-        range !== '30d' &&
+        range !== '3d' &&
+        range !== '5d' &&
         range !== 'all'
       )
         return
@@ -358,9 +342,8 @@ async function load(): Promise<void> {
   })
 
   markActiveRange()
-  statusFor(chartData.labels)
 }
 
 load().catch((err: unknown) => {
-  setStatus(err instanceof Error ? err.message : 'Failed to load stats.')
+  console.error(err instanceof Error ? err.message : 'Failed to load stats.')
 })
