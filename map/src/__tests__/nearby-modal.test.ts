@@ -2,6 +2,7 @@ import * as L from 'leaflet'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { initNearbyModal } from '../nearby-modal'
+import type { VehicleFeature } from '../types'
 import { getUiStoreState, setModalState } from '../ui-store'
 
 function setupDom(): void {
@@ -26,6 +27,7 @@ function makeMap(): {
 describe('nearby modal', () => {
   afterEach(() => {
     document.body.innerHTML = ''
+    vi.unstubAllGlobals()
     setModalState(getUiStoreState(), 'nearbyOpen', false)
   })
 
@@ -63,5 +65,39 @@ describe('nearby modal', () => {
 
     expect(map.setView).not.toHaveBeenCalled()
     expect(onTrackVehicle).not.toHaveBeenCalled()
+  })
+
+  it('shows the full ferry route name in the nearby list', () => {
+    setupDom()
+    const map = makeMap()
+    const onTrackVehicle = vi.fn()
+    const ferry: VehicleFeature = {
+      id: 'boat-1',
+      geometry: { type: 'Point', coordinates: [-71.05, 42.36] },
+      properties: {
+        route: 'Boat-F2H',
+        headsign: 'Hingham',
+        status: 'IN_TRANSIT_TO'
+      }
+    }
+
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: vi.fn((success: PositionCallback) =>
+          success({
+            coords: { latitude: 42.36, longitude: -71.05 }
+          } as GeolocationPosition)
+        )
+      }
+    })
+
+    initNearbyModal(map as unknown as L.Map, () => [ferry], onTrackVehicle)
+
+    const button = document.getElementById('nearby-button') as HTMLButtonElement
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+    const vehicles = getUiStoreState().nearbyVehicles
+    expect(vehicles).toHaveLength(1)
+    expect(vehicles[0].route).toBe('Hingham/Hull Ferry')
   })
 })

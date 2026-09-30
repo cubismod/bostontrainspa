@@ -8,6 +8,7 @@ import {
   setNearestVehicles,
   type NearestVehicleView
 } from './ui-store'
+import { getRouteDisplayName } from './utils'
 
 const AMTRAK_ROUTES = new Set([
   'Amtrak',
@@ -31,7 +32,7 @@ function toVehicleView(
 
   return {
     id: String(feature.id),
-    route: feature.properties?.route || '',
+    route: getRouteDisplayName(feature.properties?.route || ''),
     markerColor: feature.properties?.['marker-color'] || '#888',
     headsign: feature.properties?.headsign || '',
     stop: feature.properties?.stop || '',

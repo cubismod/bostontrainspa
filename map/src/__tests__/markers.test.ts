@@ -50,6 +50,12 @@ describe('getIconName', () => {
     expect(getIconName({ route: 'SL1' })).toBe('bus-silver')
   })
 
+  it('returns ferry for Boat routes', () => {
+    expect(getIconName({ route: 'Boat-F2H' })).toBe('ferry')
+    expect(getIconName({ route: 'Boat-F4' })).toBe('ferry')
+    expect(getIconName({ route: 'Boat-EastBoston' })).toBe('ferry')
+  })
+
   it('returns bus-yellow as default', () => {
     expect(getIconName({})).toBe('bus-yellow')
   })

@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 
-import { setCookie, getCookie, niceStatus, return_colors } from '../utils'
+import {
+  setCookie,
+  getCookie,
+  niceStatus,
+  return_colors,
+  getRouteDisplayName,
+  getRouteBadgeHtml
+} from '../utils'
 
 describe('Cookie utilities', () => {
   beforeEach(() => {
@@ -127,5 +134,49 @@ describe('return_colors', () => {
       expect(return_colors('22')).toBe('#3e2426')
       expect(return_colors('')).toBe('#3e2426')
     })
+  })
+
+  describe('Ferry routes', () => {
+    it('should return the ferry color for Boat routes', () => {
+      expect(return_colors('Boat-F2H')).toBe('#0066FF')
+      expect(return_colors('Boat-F4')).toBe('#0066FF')
+      expect(return_colors('Boat-EastBoston')).toBe('#0066FF')
+    })
+  })
+})
+
+describe('getRouteDisplayName', () => {
+  it('returns the MBTA long name for ferry routes', () => {
+    expect(getRouteDisplayName('Boat-F1')).toBe('Hingham Ferry')
+    expect(getRouteDisplayName('Boat-F2H')).toBe('Hingham/Hull Ferry')
+    expect(getRouteDisplayName('Boat-F4')).toBe('Charlestown Ferry')
+    expect(getRouteDisplayName('Boat-F6')).toBe('Winthrop Ferry')
+    expect(getRouteDisplayName('Boat-F7')).toBe('Quincy Ferry')
+    expect(getRouteDisplayName('Boat-F10')).toBe('Harbor Loop Ferry')
+    expect(getRouteDisplayName('Boat-EastBoston')).toBe('East Boston Ferry')
+    expect(getRouteDisplayName('Boat-Lynn')).toBe('Lynn Ferry')
+  })
+
+  it('falls back to the route suffix for unknown ferry routes', () => {
+    expect(getRouteDisplayName('Boat-F9')).toBe('F9')
+  })
+
+  it('returns non-ferry routes unchanged', () => {
+    expect(getRouteDisplayName('Red')).toBe('Red')
+    expect(getRouteDisplayName('CR-Worcester')).toBe('CR-Worcester')
+    expect(getRouteDisplayName('')).toBe('')
+  })
+})
+
+describe('getRouteBadgeHtml', () => {
+  it('renders the full ferry name and ferry color', () => {
+    const html = getRouteBadgeHtml('Boat-F2H')
+    expect(html).toContain('Hingham/Hull Ferry')
+    expect(html).toContain('background-color:#0066FF')
+  })
+
+  it('escapes special characters in the label', () => {
+    const html = getRouteBadgeHtml('<b>&"')
+    expect(html).toContain('&lt;b&gt;&amp;&quot;')
   })
 })

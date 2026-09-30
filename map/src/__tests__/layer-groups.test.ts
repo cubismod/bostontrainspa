@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createClusterLayerGroup,
   createPlainVehicleLayerGroups,
-  resolveMarkerClusterFactory
+  getLayerGroupForRoute,
+  getShapesLayerGroupForRoute,
+  layerGroups,
+  resolveMarkerClusterFactory,
+  shapesLayerGroups
 } from '../layer-groups'
 
 describe('layer-groups clustering safety', () => {
@@ -44,6 +48,7 @@ describe('layer-groups clustering safety', () => {
     expect(Object.keys(groups).sort()).toEqual([
       'amtrak',
       'blue',
+      'boat',
       'commuter',
       'green',
       'orange',
@@ -51,5 +56,10 @@ describe('layer-groups clustering safety', () => {
       'silver'
     ])
     expect(typeof groups.red.addLayer).toBe('function')
+  })
+
+  it('routes ferry vehicles to their own layer group', () => {
+    expect(getLayerGroupForRoute('Boat-F2H')).toBe(layerGroups.boat)
+    expect(getShapesLayerGroupForRoute('Boat-F2H')).toBe(shapesLayerGroups.boat)
   })
 })

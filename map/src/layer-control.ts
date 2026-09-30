@@ -6,6 +6,7 @@ const overlayLabelToKey: Record<string, string> = {
   '🟩 Green Line': 'vehicles-green',
   '🟧 Orange Line': 'vehicles-orange',
   '🚍 Silver Line': 'vehicles-silver',
+  '⛴️ Ferry': 'vehicles-boat',
   '🟪 Commuter Rail': 'vehicles-commuter',
   '🚄 Amtrak': 'vehicles-amtrak'
 }
@@ -16,6 +17,7 @@ const vehicleLayerKeys = [
   'vehicles-green',
   'vehicles-orange',
   'vehicles-silver',
+  'vehicles-boat',
   'vehicles-commuter',
   'vehicles-amtrak'
 ]
@@ -49,6 +51,9 @@ export function getVehicleLayerKeyForRoute(route: string): string {
   if (route.startsWith('CR')) {
     return 'vehicles-commuter'
   }
+  if (route.startsWith('Boat')) {
+    return 'vehicles-boat'
+  }
   if (
     route === 'Amtrak' ||
     route.startsWith('Acela') ||
@@ -80,6 +85,7 @@ export function createOverlayMaps(
     '🟩 Green Line': layerGroups.green,
     '🟧 Orange Line': layerGroups.orange,
     '🚍 Silver Line': layerGroups.silver,
+    '⛴️ Ferry': layerGroups.boat,
     '🟪 Commuter Rail': layerGroups.commuter,
     '🚄 Amtrak': layerGroups.amtrak
   }

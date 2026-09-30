@@ -57,6 +57,7 @@ export const layerGroups: Record<string, L.LayerGroup> = {
   green: L.layerGroup(),
   orange: L.layerGroup(),
   silver: L.layerGroup(),
+  boat: L.layerGroup(),
   commuter: L.layerGroup(),
   amtrak: L.layerGroup()
 }
@@ -67,6 +68,7 @@ export const shapesLayerGroups = {
   green: L.layerGroup(),
   orange: L.layerGroup(),
   silver: L.layerGroup(),
+  boat: L.layerGroup(),
   commuter: L.layerGroup()
 }
 
@@ -92,6 +94,9 @@ export function getLayerGroupForRoute(route: string): L.LayerGroup {
   }
   if (route.startsWith('CR')) {
     return layerGroups.commuter
+  }
+  if (route.startsWith('Boat')) {
+    return layerGroups.boat
   }
   if (
     route === 'Amtrak' ||
@@ -127,6 +132,9 @@ export function getShapesLayerGroupForRoute(route: string): L.LayerGroup {
   if (route.startsWith('CR')) {
     return shapesLayerGroups.commuter
   }
+  if (route.startsWith('Boat')) {
+    return shapesLayerGroups.boat
+  }
   return shapesLayerGroups.commuter
 }
 
@@ -141,6 +149,7 @@ export function createPlainVehicleLayerGroups(): Record<string, L.LayerGroup> {
     green: L.layerGroup(),
     orange: L.layerGroup(),
     silver: L.layerGroup(),
+    boat: L.layerGroup(),
     commuter: L.layerGroup(),
     amtrak: L.layerGroup()
   }
@@ -172,6 +181,7 @@ export async function enableClustering(map: L.Map): Promise<void> {
     green: makeClusterGroup('green', 50),
     orange: makeClusterGroup('orange', 30),
     silver: makeClusterGroup('silver', 50),
+    boat: makeClusterGroup('boat', 30),
     commuter: makeClusterGroup('commuter', 30),
     amtrak: makeClusterGroup('amtrak', 80)
   }

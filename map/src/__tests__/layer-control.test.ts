@@ -15,6 +15,7 @@ import {
 describe('layer-control helpers', () => {
   it('maps overlay labels to internal keys', () => {
     expect(getLayerKeyFromDisplayName('🟥 Red Line')).toBe('vehicles-red')
+    expect(getLayerKeyFromDisplayName('⛴️ Ferry')).toBe('vehicles-boat')
     expect(getLayerKeyFromDisplayName('🔴 Red Line Routes')).toBeUndefined()
     expect(
       getLayerKeyFromDisplayName('🟣 Commuter Rail Routes')
@@ -29,6 +30,7 @@ describe('layer-control helpers', () => {
       green: {} as L.LayerGroup,
       orange: {} as L.LayerGroup,
       silver: {} as L.LayerGroup,
+      boat: {} as L.LayerGroup,
       commuter: {} as L.LayerGroup,
       amtrak: {} as L.LayerGroup
     }
@@ -38,16 +40,19 @@ describe('layer-control helpers', () => {
       green: {} as L.LayerGroup,
       orange: {} as L.LayerGroup,
       silver: {} as L.LayerGroup,
+      boat: {} as L.LayerGroup,
       commuter: {} as L.LayerGroup
     }
     const overlays = createOverlayMaps(layerGroups, shapesLayerGroups)
-    expect(Object.keys(overlays)).toHaveLength(7)
+    expect(Object.keys(overlays)).toHaveLength(8)
     expect(Object.keys(overlays).some((k) => /Routes$/.test(k))).toBe(false)
     expect(overlays['🟥 Red Line']).toBe(layerGroups.red)
+    expect(overlays['⛴️ Ferry']).toBe(layerGroups.boat)
   })
 
   it('maps vehicle keys to their shapes keys', () => {
     expect(getRouteLayerKeyForVehicleKey('vehicles-red')).toBe('routes-red')
+    expect(getRouteLayerKeyForVehicleKey('vehicles-boat')).toBe('routes-boat')
     expect(getRouteLayerKeyForVehicleKey('vehicles-commuter')).toBe(
       'routes-commuter'
     )
@@ -60,6 +65,7 @@ describe('layer-control helpers', () => {
     expect(getVehicleLayerKeyForRoute('Green-D')).toBe('vehicles-green')
     expect(getVehicleLayerKeyForRoute('SL1')).toBe('vehicles-silver')
     expect(getVehicleLayerKeyForRoute('CR-Worcester')).toBe('vehicles-commuter')
+    expect(getVehicleLayerKeyForRoute('Boat-F2H')).toBe('vehicles-boat')
     expect(getVehicleLayerKeyForRoute('Acela')).toBe('vehicles-amtrak')
   })
 
@@ -71,6 +77,7 @@ describe('layer-control helpers', () => {
         'vehicles-green': false,
         'vehicles-orange': false,
         'vehicles-silver': false,
+        'vehicles-boat': false,
         'vehicles-commuter': false,
         'vehicles-amtrak': false
       })

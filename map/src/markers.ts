@@ -15,7 +15,12 @@ import {
 import { getShapesLayerGroupForRoute } from './layer-groups'
 import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
 import { VehicleFeature } from './types'
-import { getRouteBadgeHtml, niceStatus, return_colors } from './utils'
+import {
+  getRouteBadgeHtml,
+  getRouteDisplayName,
+  niceStatus,
+  return_colors
+} from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
 const prideVehicleIds = new Set(getConfig().prideVehicleIds)
@@ -346,6 +351,9 @@ export function getIconName(props: {
   if (props.route && props.route.startsWith('SL')) {
     return 'bus-silver'
   }
+  if (props.route && props.route.startsWith('Boat')) {
+    return 'ferry'
+  }
   switch (props['marker-color']) {
     case '#008150':
       return 'rail-light'
@@ -567,7 +575,9 @@ function buildStopPopupContent(stopName: string): string {
     vehicleInfo =
       '<div class="mt-3 border-t border-slate-200 pt-2"><span class="text-xs font-semibold uppercase tracking-wide text-slate-700">Incoming Vehicles</span>'
     incomingVehicles.forEach((vehicle) => {
-      const route = sanitizePopupText(vehicle.properties.route || 'Unknown')
+      const route = sanitizePopupText(
+        getRouteDisplayName(vehicle.properties.route || 'Unknown')
+      )
       const eta = sanitizePopupText(vehicle.properties.stop_eta || 'Unknown')
       const headsign = sanitizePopupText(
         vehicle.properties.headsign ||

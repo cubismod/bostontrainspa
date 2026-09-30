@@ -55,7 +55,28 @@ export function return_colors(route: string): string {
   ) {
     return '#9A9C9D'
   }
+  if (route.startsWith('Boat')) {
+    return '#0066FF'
+  }
   return '#3e2426'
+}
+
+const FERRY_ROUTE_NAMES: Record<string, string> = {
+  'Boat-F1': 'Hingham Ferry',
+  'Boat-F2H': 'Hingham/Hull Ferry',
+  'Boat-F4': 'Charlestown Ferry',
+  'Boat-F6': 'Winthrop Ferry',
+  'Boat-F7': 'Quincy Ferry',
+  'Boat-F10': 'Harbor Loop Ferry',
+  'Boat-EastBoston': 'East Boston Ferry',
+  'Boat-Lynn': 'Lynn Ferry'
+}
+
+export function getRouteDisplayName(route: string): string {
+  if (route.startsWith('Boat')) {
+    return FERRY_ROUTE_NAMES[route] || route.slice(5)
+  }
+  return route
 }
 
 function getRouteLabel(route: string): string {
@@ -65,7 +86,7 @@ function getRouteLabel(route: string): string {
   if (route === 'Mattapan') return 'M'
   if (route.startsWith('Green-')) return 'GL-' + route.charAt(6)
   if (route.startsWith('CR-')) return route.slice(3).toUpperCase()
-  if (route.startsWith('Boat-')) return route.slice(5)
+  if (route.startsWith('Boat-')) return getRouteDisplayName(route)
   return route
 }
 
