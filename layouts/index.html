@@ -317,99 +317,99 @@
         <span class="material-symbols-rounded" aria-hidden="true">menu</span>
         <span class="app-bottom-label">More</span>
       </button>
-    </div>
-    <div
-      id="more-sheet"
-      class="mx-auto w-full max-w-md"
-      x-show="moreOpen"
-      x-cloak
-      @click="moreOpen = false"
-    >
-      <div class="grid grid-cols-2 gap-2 py-2 sm:grid-cols-6">
-        <button
-          id="toggle-random-tracking"
-          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
-          :class="$store.ui.randomTrackingActive ? 'app-random-tracking-active border-sky-200 bg-sky-500/35 text-sky-50 shadow-[0_0_0_3px_rgb(14_165_233/0.28),0_0_22px_rgb(14_165_233/0.38)]' : ''"
-          type="button"
-          :aria-label="$store.ui.randomTrackingToggleLabel"
-          :aria-pressed="$store.ui.randomTrackingActive.toString()"
-          :title="$store.ui.randomTrackingToggleLabel"
-        >
-          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
-            >shuffle</span
+      <div
+        id="more-sheet"
+        class="mx-auto w-full max-w-md"
+        x-show="moreOpen"
+        x-cloak
+        @click="moreOpen = false"
+      >
+        <div class="grid grid-cols-2 gap-2 py-2 sm:grid-cols-6">
+          <button
+            id="toggle-random-tracking"
+            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            :class="$store.ui.randomTrackingActive ? 'app-random-tracking-active border-sky-200 bg-sky-500/35 text-sky-50 shadow-[0_0_0_3px_rgb(14_165_233/0.28),0_0_22px_rgb(14_165_233/0.38)]' : ''"
+            type="button"
+            :aria-label="$store.ui.randomTrackingToggleLabel"
+            :aria-pressed="$store.ui.randomTrackingActive.toString()"
+            :title="$store.ui.randomTrackingToggleLabel"
           >
-          <span class="app-bottom-label">Random</span>
-          <span class="sr-only" x-text="$store.ui.randomTrackingToggleLabel"
-            >Random</span
-          >
-        </button>
+            <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+              >shuffle</span
+            >
+            <span class="app-bottom-label">Random</span>
+            <span class="sr-only" x-text="$store.ui.randomTrackingToggleLabel"
+              >Random</span
+            >
+          </button>
 
-        <button
-          id="counts-button"
-          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
-          aria-label="Vehicle counts"
-          title="Vehicle counts"
-          type="button"
-        >
-          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
-            >bar_chart</span
+          <button
+            id="counts-button"
+            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            aria-label="Vehicle counts"
+            title="Vehicle counts"
+            type="button"
           >
-          <span class="app-bottom-label">Counts</span>
-        </button>
+            <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+              >bar_chart</span
+            >
+            <span class="app-bottom-label">Counts</span>
+          </button>
 
-        <a
-          id="stats-button"
-          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
-          aria-label="Vehicle stats"
-          title="Vehicle stats"
-          href="/stats/"
-        >
-          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
-            >query_stats</span
+          <a
+            id="stats-button"
+            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            aria-label="Vehicle stats"
+            title="Vehicle stats"
+            href="/stats/"
           >
-          <span class="app-bottom-label">Stats</span>
-        </a>
+            <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+              >query_stats</span
+            >
+            <span class="app-bottom-label">Stats</span>
+          </a>
 
-        <button
-          id="theme-button"
-          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
-          aria-label="Theme"
-          type="button"
-          title="Theme"
-        >
-          <span
-            class="h-5 w-5 shrink-0 rounded-full border-2 shadow-inner"
-            :style="`background-color: ${$store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
-            aria-hidden="true"
-          ></span>
-          <span class="app-bottom-label">Theme</span>
-        </button>
-
-        <button
-          id="info-button"
-          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
-          aria-label="Info and credits"
-          title="Info and credits"
-          type="button"
-        >
-          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
-            >info</span
+          <button
+            id="theme-button"
+            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            aria-label="Theme"
+            type="button"
+            title="Theme"
           >
-          <span class="app-bottom-label">Info</span>
-        </button>
+            <span
+              class="h-5 w-5 shrink-0 rounded-full border-2 shadow-inner"
+              :style="`background-color: ${$store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
+              aria-hidden="true"
+            ></span>
+            <span class="app-bottom-label">Theme</span>
+          </button>
 
-        <button
-          id="display-button"
-          class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
-          aria-label="Display settings"
-          title="Display settings"
-          type="button"
-        >
-          <span class="material-symbols-rounded shrink-0" aria-hidden="true"
-            >display_settings</span
+          <button
+            id="info-button"
+            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            aria-label="Info and credits"
+            title="Info and credits"
+            type="button"
           >
-          <span class="app-bottom-label">Settings</span>
-        </button>
+            <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+              >info</span
+            >
+            <span class="app-bottom-label">Info</span>
+          </button>
+
+          <button
+            id="display-button"
+            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            aria-label="Display settings"
+            title="Display settings"
+            type="button"
+          >
+            <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+              >display_settings</span
+            >
+            <span class="app-bottom-label">Settings</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

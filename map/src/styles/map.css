@@ -389,7 +389,11 @@ main h3 {
 }
 
 .app-bottom-actions {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+}
+
+#more-sheet {
+  flex: 1 0 100%;
 }
 
 .app-bottom-actions .app-chrome-button {
@@ -830,6 +834,31 @@ main h3 {
   .app-mode-conflict-group {
     grid-column: 1 / -1;
     justify-self: center;
+  }
+}
+
+@media (min-width: 768px) {
+  .app-bottom-actions {
+    flex-wrap: nowrap;
+    gap: clamp(0.5rem, 1vw, 0.75rem);
+  }
+
+  #more-button {
+    display: none !important;
+  }
+
+  #more-sheet[x-cloak] {
+    display: none !important;
+  }
+
+  #more-sheet,
+  #more-sheet > div {
+    display: contents !important;
+  }
+
+  #more-sheet .app-more-row {
+    width: 3.5rem !important;
+    min-height: 2.5rem;
   }
 }
 
