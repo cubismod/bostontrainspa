@@ -117,12 +117,12 @@ import {
   setMapStyleToggleLabel,
   setModeConflictText,
   setOffHoursWarningVisible,
-  setModalState,
   setCountsPrideVehicles,
   setRandomTrackingState,
   setResumeTrackingMessage,
   setVehicleIconToggleLabel
 } from './ui-store'
+import { closeDialog } from './dialogs'
 import { getCookie, return_colors, setCookie } from './utils'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 // Amtrak helpers are lazy-loaded when the layer is enabled
@@ -212,14 +212,10 @@ let randomTrackingInterval: number | null = null
 
 const modalRefs = getDomRefs()
 const resumeTrackingModal = createResumeTrackingModalController({
-  backdrop: modalRefs.resumeTrackingModalBackdrop,
-  modal: modalRefs.resumeTrackingModal,
+  modal: modalRefs.resumeTrackingModal as HTMLDialogElement | null,
   messageEl: modalRefs.resumeTrackingMessage,
   continueButton: modalRefs.resumeTrackingContinue,
-  cancelButton: modalRefs.resumeTrackingCancel,
-  setOpen: (isOpen: boolean) => {
-    setModalState(getUiStoreState(), 'resumeTrackingOpen', isOpen)
-  }
+  cancelButton: modalRefs.resumeTrackingCancel
 })
 
 function refreshRandomTrackingState(): void {
@@ -933,7 +929,7 @@ document.getElementById('counts-modal')?.addEventListener('click', (event) => {
   if (!id) return
 
   event.preventDefault()
-  setModalState(getUiStoreState(), 'countsOpen', false)
+  closeDialog('countsOpen')
   navigateToVehicle(id)
 })
 
@@ -946,6 +942,11 @@ const randomTrackingButton = getDomRefs().toggleRandomTracking
 if (randomTrackingButton) {
   refreshRandomTrackingState()
   randomTrackingButton.addEventListener('click', () => {
+    const popover = randomTrackingButton.closest(
+      '[popover]'
+    ) as HTMLElement | null
+    popover?.hidePopover?.()
+
     if (randomTrackingEnabled) {
       disableRandomTracking(true)
     } else {

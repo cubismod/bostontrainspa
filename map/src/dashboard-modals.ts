@@ -5,12 +5,12 @@ import {
   setAlertsItems,
   setCountsError,
   setCountsRows,
-  setModalState,
   type AlertView,
   type CountsRow,
   type CountsTotals,
   type PrideVehicleView
 } from './ui-store'
+import { bindDialogTrigger, initDialogs } from './dialogs'
 import { isPrideVehicle } from './markers'
 import { niceStatus } from './utils'
 import type { VehicleFeature } from './types'
@@ -32,40 +32,6 @@ const vehicleTypeLabels: Record<string, string> = {
   heavy_rail: 'Heavy Rail',
   regional_rail: 'Regional Rail',
   bus: 'Bus'
-}
-
-type ModalKey =
-  | 'infoOpen'
-  | 'countsOpen'
-  | 'alertsOpen'
-  | 'themeOpen'
-  | 'displayOpen'
-  | 'nearbyOpen'
-
-const modalStack: ModalKey[] = []
-
-/**
- * Updates modal visibility in shared UI state while maintaining an LIFO stack
- * of currently opened modals used by the global Escape-key handler.
- *
- * @param modal - Modal state key to toggle.
- * @param isOpen - Whether the modal should be opened or closed.
- */
-const setModalOpen = (modal: ModalKey, isOpen: boolean): void => {
-  const state = getUiStoreState()
-  setModalState(state, modal, isOpen)
-  if (isOpen) {
-    const index = modalStack.indexOf(modal)
-    if (index !== -1) {
-      modalStack.splice(index, 1)
-    }
-    modalStack.push(modal)
-    return
-  }
-  const index = modalStack.indexOf(modal)
-  if (index !== -1) {
-    modalStack.splice(index, 1)
-  }
 }
 
 export function buildCountsRows(countsByType: CountsByType): {
@@ -205,171 +171,28 @@ async function fetchAndPopulateAlerts(vehiclesUrl: string): Promise<void> {
   }
 }
 
-function initInfoModal(): void {
-  const infoButton = document.getElementById(
-    'info-button'
-  ) as HTMLButtonElement | null
-  const infoModal = document.getElementById('info-modal') as HTMLElement | null
-  const infoBackdrop = document.getElementById(
-    'info-modal-backdrop'
-  ) as HTMLElement | null
-  const infoCloseButton = document.getElementById(
-    'info-modal-close'
-  ) as HTMLButtonElement | null
-
-  if (!infoButton || !infoModal || !infoBackdrop || !infoCloseButton) return
-
-  infoButton.addEventListener('click', () => {
-    const isOpening = !getUiStoreState().modals.infoOpen
-    setModalOpen('infoOpen', isOpening)
-  })
-  infoCloseButton.addEventListener('click', () =>
-    setModalOpen('infoOpen', false)
-  )
-  infoBackdrop.addEventListener('click', () => setModalOpen('infoOpen', false))
-}
-
 function initCountsModal(vehiclesUrl: string): void {
-  const countsButton = document.getElementById(
-    'counts-button'
-  ) as HTMLButtonElement | null
-  const countsModal = document.getElementById(
-    'counts-modal'
-  ) as HTMLElement | null
-  const countsBackdrop = document.getElementById(
-    'counts-modal-backdrop'
-  ) as HTMLElement | null
-  const countsCloseButton = document.getElementById(
-    'counts-modal-close'
-  ) as HTMLButtonElement | null
-
-  if (!countsButton || !countsModal || !countsBackdrop || !countsCloseButton)
-    return
-
   let countsLoaded = false
-  countsButton.addEventListener('click', () => {
-    const isOpening = !getUiStoreState().modals.countsOpen
-    setModalOpen('countsOpen', isOpening)
-    if (isOpening && !countsLoaded) {
-      countsLoaded = true
-      fetchAndPopulateCounts(vehiclesUrl)
-    }
+  bindDialogTrigger('counts-button', 'countsOpen', () => {
+    if (countsLoaded) return
+    countsLoaded = true
+    void fetchAndPopulateCounts(vehiclesUrl)
   })
-  countsCloseButton.addEventListener('click', () =>
-    setModalOpen('countsOpen', false)
-  )
-  countsBackdrop.addEventListener('click', () =>
-    setModalOpen('countsOpen', false)
-  )
 }
 
 function initAlertsModal(vehiclesUrl: string): void {
-  const alertsButton = document.getElementById(
-    'alerts-button'
-  ) as HTMLButtonElement | null
-  const alertsModal = document.getElementById(
-    'alerts-modal'
-  ) as HTMLElement | null
-  const alertsBackdrop = document.getElementById(
-    'alerts-modal-backdrop'
-  ) as HTMLElement | null
-  const alertsCloseButton = document.getElementById(
-    'alerts-modal-close'
-  ) as HTMLButtonElement | null
-
-  if (!alertsButton || !alertsModal || !alertsBackdrop || !alertsCloseButton)
-    return
-
   void fetchAndPopulateAlerts(vehiclesUrl)
-
-  alertsButton.addEventListener('click', () => {
-    const isOpening = !getUiStoreState().modals.alertsOpen
-    setModalOpen('alertsOpen', isOpening)
-    if (isOpening) {
-      fetchAndPopulateAlerts(vehiclesUrl)
-    }
+  bindDialogTrigger('alerts-button', 'alertsOpen', () => {
+    void fetchAndPopulateAlerts(vehiclesUrl)
   })
-  alertsCloseButton.addEventListener('click', () =>
-    setModalOpen('alertsOpen', false)
-  )
-  alertsBackdrop.addEventListener('click', () =>
-    setModalOpen('alertsOpen', false)
-  )
-}
-
-function initDisplayModal(): void {
-  const displayButton = document.getElementById(
-    'display-button'
-  ) as HTMLButtonElement | null
-  const displayModal = document.getElementById(
-    'display-modal'
-  ) as HTMLElement | null
-  const displayBackdrop = document.getElementById(
-    'display-modal-backdrop'
-  ) as HTMLElement | null
-  const displayCloseButton = document.getElementById(
-    'display-modal-close'
-  ) as HTMLButtonElement | null
-
-  if (
-    !displayButton ||
-    !displayModal ||
-    !displayBackdrop ||
-    !displayCloseButton
-  )
-    return
-
-  displayButton.addEventListener('click', () => {
-    const isOpening = !getUiStoreState().modals.displayOpen
-    setModalOpen('displayOpen', isOpening)
-  })
-  displayCloseButton.addEventListener('click', () =>
-    setModalOpen('displayOpen', false)
-  )
-  displayBackdrop.addEventListener('click', () =>
-    setModalOpen('displayOpen', false)
-  )
-}
-
-function initThemeModal(): void {
-  const themeButton = document.getElementById(
-    'theme-button'
-  ) as HTMLButtonElement | null
-  const themeModal = document.getElementById(
-    'theme-modal'
-  ) as HTMLElement | null
-  const themeBackdrop = document.getElementById(
-    'theme-modal-backdrop'
-  ) as HTMLElement | null
-  const themeCloseButton = document.getElementById(
-    'theme-modal-close'
-  ) as HTMLButtonElement | null
-
-  if (!themeButton || !themeModal || !themeBackdrop || !themeCloseButton) return
-
-  themeButton.addEventListener('click', () => {
-    const isOpening = !getUiStoreState().modals.themeOpen
-    setModalOpen('themeOpen', isOpening)
-  })
-  themeCloseButton.addEventListener('click', () =>
-    setModalOpen('themeOpen', false)
-  )
-  themeBackdrop.addEventListener('click', () =>
-    setModalOpen('themeOpen', false)
-  )
 }
 
 export function initDashboardModals(vehiclesUrl: string): void {
-  initInfoModal()
+  initDialogs()
+
+  bindDialogTrigger('info-button', 'infoOpen')
+  bindDialogTrigger('display-button', 'displayOpen')
+  bindDialogTrigger('theme-button', 'themeOpen')
   initCountsModal(vehiclesUrl)
   initAlertsModal(vehiclesUrl)
-  initThemeModal()
-  initDisplayModal()
-
-  document.addEventListener('keydown', (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      const topModal = modalStack.pop()
-      if (topModal) setModalOpen(topModal, false)
-    }
-  })
 }

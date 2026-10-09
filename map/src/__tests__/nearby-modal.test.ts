@@ -1,17 +1,18 @@
 import * as L from 'leaflet'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { initDialogs, openDialog } from '../dialogs'
 import { initNearbyModal } from '../nearby-modal'
 import type { VehicleFeature } from '../types'
-import { getUiStoreState, setModalState } from '../ui-store'
+import { getUiStoreState } from '../ui-store'
 
 function setupDom(): void {
   document.body.innerHTML = `
     <button id="nearby-button"></button>
-    <div id="nearby-modal-backdrop"></div>
-    <div id="nearby-modal"></div>
+    <dialog id="nearby-modal" data-dialog-key="nearbyOpen"></dialog>
     <button id="nearby-modal-close"></button>
   `
+  initDialogs()
 }
 
 function makeMap(): {
@@ -28,14 +29,14 @@ describe('nearby modal', () => {
   afterEach(() => {
     document.body.innerHTML = ''
     vi.unstubAllGlobals()
-    setModalState(getUiStoreState(), 'nearbyOpen', false)
+    getUiStoreState().modals.nearbyOpen = false
   })
 
   it('starts tracking a vehicle when its row is clicked', () => {
     setupDom()
     const map = makeMap()
     const onTrackVehicle = vi.fn()
-    setModalState(getUiStoreState(), 'nearbyOpen', true)
+    openDialog('nearbyOpen')
 
     initNearbyModal(map as unknown as L.Map, () => [], onTrackVehicle)
 
