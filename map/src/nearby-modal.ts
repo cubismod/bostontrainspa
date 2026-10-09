@@ -4,10 +4,10 @@ import * as L from 'leaflet'
 import type { VehicleFeature } from './types'
 import {
   getUiStoreState,
-  setModalState,
   setNearestVehicles,
   type NearestVehicleView
 } from './ui-store'
+import { closeDialog, openDialog } from './dialogs'
 import { getRouteDisplayName } from './utils'
 
 const AMTRAK_ROUTES = new Set([
@@ -53,15 +53,12 @@ export function initNearbyModal(
   const button = document.getElementById(
     'nearby-button'
   ) as HTMLButtonElement | null
-  const backdrop = document.getElementById(
-    'nearby-modal-backdrop'
-  ) as HTMLElement | null
   const modal = document.getElementById('nearby-modal') as HTMLElement | null
   const closeBtn = document.getElementById(
     'nearby-modal-close'
   ) as HTMLButtonElement | null
 
-  if (!button || !backdrop || !modal || !closeBtn) return
+  if (!button || !modal || !closeBtn) return
 
   button.addEventListener('click', () => {
     navigator.geolocation.getCurrentPosition(
@@ -91,15 +88,10 @@ export function initNearbyModal(
     const top = vehicles.slice(0, MAX_RESULTS)
 
     setNearestVehicles(getUiStoreState(), top)
-    setModalState(getUiStoreState(), 'nearbyOpen', true)
+    openDialog('nearbyOpen')
   }
 
-  closeBtn.addEventListener('click', () =>
-    setModalState(getUiStoreState(), 'nearbyOpen', false)
-  )
-  backdrop.addEventListener('click', () =>
-    setModalState(getUiStoreState(), 'nearbyOpen', false)
-  )
+  closeBtn.addEventListener('click', () => closeDialog('nearbyOpen'))
 
   modal.addEventListener('click', (e: MouseEvent) => {
     const target = e.target as HTMLElement | null
@@ -115,7 +107,7 @@ export function initNearbyModal(
     if (!vehicleId) return
 
     map.setView([lat, lng], Math.max(map.getZoom(), 16))
-    setModalState(getUiStoreState(), 'nearbyOpen', false)
+    closeDialog('nearbyOpen')
     onTrackVehicle(vehicleId)
   })
 }

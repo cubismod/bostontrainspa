@@ -146,11 +146,10 @@
     display transit vehicles.
   </div>
 
-  <div
+  <nav
     id="bottom-menu"
-    x-data="{ moreOpen: false }"
-    class="app-bottom-menu fixed inset-x-0 bottom-0 z-[1000] flex flex-col border-t text-[0.8rem] backdrop-blur-md max-[768px]:text-[0.75rem] max-[480px]:text-[0.7rem]"
-    :class="$store.ui.tracking.stopVisible || $store.ui.modeConflictText ? 'is-expanded' : ''"
+    aria-label="Map actions"
+    class="app-bottom-menu fixed inset-x-0 bottom-0 z-[1000]"
   >
     <div
       class="app-bottom-status grid items-center gap-2 max-[768px]:gap-1.5 max-[480px]:gap-1"
@@ -247,8 +246,7 @@
     >
       <button
         id="follow-location"
-        class="app-chrome-button relative inline-flex h-auto min-h-9 w-12 flex-col items-center justify-center gap-0.5 overflow-visible rounded-md border px-1 py-1 text-sm transition active:scale-95 max-[768px]:w-11 max-[768px]:text-xs max-[480px]:w-12"
-        :class="$store.ui.followLocationActive ? 'app-follow-location-active border-emerald-200 bg-emerald-500/35 text-emerald-50 shadow-[0_0_0_3px_rgb(16_185_129/0.28),0_0_22px_rgb(16_185_129/0.38)]' : ''"
+        class="app-chrome-button app-action-button relative overflow-visible"
         type="button"
         :aria-label="$store.ui.followLocationActive ? 'Following location' : 'Follow location'"
         :aria-pressed="$store.ui.followLocationActive.toString()"
@@ -270,7 +268,7 @@
 
       <button
         id="nearby-button"
-        class="app-chrome-button inline-flex h-auto min-h-9 w-12 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-sm transition active:scale-95 max-[768px]:w-11 max-[768px]:text-xs max-[480px]:w-12"
+        class="app-chrome-button app-action-button"
         aria-label="Nearby vehicles"
         type="button"
         title="Nearby vehicles"
@@ -281,7 +279,7 @@
 
       <button
         id="alerts-button"
-        class="app-chrome-button relative inline-flex h-auto min-h-9 w-12 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-sm transition active:scale-95 max-[768px]:w-11 max-[768px]:text-xs max-[480px]:w-12"
+        class="app-chrome-button app-action-button relative overflow-visible"
         aria-label="Alerts"
         title="Service alerts"
         type="button"
@@ -306,29 +304,21 @@
 
       <button
         id="more-button"
-        class="app-chrome-button inline-flex h-auto min-h-9 w-12 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-sm transition active:scale-95 max-[768px]:w-11 max-[768px]:text-xs max-[480px]:w-12"
+        class="app-chrome-button app-action-button"
         aria-label="More actions"
         title="More actions"
         type="button"
-        @click="moreOpen = !moreOpen"
-        :aria-expanded="moreOpen.toString()"
+        popovertarget="more-sheet"
         aria-controls="more-sheet"
       >
         <span class="material-symbols-rounded" aria-hidden="true">menu</span>
         <span class="app-bottom-label">More</span>
       </button>
-      <div
-        id="more-sheet"
-        class="mx-auto w-full max-w-md"
-        x-show="moreOpen"
-        x-cloak
-        @click="moreOpen = false"
-      >
-        <div class="grid grid-cols-2 gap-2 py-2 sm:grid-cols-6">
+      <div id="more-sheet" popover class="app-more-sheet">
+        <div class="app-more-grid">
           <button
             id="toggle-random-tracking"
-            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
-            :class="$store.ui.randomTrackingActive ? 'app-random-tracking-active border-sky-200 bg-sky-500/35 text-sky-50 shadow-[0_0_0_3px_rgb(14_165_233/0.28),0_0_22px_rgb(14_165_233/0.38)]' : ''"
+            class="app-chrome-button app-more-row"
             type="button"
             :aria-label="$store.ui.randomTrackingToggleLabel"
             :aria-pressed="$store.ui.randomTrackingActive.toString()"
@@ -345,7 +335,7 @@
 
           <button
             id="counts-button"
-            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            class="app-chrome-button app-more-row"
             aria-label="Vehicle counts"
             title="Vehicle counts"
             type="button"
@@ -358,7 +348,7 @@
 
           <a
             id="stats-button"
-            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            class="app-chrome-button app-more-row"
             aria-label="Vehicle stats"
             title="Vehicle stats"
             href="/stats/"
@@ -371,7 +361,7 @@
 
           <button
             id="theme-button"
-            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            class="app-chrome-button app-more-row"
             aria-label="Theme"
             type="button"
             title="Theme"
@@ -386,7 +376,7 @@
 
           <button
             id="info-button"
-            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            class="app-chrome-button app-more-row"
             aria-label="Info and credits"
             title="Info and credits"
             type="button"
@@ -399,7 +389,7 @@
 
           <button
             id="display-button"
-            class="app-chrome-button app-more-row inline-flex w-full flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-center transition active:scale-95"
+            class="app-chrome-button app-more-row"
             aria-label="Display settings"
             title="Display settings"
             type="button"
@@ -412,23 +402,14 @@
         </div>
       </div>
     </div>
-  </div>
+  </nav>
 
-  <div
-    id="info-modal-backdrop"
-    class="fixed inset-0 z-[4000] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
-    :class="$store.ui.modals.infoOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.infoOpen).toString()"
-  ></div>
-  <div
+  <dialog
     id="info-modal"
-    class="fixed left-1/2 top-1/2 z-[4100] hidden w-[min(92vw,560px)] max-h-[82vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-3xl border border-white/10 bg-slate-950/96 p-5 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
-    role="dialog"
-    aria-modal="true"
+    class="app-modal app-modal--wide"
+    data-dialog-key="infoOpen"
     aria-labelledby="info-modal-title"
     aria-describedby="info-modal-details"
-    :class="$store.ui.modals.infoOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.infoOpen).toString()"
   >
     <div role="document">
       <div
@@ -551,23 +532,14 @@
         </section>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div
-    id="display-modal-backdrop"
-    class="fixed inset-0 z-[4000] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
-    :class="$store.ui.modals.displayOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.displayOpen).toString()"
-  ></div>
-  <div
+  <dialog
     id="display-modal"
-    class="fixed left-1/2 top-1/2 z-[4100] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
-    role="dialog"
-    aria-modal="true"
+    class="app-modal"
+    data-dialog-key="displayOpen"
     aria-labelledby="display-modal-title"
     aria-describedby="display-modal-details"
-    :class="$store.ui.modals.displayOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.displayOpen).toString()"
   >
     <div role="document">
       <div class="flex items-center justify-between gap-3">
@@ -786,22 +758,13 @@
         </section>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div
-    id="theme-modal-backdrop"
-    class="fixed inset-0 z-[4000] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
-    :class="$store.ui.modals.themeOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.themeOpen).toString()"
-  ></div>
-  <div
+  <dialog
     id="theme-modal"
-    class="fixed left-1/2 top-1/2 z-[4100] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
-    role="dialog"
-    aria-modal="true"
+    class="app-modal"
+    data-dialog-key="themeOpen"
     aria-labelledby="theme-modal-title"
-    :class="$store.ui.modals.themeOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.themeOpen).toString()"
   >
     <div role="document">
       <div class="flex items-center justify-between gap-3">
@@ -909,22 +872,13 @@
         ></p>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div
-    id="counts-modal-backdrop"
-    class="fixed inset-0 z-[4000] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
-    :class="$store.ui.modals.countsOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.countsOpen).toString()"
-  ></div>
-  <div
+  <dialog
     id="counts-modal"
-    class="fixed left-1/2 top-1/2 z-[4100] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
-    role="dialog"
-    aria-modal="true"
+    class="app-modal"
+    data-dialog-key="countsOpen"
     aria-labelledby="counts-modal-title"
-    :class="$store.ui.modals.countsOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.countsOpen).toString()"
   >
     <div role="document">
       <div class="flex items-center justify-between gap-3">
@@ -1117,22 +1071,13 @@
         </div>
       </section>
     </div>
-  </div>
+  </dialog>
 
-  <div
-    id="alerts-modal-backdrop"
-    class="fixed inset-0 z-[4000] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
-    :class="$store.ui.modals.alertsOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.alertsOpen).toString()"
-  ></div>
-  <div
+  <dialog
     id="alerts-modal"
-    class="fixed left-1/2 top-1/2 z-[4100] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
-    role="dialog"
-    aria-modal="true"
+    class="app-modal"
+    data-dialog-key="alertsOpen"
     aria-labelledby="alerts-modal-title"
-    :class="$store.ui.modals.alertsOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.alertsOpen).toString()"
   >
     <div role="document">
       <div class="flex items-center justify-between gap-3">
@@ -1191,23 +1136,14 @@
         </template>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div
-    id="resume-tracking-modal-backdrop"
-    class="fixed inset-0 z-[4000] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
-    :class="$store.ui.modals.resumeTrackingOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.resumeTrackingOpen).toString()"
-  ></div>
-  <div
+  <dialog
     id="resume-tracking-modal"
-    class="fixed left-1/2 top-1/2 z-[4100] hidden w-[min(92vw,420px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-sky-300/30 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
-    role="dialog"
-    aria-modal="true"
+    class="app-modal app-modal--compact"
+    data-dialog-key="resumeTrackingOpen"
     aria-labelledby="resume-tracking-modal-title"
     aria-describedby="resume-tracking-message"
-    :class="$store.ui.modals.resumeTrackingOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.resumeTrackingOpen).toString()"
   >
     <div role="document">
       <div class="flex items-center justify-between gap-3">
@@ -1240,22 +1176,13 @@
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div
-    id="nearby-modal-backdrop"
-    class="fixed inset-0 z-[4000] hidden bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:pointer-events-auto"
-    :class="$store.ui.modals.nearbyOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.nearbyOpen).toString()"
-  ></div>
-  <div
+  <dialog
     id="nearby-modal"
-    class="fixed left-1/2 top-1/2 z-[4100] hidden w-[min(92vw,480px)] max-h-[80vh] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-white/15 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl opacity-0 scale-95 transition duration-200 ease-out pointer-events-none [&.is-open]:block [&.is-open]:opacity-100 [&.is-open]:scale-100 [&.is-open]:pointer-events-auto"
-    role="dialog"
-    aria-modal="true"
+    class="app-modal"
+    data-dialog-key="nearbyOpen"
     aria-labelledby="nearby-modal-title"
-    :class="$store.ui.modals.nearbyOpen ? 'is-open' : ''"
-    :aria-hidden="(!$store.ui.modals.nearbyOpen).toString()"
   >
     <div role="document">
       <div class="flex items-center justify-between gap-3">
@@ -1340,7 +1267,7 @@
         </template>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script type="module" src="/app.js"></script>
 </div>

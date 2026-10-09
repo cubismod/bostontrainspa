@@ -4,64 +4,89 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const templatePath = resolve(process.cwd(), '../layouts/index.html')
+const stylesPath = resolve(process.cwd(), 'src/styles/map.css')
 
-describe('modal bindings', () => {
-  it('does not use boolean hidden bindings on Alpine modal state', () => {
-    const html = readFileSync(templatePath, 'utf8')
+const readTemplate = (): string => readFileSync(templatePath, 'utf8')
+const readStyles = (): string => readFileSync(stylesPath, 'utf8')
 
-    expect(html).not.toContain(':hidden="!$store.ui.modals.infoOpen"')
-    expect(html).not.toContain(':hidden="!$store.ui.modals.countsOpen"')
-    expect(html).not.toContain(':hidden="!$store.ui.modals.alertsOpen"')
-    expect(html).not.toContain(':hidden="!$store.ui.modals.themeOpen"')
-    expect(html).not.toContain(':hidden="!$store.ui.modals.displayOpen"')
-  })
+const DIALOG_KEYS = [
+  'infoOpen',
+  'displayOpen',
+  'themeOpen',
+  'countsOpen',
+  'alertsOpen',
+  'resumeTrackingOpen',
+  'nearbyOpen'
+]
 
+describe('app chrome bindings', () => {
   it('defines a global x-cloak style', () => {
-    const html = readFileSync(templatePath, 'utf8')
-
-    expect(html).toContain('[x-cloak]')
+    expect(readTemplate()).toContain('[x-cloak]')
   })
 
-  it('keeps safe-area chrome inside the app controls', () => {
-    const html = readFileSync(templatePath, 'utf8')
+  it('renders every modal as a native dialog', () => {
+    const html = readTemplate()
 
-    expect(html).not.toContain('app-safe-area-chrome')
-    expect(html).not.toContain('app-bottom-safe-area-chrome')
-    expect(html).not.toContain(
-      '<body class="text-gray-100" style="padding-top:'
-    )
+    for (const key of DIALOG_KEYS) {
+      expect(html).toContain(`data-dialog-key="${key}"`)
+    }
+    expect(html.match(/<dialog/g)?.length).toBe(DIALOG_KEYS.length)
+    expect(html).not.toContain('modal-backdrop')
+    expect(html).not.toContain('is-open')
+    expect(html).not.toContain('z-[4000]')
+    expect(html).not.toContain('z-[4100]')
   })
 
-  it('keeps modal layers above the app chrome', () => {
-    const html = readFileSync(templatePath, 'utf8')
-
-    expect(html).toMatch(/id="info-modal-backdrop"[\s\S]*z-\[4000\]/)
-    expect(html).toMatch(/id="info-modal"[\s\S]*z-\[4100\]/)
-  })
-
-  it('does not leave top status controls vertically translated', () => {
-    const styles = readFileSync(
-      resolve(process.cwd(), 'src/styles/map.css'),
-      'utf8'
-    )
+  it('dims via a non-top-layer scrim that extends into the iOS safe area', () => {
+    const styles = readStyles()
 
     expect(styles).toMatch(
+      /\.app-modal\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?inset:\s*0;/
+    )
+    expect(styles).toContain('.app-modal[open]')
+    expect(styles).toMatch(
+      /\.app-modal::backdrop\s*\{\s*background:\s*transparent/
+    )
+    expect(styles).toMatch(
+      /body:has\(dialog\[open\]\)::before\s*\{[\s\S]*?env\(safe-area-inset-bottom/
+    )
+    expect(styles).toMatch(
+      /body:has\(dialog\[open\]\)::before\s*\{[\s\S]*?pointer-events:\s*none/
+    )
+    expect(styles).toMatch(
+      /body:has\(dialog\[open\]\)::before\s*\{[\s\S]*?50vh/
+    )
+    expect(styles).toMatch(/html:has\(dialog\[open\]\)/)
+    expect(styles).toMatch(/\.app-modal\s*>\s*\[role='document'\]/)
+  })
+
+  it('uses the popover API for the More sheet', () => {
+    const html = readTemplate()
+
+    expect(html).toContain('id="more-sheet"')
+    expect(html).toContain('popovertarget="more-sheet"')
+    expect(html).toMatch(/id="more-sheet"[\s\S]*?popover/)
+    expect(html).not.toContain('moreOpen')
+  })
+
+  it('uses a single safe-area rule instead of standalone overrides', () => {
+    const styles = readStyles()
+
+    expect(styles).toContain('env(safe-area-inset-bottom)')
+    expect(styles).not.toContain('is-standalone')
+    expect(styles).not.toContain('display-mode: standalone')
+    expect(styles).not.toContain('.is-expanded')
+    expect(styles).not.toMatch(/min-height: calc\(2\.4rem/)
+  })
+
+  it('does not vertically translate top status controls', () => {
+    expect(readStyles()).toMatch(
       /\.app-top-chrome \.app-top-status[\s\S]*translate:\s*0 0 !important/
     )
   })
 
-  it('lets the bottom menu grow when the More sheet opens in standalone PWA', () => {
-    const styles = readFileSync(
-      resolve(process.cwd(), 'src/styles/map.css'),
-      'utf8'
-    )
-
-    expect(styles).not.toMatch(/^\s*height: calc\(2\.4rem/m)
-    expect(styles).toContain('min-height: calc(2.4rem')
-  })
-
-  it('uses x-cloak on x-show warning and tracking elements', () => {
-    const html = readFileSync(templatePath, 'utf8')
+  it('keeps x-cloak on x-show warning and tracking elements', () => {
+    const html = readTemplate()
 
     expect(html).toMatch(
       /id="off-hours-warning"[\s\S]*x-show="\$store\.ui\.offHoursWarningVisible"[\s\S]*x-cloak/
@@ -83,24 +108,24 @@ describe('modal bindings', () => {
     )
   })
 
-  it('defines theme modal controls and Alpine bindings', () => {
-    const html = readFileSync(templatePath, 'utf8')
+  it('defines theme modal controls', () => {
+    const html = readTemplate()
 
     expect(html).toContain('id="theme-button"')
     expect(html).toContain('id="theme-modal"')
-    expect(html).toContain('id="theme-modal-backdrop"')
+    expect(html).toContain('data-dialog-key="themeOpen"')
     expect(html).toContain('id="theme-custom-color"')
     expect(html).toContain('id="theme-custom-apply"')
-    expect(html).toContain("$store.ui.modals.themeOpen ? 'is-open' : ''")
     expect(html).toContain('x-for="group in $store.ui.themePresetGroups"')
     expect(html).toContain(':value="preset.key"')
     expect(html).toContain(
       ':checked="$store.ui.appTheme.selectedValue === `preset:${preset.key}`"'
     )
+    expect(html).not.toContain('theme-modal-backdrop')
   })
 
   it('keeps primary actions labeled with a More sheet for secondaries', () => {
-    const html = readFileSync(templatePath, 'utf8')
+    const html = readTemplate()
 
     expect(html).toContain('id="follow-location"')
     expect(html).toContain('id="nearby-button"')
@@ -116,17 +141,17 @@ describe('modal bindings', () => {
     expect(html).toContain('id="toggle-random-tracking"')
   })
 
-  it('defines display modal controls and Alpine bindings', () => {
-    const html = readFileSync(templatePath, 'utf8')
+  it('defines display modal controls', () => {
+    const html = readTemplate()
 
     expect(html).toContain('id="display-button"')
     expect(html).toContain('id="display-modal"')
-    expect(html).toContain('id="display-modal-backdrop"')
+    expect(html).toContain('data-dialog-key="displayOpen"')
     expect(html).toContain('id="display-modal-close"')
     expect(html).toContain('id="toggle-map-style"')
     expect(html).toContain('id="use-openstreetmap"')
     expect(html).toContain('id="use-hybrid"')
     expect(html).toContain('id="use-outdoor"')
-    expect(html).toContain("$store.ui.modals.displayOpen ? 'is-open' : ''")
+    expect(html).not.toContain('display-modal-backdrop')
   })
 })

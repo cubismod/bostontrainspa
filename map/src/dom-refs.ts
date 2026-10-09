@@ -24,7 +24,6 @@ interface DomRefs {
   themeModalClose: HTMLButtonElement | null
   themeCustomColor: HTMLInputElement | null
   themeCustomApply: HTMLButtonElement | null
-  resumeTrackingModalBackdrop: HTMLElement | null
   resumeTrackingModal: HTMLElement | null
   resumeTrackingMessage: HTMLElement | null
   resumeTrackingContinue: HTMLButtonElement | null
@@ -99,9 +98,6 @@ export function getDomRefs(): DomRefs {
     themeCustomApply: document.getElementById(
       'theme-custom-apply'
     ) as HTMLButtonElement | null,
-    resumeTrackingModalBackdrop: document.getElementById(
-      'resume-tracking-modal-backdrop'
-    ),
     resumeTrackingModal: document.getElementById('resume-tracking-modal'),
     resumeTrackingMessage: document.getElementById('resume-tracking-message'),
     resumeTrackingContinue: document.getElementById(

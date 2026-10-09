@@ -1,28 +1,23 @@
-type SetOpenFn = (isOpen: boolean) => void
+import { closeDialog, openDialog } from './dialogs'
 
 type ResumeTrackingModalController = {
   prompt: (message: string) => Promise<boolean>
 }
 
 type ResumeTrackingModalElements = {
-  backdrop: HTMLElement | null
-  modal: HTMLElement | null
+  modal: HTMLDialogElement | null
   messageEl: HTMLElement | null
   continueButton: HTMLButtonElement | null
   cancelButton: HTMLButtonElement | null
-  setOpen: SetOpenFn
 }
 
 export function createResumeTrackingModalController({
-  backdrop,
   modal,
   messageEl,
   continueButton,
-  cancelButton,
-  setOpen
+  cancelButton
 }: ResumeTrackingModalElements): ResumeTrackingModalController {
   const isMounted =
-    Boolean(backdrop) &&
     Boolean(modal) &&
     Boolean(messageEl) &&
     Boolean(continueButton) &&
@@ -31,19 +26,17 @@ export function createResumeTrackingModalController({
   let pendingResolver: ((value: boolean) => void) | null = null
 
   const finish = (result: boolean): void => {
-    setOpen(false)
+    if (!pendingResolver) return
     const resolver = pendingResolver
     pendingResolver = null
-    if (resolver) resolver(result)
+    closeDialog('resumeTrackingOpen')
+    resolver(result)
   }
 
   if (isMounted) {
     continueButton!.addEventListener('click', () => finish(true))
     cancelButton!.addEventListener('click', () => finish(false))
-    backdrop!.addEventListener('click', () => finish(false))
-    document.addEventListener('keydown', (event: KeyboardEvent) => {
-      if (event.key === 'Escape') finish(false)
-    })
+    modal!.addEventListener('close', () => finish(false))
   }
 
   const prompt = async (message: string): Promise<boolean> => {
@@ -54,7 +47,7 @@ export function createResumeTrackingModalController({
     }
 
     messageEl!.textContent = message
-    setOpen(true)
+    openDialog('resumeTrackingOpen')
     continueButton!.focus()
 
     return await new Promise<boolean>((resolve) => {
