@@ -9,7 +9,8 @@ function getBottomMenuHeight(): number {
   if (!Number.isFinite(height) || height <= 0)
     return DEFAULT_LEAFLET_BOTTOM_OFFSET_PX
 
-  return Math.ceil(height)
+  const bottom = Number.parseFloat(getComputedStyle(bottomMenu).bottom) || 0
+  return Math.ceil(height + Math.max(0, bottom))
 }
 
 export function syncLeafletBottomOffset(): void {

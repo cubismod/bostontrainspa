@@ -30,51 +30,45 @@
     </noscript>
   </main>
   <div class="fixed inset-0">
-    <div
-      class="app-top-chrome absolute left-0 right-0 top-0 z-[600] flex items-center justify-center px-4 pb-2"
-      style="padding-top: max(0.5rem, min(env(safe-area-inset-top), 4rem))"
-    >
-      <span
-        id="sse-status"
-        class="app-top-status app-status-pill absolute left-4 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border font-semibold max-[480px]:left-3"
-        :class="$store.ui.sse.classes"
-        :aria-label="`Live update status: ${$store.ui.sse.text}`"
-        :title="$store.ui.sse.text"
-      >
+    <header class="app-top-chrome absolute left-0 right-0 top-0 z-[600]">
+      <div class="app-brand">
+        <img
+          src="/images/icons/mbta-button.svg"
+          alt="MBTA Tracker"
+          class="app-brand-mark"
+        />
+      </div>
+      <div class="app-header-actions">
         <span
-          class="material-symbols-rounded"
-          aria-hidden="true"
-          :class="$store.ui.sse.state === 'streaming' ? 'animate-spin' : ''"
-          x-text="$store.ui.sse.icon"
-          >sync</span
+          id="sse-status"
+          class="app-status-pill"
+          :class="$store.ui.sse.classes"
+          :aria-label="`Live update status: ${$store.ui.sse.text}`"
+          :title="$store.ui.sse.text"
+          role="status"
         >
-        <span class="sr-only" x-text="$store.ui.sse.text">Connecting...</span>
-      </span>
-      <button
-        id="banner-toggle"
-        class="app-top-status absolute right-4 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border font-semibold max-[480px]:right-3"
-        :class="$store.ui.banner.hasActive ? ($store.ui.banner.visible ? 'border-amber-400/40 bg-amber-500/20 text-amber-200' : 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200') : 'border-slate-400/40 bg-slate-500/20 text-slate-200'"
-        x-show="$store.ui.banner.hasActive"
-        x-cloak
-        :aria-label="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
-        :title="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
-        type="button"
-      >
-        <span class="material-symbols-rounded" aria-hidden="true"
-          >campaign</span
+          <span class="app-status-dot" aria-hidden="true"></span>
+          <span
+            x-text="$store.ui.sse.state === 'streaming' ? 'Live' : $store.ui.sse.state === 'connecting' ? 'Connecting' : 'Reconnecting'"
+            >Connecting</span
+          >
+        </span>
+        <button
+          id="banner-toggle"
+          class="app-chrome-button app-header-button"
+          x-show="$store.ui.banner.hasActive"
+          x-cloak
+          :aria-label="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
+          :aria-pressed="$store.ui.banner.visible.toString()"
+          :title="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
+          type="button"
         >
-        <span
-          class="sr-only"
-          x-text="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
-          >Service alerts</span
-        >
-      </button>
-      <img
-        src="/images/icons/mbta-button.svg"
-        alt="MBTA Tracker"
-        class="h-7 w-auto md:h-7 drop-shadow-lg"
-      />
-    </div>
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >campaign</span
+          >
+        </button>
+      </div>
+    </header>
     <div
       id="shutdown-banner"
       class="absolute left-0 right-0 z-[700]"
@@ -123,7 +117,8 @@
 
   <div
     id="off-hours-warning"
-    class="app-theme-warning absolute left-1/2 top-14 z-[700] -translate-x-1/2 rounded-md px-4 py-2 text-sm font-medium shadow-lg"
+    class="app-theme-warning absolute left-1/2 z-[700] -translate-x-1/2 rounded-md px-4 py-2 text-sm font-medium shadow-lg"
+    :style="`top: calc(var(--app-top-chrome-height) + ${$store.ui.banner.visible ? '2.25rem' : '0px'} + 0.75rem)`"
     x-show="$store.ui.offHoursWarningVisible"
     x-cloak
   >
@@ -135,7 +130,8 @@
 
   <div
     id="layers-hidden-warning"
-    class="absolute left-1/2 top-14 z-[700] -translate-x-1/2 rounded-md bg-amber-500/90 px-4 py-2 text-sm font-medium text-white shadow-lg"
+    class="absolute left-1/2 z-[700] -translate-x-1/2 rounded-md bg-amber-500/90 px-4 py-2 text-sm font-medium text-white shadow-lg"
+    :style="`top: calc(var(--app-top-chrome-height) + ${$store.ui.banner.visible ? '2.25rem' : '0px'} + 0.75rem)`"
     x-show="$store.ui.layersHiddenWarningVisible"
     x-cloak
   >
@@ -149,7 +145,7 @@
   <nav
     id="bottom-menu"
     aria-label="Map actions"
-    class="app-bottom-menu fixed inset-x-0 bottom-0 z-[1000]"
+    class="app-bottom-menu fixed z-[1000]"
   >
     <div
       class="app-bottom-status grid items-center gap-2 max-[768px]:gap-1.5 max-[480px]:gap-1"
@@ -241,9 +237,7 @@
       </div>
     </div>
 
-    <div
-      class="app-bottom-actions flex items-stretch justify-center gap-4 max-[768px]:gap-3 max-[480px]:gap-2.5"
-    >
+    <div class="app-bottom-actions">
       <button
         id="follow-location"
         class="app-chrome-button app-action-button relative overflow-visible"
@@ -285,12 +279,9 @@
         type="button"
       >
         <span class="relative inline-flex">
-          <img
-            src="/images/icons/caution.svg"
-            alt=""
-            class="app-chrome-icon h-5 w-5"
-            aria-hidden="true"
-          />
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >warning</span
+          >
           <span
             class="app-theme-badge absolute -right-2 -top-2 min-w-[1rem] rounded-full border px-1 text-[10px] leading-4"
             x-show="$store.ui.alerts.items.length > 0"
@@ -311,10 +302,31 @@
         popovertarget="more-sheet"
         aria-controls="more-sheet"
       >
-        <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+        <span class="material-symbols-rounded" aria-hidden="true"
+          >more_horiz</span
+        >
         <span class="app-bottom-label">More</span>
       </button>
-      <div id="more-sheet" popover class="app-more-sheet">
+      <div
+        id="more-sheet"
+        popover
+        class="app-more-sheet"
+        aria-labelledby="more-title"
+      >
+        <div class="app-more-heading">
+          <h2 id="more-title">More actions</h2>
+          <button
+            class="app-chrome-button app-header-button"
+            type="button"
+            popovertarget="more-sheet"
+            popovertargetaction="hide"
+            aria-label="Close more actions"
+          >
+            <span class="material-symbols-rounded" aria-hidden="true"
+              >close</span
+            >
+          </button>
+        </div>
         <div class="app-more-grid">
           <button
             id="toggle-random-tracking"
@@ -327,7 +339,7 @@
             <span class="material-symbols-rounded shrink-0" aria-hidden="true"
               >shuffle</span
             >
-            <span class="app-bottom-label">Random</span>
+            <span class="app-bottom-label">Random tracking</span>
             <span class="sr-only" x-text="$store.ui.randomTrackingToggleLabel"
               >Random</span
             >
@@ -343,7 +355,7 @@
             <span class="material-symbols-rounded shrink-0" aria-hidden="true"
               >bar_chart</span
             >
-            <span class="app-bottom-label">Counts</span>
+            <span class="app-bottom-label">Vehicle counts</span>
           </button>
 
           <a
@@ -356,7 +368,7 @@
             <span class="material-symbols-rounded shrink-0" aria-hidden="true"
               >query_stats</span
             >
-            <span class="app-bottom-label">Stats</span>
+            <span class="app-bottom-label">Vehicle stats</span>
           </a>
 
           <button
@@ -384,7 +396,7 @@
             <span class="material-symbols-rounded shrink-0" aria-hidden="true"
               >info</span
             >
-            <span class="app-bottom-label">Info</span>
+            <span class="app-bottom-label">Info &amp; credits</span>
           </button>
 
           <button

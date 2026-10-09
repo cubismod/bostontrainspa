@@ -25,17 +25,17 @@ describe('tracking bottom bar layout', () => {
     expect(speedBadge?.[1]).toContain('rounded-md')
   })
 
-  it('exposes the More actions in the dock on tablet and desktop widths', () => {
+  it('keeps secondary actions in a floating popover on desktop', () => {
     const css = readFileSync(stylesheetPath, 'utf8')
     const desktopRules = css.match(
       /@media \(min-width: 768px\) \{([\s\S]*?)\n\}/
     )?.[1]
 
     expect(desktopRules).toBeDefined()
-    expect(desktopRules).toContain('#more-button')
-    expect(desktopRules).toContain('display: none')
+    expect(desktopRules).toContain('.app-bottom-menu')
+    expect(desktopRules).toContain('margin-inline: auto')
     expect(desktopRules).toContain('.app-more-sheet')
-    expect(desktopRules).toContain('display: flex')
-    expect(desktopRules).toContain('.app-more-row')
+    expect(desktopRules).toContain('--leaflet-bottom-offset')
+    expect(css).not.toMatch(/#more-button\s*\{\s*display: none/)
   })
 })
