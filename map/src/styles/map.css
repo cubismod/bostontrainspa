@@ -92,7 +92,7 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--app-theme-surface);
+  background: var(--app-chrome-surface);
   font-family: var(--app-font-sans);
   font-feature-settings:
     'tnum' 1,
@@ -430,7 +430,7 @@ main h3 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.25rem;
   padding: 0.5rem max(0.75rem, env(safe-area-inset-right))
-    max(0.5rem, env(safe-area-inset-bottom))
+    calc(0.5rem + env(safe-area-inset-bottom, 0px))
     max(0.75rem, env(safe-area-inset-left));
   border: 1px solid var(--app-chrome-border);
   background: var(--app-chrome-surface);
