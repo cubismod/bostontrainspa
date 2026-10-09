@@ -253,7 +253,7 @@ main h3 {
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.5rem;
   color: var(--app-chrome-text);
   pointer-events: none;
 }
@@ -429,9 +429,9 @@ main h3 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.25rem;
-  padding: 0.5rem max(0.75rem, env(safe-area-inset-right))
-    calc(0.5rem + env(safe-area-inset-bottom, 0px))
-    max(0.75rem, env(safe-area-inset-left));
+  padding: 0.25rem max(0.5rem, env(safe-area-inset-right))
+    calc(0.25rem + env(safe-area-inset-bottom, 0px))
+    max(0.5rem, env(safe-area-inset-left));
   border: 1px solid var(--app-chrome-border);
   background: var(--app-theme-color);
   box-shadow: var(--app-chrome-shadow);
@@ -442,11 +442,11 @@ main h3 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
+  gap: 0.125rem;
   min-width: 44px;
-  min-height: 52px;
-  padding: 0.4rem 0.75rem;
-  font-size: 0.85rem;
+  min-height: 44px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -455,19 +455,19 @@ main h3 {
 
 .app-action-button > :first-child {
   display: inline-flex;
-  height: 1.5rem;
+  height: 1.25rem;
   align-items: center;
   justify-content: center;
 }
 
 .app-action-button .material-symbols-rounded {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   line-height: 1;
 }
 
 .app-bottom-label {
-  font-size: 0.75rem;
-  line-height: 1.2;
+  font-size: 0.6875rem;
+  line-height: 1.1;
   font-weight: 500;
   white-space: nowrap;
 }
