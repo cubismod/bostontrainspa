@@ -340,6 +340,20 @@ describe('vehicle popup rendering', () => {
     return JSON.parse(decodeURIComponent(encoded!)) as Record<string, unknown>
   }
 
+  it('shows a commuter line name in popup text and its badge', () => {
+    const feature: VehicleFeature = {
+      id: 'test-needham',
+      geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
+      properties: { route: 'CR-Needham' }
+    }
+    const state = decodePopupState(buildVehiclePopupContent(feature, [], false))
+
+    expect(state.route).toBe('Needham Line')
+    expect(state.routeBadge).toContain('Needham Line')
+    expect(state.routeBadge).not.toContain('CR-Needham')
+    expect(feature.properties.route).toBe('CR-Needham')
+  })
+
   it('renders Alpine-driven popup template with action hooks', () => {
     const feature: VehicleFeature = {
       id: '1234',

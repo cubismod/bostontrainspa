@@ -15,6 +15,17 @@ import {
 import type { VehicleFeature } from '../types'
 
 describe('buildTrackedVehicleDisplay', () => {
+  it('uses the commuter line name in the tracking card', () => {
+    const feature = {
+      properties: { route: 'CR-Needham', headsign: 'Needham Heights' }
+    } as VehicleFeature
+
+    expect(buildTrackedVehicleDisplay(feature)?.label).toBe(
+      'Needham Line -> Needham Heights'
+    )
+    expect(feature.properties.route).toBe('CR-Needham')
+  })
+
   it('returns route label, status, and speed separately when available', () => {
     const display = buildTrackedVehicleDisplay({
       properties: {
@@ -27,7 +38,7 @@ describe('buildTrackedVehicleDisplay', () => {
     } as VehicleFeature)
 
     expect(display).toEqual({
-      label: 'Red -> Alewife',
+      label: 'Red Line -> Alewife',
       status: 'South Station',
       statusType: 'IN_TRANSIT_TO',
       speed: '34 mph',

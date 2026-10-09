@@ -72,22 +72,42 @@ const FERRY_ROUTE_NAMES: Record<string, string> = {
   'Boat-Lynn': 'Lynn Ferry'
 }
 
+const LINE_ROUTE_NAMES: Record<string, string> = {
+  Red: 'Red Line',
+  Blue: 'Blue Line',
+  Orange: 'Orange Line',
+  Mattapan: 'Mattapan Line',
+  Green: 'Green Line',
+  'Green-B': 'Green Line B',
+  'Green-C': 'Green Line C',
+  'Green-D': 'Green Line D',
+  'Green-E': 'Green Line E',
+  'CR-Fairmount': 'Fairmount Line',
+  'CR-NewBedford': 'Fall River/New Bedford Line',
+  'CR-Fitchburg': 'Fitchburg Line',
+  'CR-Worcester': 'Framingham/Worcester Line',
+  'CR-Franklin': 'Franklin/Foxboro Line',
+  'CR-Greenbush': 'Greenbush Line',
+  'CR-Haverhill': 'Haverhill Line',
+  'CR-Kingston': 'Kingston Line',
+  'CR-Lowell': 'Lowell Line',
+  'CR-Needham': 'Needham Line',
+  'CR-Newburyport': 'Newburyport/Rockport Line',
+  'CR-Providence': 'Providence/Stoughton Line',
+  'CR-Foxboro': 'Foxboro Event Service',
+  SL1: 'Silver Line SL1',
+  SL2: 'Silver Line SL2',
+  SL3: 'Silver Line SL3',
+  SL4: 'Silver Line SL4',
+  SL5: 'Silver Line SL5',
+  SLW: 'Silver Line SLW'
+}
+
 export function getRouteDisplayName(route: string): string {
   if (route.startsWith('Boat')) {
     return FERRY_ROUTE_NAMES[route] || route.slice(5)
   }
-  return route
-}
-
-function getRouteLabel(route: string): string {
-  if (route === 'Red') return 'RL'
-  if (route === 'Blue') return 'BL'
-  if (route === 'Orange') return 'OL'
-  if (route === 'Mattapan') return 'M'
-  if (route.startsWith('Green-')) return 'GL-' + route.charAt(6)
-  if (route.startsWith('CR-')) return route.slice(3).toUpperCase()
-  if (route.startsWith('Boat-')) return getRouteDisplayName(route)
-  return route
+  return LINE_ROUTE_NAMES[route] || route
 }
 
 const DARK_TEXT_ROUTES = new Set(['#FD8A03', '#9A9C9D', '#FFFF00'])
@@ -111,7 +131,7 @@ function getRouteTextColor(route: string): string {
 }
 
 export function getRouteBadgeHtml(route: string): string {
-  const label = getRouteLabel(route)
+  const label = getRouteDisplayName(route)
   const bg = getRouteBadgeColor(route)
   const fg = getRouteTextColor(route)
   const escaped = label

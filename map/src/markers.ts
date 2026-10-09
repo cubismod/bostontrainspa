@@ -425,7 +425,12 @@ export function pointToLayer(
 
   return L.marker(adjustedLatLng, {
     icon: leafletIcon || undefined,
-    title: [feature.id, feature.properties.route, status, station]
+    title: [
+      feature.id,
+      getRouteDisplayName(feature.properties.route || ''),
+      status,
+      station
+    ]
       .filter(Boolean)
       .join(' '),
     opacity: 1.0,
@@ -697,7 +702,9 @@ export function buildVehiclePopupContent(
 
   const popupState: PopupVehicleState = {
     id: sanitizePopupText(idStr),
-    route: sanitizePopupText(feature.properties.route || ''),
+    route: sanitizePopupText(
+      getRouteDisplayName(feature.properties.route || '')
+    ),
     routeBadge: getRouteBadgeHtml(feature.properties.route || ''),
     prideVehicle,
     prideDescription: sanitizePopupText(PRIDE_VEHICLE_POPUP_DESCRIPTION),
@@ -824,7 +831,11 @@ export function buildVehiclePopupContent(
 
 export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
   if (feature.geometry.type === 'LineString' && feature.properties.route) {
-    layer.bindPopup(sanitizePopupHtml(`<b>${feature.properties.route}</b>`))
+    layer.bindPopup(
+      sanitizePopupHtml(
+        `<b>${sanitizePopupText(getRouteDisplayName(feature.properties.route))}</b>`
+      )
+    )
   }
   if (feature.geometry.type === 'Point') {
     if (feature.properties['marker-symbol'] === 'building') {

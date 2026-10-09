@@ -161,14 +161,35 @@ describe('getRouteDisplayName', () => {
     expect(getRouteDisplayName('Boat-F9')).toBe('F9')
   })
 
-  it('returns non-ferry routes unchanged', () => {
-    expect(getRouteDisplayName('Red')).toBe('Red')
-    expect(getRouteDisplayName('CR-Worcester')).toBe('CR-Worcester')
+  it.each([
+    ['CR-Needham', 'Needham Line'],
+    ['CR-Worcester', 'Framingham/Worcester Line'],
+    ['CR-Newburyport', 'Newburyport/Rockport Line'],
+    ['CR-Providence', 'Providence/Stoughton Line'],
+    ['CR-Franklin', 'Franklin/Foxboro Line'],
+    ['CR-NewBedford', 'Fall River/New Bedford Line'],
+    ['Red', 'Red Line'],
+    ['Green-B', 'Green Line B'],
+    ['SL1', 'Silver Line SL1']
+  ])('names %s as %s', (route, name) => {
+    expect(getRouteDisplayName(route)).toBe(name)
+  })
+
+  it('preserves bus numbers, unknown routes, and empty values', () => {
+    expect(getRouteDisplayName('39')).toBe('39')
+    expect(getRouteDisplayName('Unknown')).toBe('Unknown')
+    expect(getRouteDisplayName('CR-Unknown')).toBe('CR-Unknown')
     expect(getRouteDisplayName('')).toBe('')
   })
 })
 
 describe('getRouteBadgeHtml', () => {
+  it('renders a commuter line name while preserving its route color', () => {
+    const html = getRouteBadgeHtml('CR-Needham')
+    expect(html).toContain('Needham Line')
+    expect(html).toContain('background-color:#7B388C')
+    expect(html).not.toContain('CR-Needham')
+  })
   it('renders the full ferry name and ferry color', () => {
     const html = getRouteBadgeHtml('Boat-F2H')
     expect(html).toContain('Hingham/Hull Ferry')
