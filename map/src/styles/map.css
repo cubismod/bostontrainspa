@@ -176,24 +176,36 @@ main h3 {
 /* ===== Application chrome theme ===== */
 .app-top-chrome {
   box-sizing: border-box;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
   height: var(--app-top-chrome-height);
   padding: min(env(safe-area-inset-top, 0px), 4rem)
     max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
-  background: var(--app-chrome-surface);
-  color: var(--app-chrome-text);
-  border-bottom: 1px solid var(--app-chrome-border);
+  background: var(--app-theme-color);
+  border-bottom: 1px solid rgb(0 0 0 / 0.12);
 }
 
-.app-top-chrome::after {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  content: '';
-  background: var(--app-theme-accent-surface);
+.app-top-chrome .app-status-pill {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--app-chrome-surface);
+}
+
+.app-top-chrome .app-status-pill > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-top-chrome .app-header-button {
+  background: var(--app-chrome-surface);
+  border-color: var(--app-chrome-border);
+}
+
+.app-top-chrome .app-header-button:hover {
+  background: var(--app-chrome-raised);
 }
 
 .app-brand,
@@ -204,6 +216,7 @@ main h3 {
 }
 
 .app-brand {
+  justify-self: center;
   min-width: 0;
 }
 
@@ -213,6 +226,7 @@ main h3 {
 }
 
 .app-header-actions {
+  justify-self: end;
   flex-shrink: 0;
 }
 
