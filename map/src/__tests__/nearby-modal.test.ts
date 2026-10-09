@@ -9,8 +9,9 @@ import { getUiStoreState } from '../ui-store'
 function setupDom(): void {
   document.body.innerHTML = `
     <button id="nearby-button"></button>
-    <dialog id="nearby-modal" data-dialog-key="nearbyOpen"></dialog>
-    <button id="nearby-modal-close"></button>
+    <dialog id="nearby-modal" data-dialog-key="nearbyOpen">
+      <button id="nearby-modal-close" data-dialog-close></button>
+    </dialog>
   `
   initDialogs()
 }

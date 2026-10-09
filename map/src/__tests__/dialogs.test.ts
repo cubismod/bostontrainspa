@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -6,6 +9,7 @@ import {
   initDialogs,
   openDialog
 } from '../dialogs'
+import type { DialogKey } from '../dialogs'
 import { getUiStoreState } from '../ui-store'
 
 function mountDialog(key = 'infoOpen'): HTMLDialogElement {
@@ -70,6 +74,37 @@ describe('dialogs', () => {
 
     expect(dialog.open).toBe(true)
   })
+
+  it.each([
+    ['info', 'infoOpen'],
+    ['display', 'displayOpen'],
+    ['theme', 'themeOpen'],
+    ['counts', 'countsOpen'],
+    ['alerts', 'alertsOpen'],
+    ['nearby', 'nearbyOpen']
+  ] as const)(
+    'closes the %s modal using its actual close button',
+    (name, key) => {
+      const template = readFileSync(
+        resolve(process.cwd(), '../layouts/index.html'),
+        'utf8'
+      )
+      const parsed = new DOMParser().parseFromString(template, 'text/html')
+      const dialog = parsed.getElementById(`${name}-modal`) as HTMLDialogElement
+      document.body.appendChild(document.importNode(dialog, true))
+      initDialogs()
+      openDialog(key as DialogKey)
+
+      expect(getUiStoreState().modals[key]).toBe(true)
+      // Click the icon so a nested click must also reach the button's handler.
+      document.querySelector<HTMLElement>(`#${name}-modal-close span`)!.click()
+
+      expect(document.querySelector<HTMLDialogElement>('dialog')!.open).toBe(
+        false
+      )
+      expect(getUiStoreState().modals[key]).toBe(false)
+    }
+  )
 
   it('binds a trigger button and runs the open callback', () => {
     const dialog = mountDialog()
