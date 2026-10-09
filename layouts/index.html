@@ -148,12 +148,12 @@
     class="app-bottom-menu fixed z-[1000]"
   >
     <div
-      class="app-bottom-status grid items-center gap-2 max-[768px]:gap-1.5 max-[480px]:gap-1"
+      class="app-bottom-status"
       x-show="$store.ui.tracking.stopVisible || $store.ui.modeConflictText"
       x-cloak
     >
       <div
-        class="app-tracking-cluster relative min-w-0 items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
+        class="app-tracking-cluster"
         data-control-group
         x-show="$store.ui.tracking.stopVisible"
         x-cloak
@@ -164,20 +164,17 @@
           title="Tracking"
           >conversion_path</span
         >
-        <span
-          id="tracking-status"
-          class="inline-flex min-w-0 items-center gap-1 font-semibold"
-        >
+        <span id="tracking-status" class="app-tracking-details">
+          <span class="app-tracking-caption"
+            >Tracking vehicle <span x-text="$store.ui.tracking.vehicleId"></span
+          ></span>
           <span
             id="tracking-label"
-            class="app-bottom-chip app-labeled-chip inline-flex min-w-0 items-center rounded-md border px-[0.4rem] py-[0.1rem] max-[480px]:px-[0.3rem]"
+            class="app-tracking-title"
             data-chip-icon="directions_transit"
-            :class="$store.ui.tracking.labelClasses"
             :title="$store.ui.tracking.label"
           >
-            <span
-              class="app-chip-text min-w-0 max-[768px]:truncate text-center"
-              x-text="$store.ui.tracking.label"
+            <span class="app-chip-text" x-text="$store.ui.tracking.label"
               >Off</span
             >
           </span>
@@ -196,7 +193,7 @@
               >place</span
             >
             <span
-              class="app-chip-text min-w-0 max-[768px]:truncate text-center"
+              class="app-chip-text"
               x-text="$store.ui.tracking.statusText"
             ></span>
           </span>
@@ -212,19 +209,21 @@
         </span>
         <button
           id="tracking-stop-btn"
-          class="app-bottom-chip inline-flex shrink-0 appearance-none items-center justify-center rounded-md border border-red-500 bg-red-500/10 px-2 py-[2px] text-red-500 transition hover:bg-red-500 hover:text-white active:scale-95 max-[480px]:px-1.5 max-[480px]:py-0.5"
+          class="app-chrome-button app-tracking-stop"
           x-show="$store.ui.tracking.stopVisible"
           x-cloak
           aria-label="Stop tracking"
           title="Stop tracking"
         >
           <span class="material-symbols-rounded" aria-hidden="true">stop</span>
-          <span class="sr-only">Stop tracking</span>
+          <span>Stop</span>
         </button>
       </div>
 
       <div
         class="app-mode-conflict-group relative flex items-center gap-[0.35rem] max-[768px]:gap-1 max-[480px]:gap-[0.25rem]"
+        x-show="$store.ui.modeConflictText"
+        x-cloak
         data-control-group
       >
         <span
@@ -436,7 +435,7 @@
         </div>
         <button
           id="info-modal-close"
-          class="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          class="app-chrome-button app-header-button"
           aria-label="Close"
           type="button"
         >
@@ -565,7 +564,7 @@
         </div>
         <button
           id="display-modal-close"
-          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          class="app-chrome-button app-header-button"
           aria-label="Close"
           type="button"
         >
@@ -788,7 +787,7 @@
         </h2>
         <button
           id="theme-modal-close"
-          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          class="app-chrome-button app-header-button"
           aria-label="Close"
           type="button"
         >
@@ -902,7 +901,7 @@
         </h2>
         <button
           id="counts-modal-close"
-          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          class="app-chrome-button app-header-button"
           aria-label="Close"
           type="button"
         >
@@ -1087,7 +1086,7 @@
 
   <dialog
     id="alerts-modal"
-    class="app-modal"
+    class="app-modal app-modal--sheet"
     data-dialog-key="alertsOpen"
     aria-labelledby="alerts-modal-title"
   >
@@ -1101,7 +1100,7 @@
         </h2>
         <button
           id="alerts-modal-close"
-          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          class="app-chrome-button app-header-button"
           aria-label="Close"
           type="button"
         >
@@ -1192,7 +1191,7 @@
 
   <dialog
     id="nearby-modal"
-    class="app-modal"
+    class="app-modal app-modal--sheet"
     data-dialog-key="nearbyOpen"
     aria-labelledby="nearby-modal-title"
   >
@@ -1206,7 +1205,7 @@
         </h2>
         <button
           id="nearby-modal-close"
-          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          class="app-chrome-button app-header-button"
           aria-label="Close"
           type="button"
         >
@@ -1227,8 +1226,9 @@
           No vehicles in range
         </p>
         <template x-for="v in $store.ui.nearbyVehicles" :key="v.id">
-          <div
-            class="nearby-row flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition hover:border-white/15 hover:bg-white/5 active:scale-[0.98]"
+          <button
+            type="button"
+            class="nearby-row w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition hover:border-white/15 hover:bg-white/5 active:scale-[0.98]"
             :data-vehicle-id="v.id"
             :data-lat="v.lat"
             :data-lng="v.lng"
@@ -1237,8 +1237,8 @@
               class="inline-block h-3 w-3 shrink-0 rounded-full"
               :style="`background-color: ${v.markerColor}`"
             ></span>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-baseline gap-2">
+            <span class="min-w-0 flex-1">
+              <span class="flex items-baseline gap-2">
                 <span
                   class="truncate text-sm font-semibold text-slate-100"
                   x-text="v.route"
@@ -1247,8 +1247,8 @@
                   class="truncate text-slate-400"
                   x-text="v.headsign"
                 ></span>
-              </div>
-              <div class="mt-0.5 flex items-center gap-2 text-[11px]">
+              </span>
+              <span class="mt-0.5 flex items-center gap-2 text-[11px]">
                 <span x-show="v.stop" class="text-slate-400">
                   <span x-show="v.status === 'STOPPED_AT'">Stopped at </span>
                   <span x-show="v.status === 'INCOMING_AT'">Arriving at </span>
@@ -1262,20 +1262,20 @@
                   class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300"
                   x-text="v.stopEta"
                 ></span>
-              </div>
-            </div>
-            <div class="shrink-0 text-right">
-              <div
-                class="text-slate-300"
+              </span>
+            </span>
+            <span class="shrink-0 text-right">
+              <span
+                class="block text-slate-300"
                 x-text="v.distance.toFixed(1) + ' mi'"
-              ></div>
-              <div
-                class="text-[10px] text-slate-500"
+              ></span>
+              <span
+                class="block text-[10px] text-slate-400"
                 x-show="v.speed !== null && v.status !== 'STOPPED_AT'"
                 x-text="v.speed + ' mph'"
-              ></div>
-            </div>
-          </div>
+              ></span>
+            </span>
+          </button>
         </template>
       </div>
     </div>

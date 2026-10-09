@@ -28,10 +28,20 @@ describe('ui store update guards', () => {
     expect(second).toBe(false)
   })
 
+  it('updates vehicle identity when switching between vehicles on the same route', () => {
+    const state = createUiStoreState()
+    setTrackingDisplayState(state, { ...state.tracking, vehicleId: '1234' })
+    expect(
+      setTrackingDisplayState(state, { ...state.tracking, vehicleId: '5678' })
+    ).toBe(true)
+    expect(state.tracking.vehicleId).toBe('5678')
+  })
+
   it('does not update tracking view when payload is unchanged', () => {
     const state = createUiStoreState()
 
     const changed = setTrackingDisplayState(state, {
+      vehicleId: '1234',
       label: 'Tracking',
       labelClasses: 'text-emerald-200 border-emerald-400/40 bg-emerald-500/20',
       statusText: 'In service',
@@ -45,6 +55,7 @@ describe('ui store update guards', () => {
     })
 
     const unchanged = setTrackingDisplayState(state, {
+      vehicleId: '1234',
       label: 'Tracking',
       labelClasses: 'text-emerald-200 border-emerald-400/40 bg-emerald-500/20',
       statusText: 'In service',

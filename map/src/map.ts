@@ -1048,6 +1048,11 @@ function rebuildOverlayControl() {
     collapsed: true
   })
   overlayControl.addTo(map)
+  const toggle = overlayControl
+    .getContainer()
+    ?.querySelector('.leaflet-control-layers-toggle')
+  toggle?.setAttribute('aria-label', 'Transit layers')
+  toggle?.setAttribute('title', 'Transit layers')
 }
 
 rebuildOverlayControl()

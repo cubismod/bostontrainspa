@@ -46,8 +46,26 @@ describe('layer-control helpers', () => {
     const overlays = createOverlayMaps(layerGroups, shapesLayerGroups)
     expect(Object.keys(overlays)).toHaveLength(8)
     expect(Object.keys(overlays).some((k) => /Routes$/.test(k))).toBe(false)
-    expect(overlays['🟥 Red Line']).toBe(layerGroups.red)
-    expect(overlays['⛴️ Ferry']).toBe(layerGroups.boat)
+    expect(
+      Object.entries(overlays).find(
+        ([label]) => getLayerKeyFromDisplayName(label) === 'vehicles-red'
+      )?.[1]
+    ).toBe(layerGroups.red)
+    expect(
+      Object.entries(overlays).find(
+        ([label]) => getLayerKeyFromDisplayName(label) === 'vehicles-boat'
+      )?.[1]
+    ).toBe(layerGroups.boat)
+    expect(Object.keys(overlays).map(getLayerKeyFromDisplayName)).toEqual([
+      'vehicles-red',
+      'vehicles-blue',
+      'vehicles-green',
+      'vehicles-orange',
+      'vehicles-silver',
+      'vehicles-boat',
+      'vehicles-commuter',
+      'vehicles-amtrak'
+    ])
   })
 
   it('maps vehicle keys to their shapes keys', () => {

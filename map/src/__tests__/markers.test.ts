@@ -360,6 +360,12 @@ describe('vehicle popup rendering', () => {
 
     const html = buildVehiclePopupContent(feature, [], false)
 
+    const container = document.createElement('div')
+    container.innerHTML = html
+    const shell = container.querySelector('.popup-content-shell')
+    expect(shell?.querySelector('[data-action="track-vehicle"]')).not.toBeNull()
+    expect(shell?.querySelector('[x-text="status"]')).not.toBeNull()
+
     expect(html).toContain('x-data="window.__popupState(')
     expect(html).toContain('x-html="routeBadge"')
     expect(html).toContain('data-action="track-vehicle"')
