@@ -6,11 +6,9 @@ import {
   initUiStore,
   setAppThemeDisplayState,
   setClusteringToggleLabel,
-  setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setMapLoadingLabel,
   setMapLoadingOverlayVisible,
-  setOffHoursWarningVisible,
   setRandomTrackingState,
   setSseState,
   setTrackingDisplayState,
@@ -96,12 +94,10 @@ describe('ui store update guards', () => {
     expect(getUiStoreState()).toBe(store)
   })
 
-  it('updates warning visibility and toggle labels in store', () => {
+  it('updates toggle labels and preferences in store', () => {
     const state = createUiStoreState()
 
     setMapLoadingOverlayVisible(state, false)
-    setOffHoursWarningVisible(state, true)
-    setLayersHiddenWarningVisible(state, true)
     setMapStyleToggleLabel(state, 'Switch to Basic')
     setVehicleIconToggleLabel(state, 'Use Vehicle Icons')
     setClusteringToggleLabel(state, 'Enable Clustering')
@@ -117,8 +113,6 @@ describe('ui store update guards', () => {
     })
 
     expect(state.mapLoadingOverlayVisible).toBe(false)
-    expect(state.offHoursWarningVisible).toBe(true)
-    expect(state.layersHiddenWarningVisible).toBe(true)
     expect(state.mapStyleToggleLabel).toBe('Switch to Basic')
     expect(state.vehicleIconToggleLabel).toBe('Use Vehicle Icons')
     expect(state.clusteringToggleLabel).toBe('Enable Clustering')

@@ -25,12 +25,10 @@ import { initNearbyModal } from './nearby-modal'
 import { getDomRefs } from './dom-refs'
 import {
   checkAllVehicleLayersHidden,
-  checkAllVehicleLayerGroupsHidden,
   createOverlayMaps,
   getLayerKeyFromDisplayName,
   getRouteLayerKeyForVehicleKey,
-  getVehicleLayerKeyForRoute,
-  shouldShowOffHoursWarning
+  getVehicleLayerKeyForRoute
 } from './layer-control'
 import {
   disableClustering,
@@ -113,10 +111,8 @@ import {
   setBetaToggleLabel,
   setClusteringToggleLabel,
   setDarkModeToggleLabel,
-  setLayersHiddenWarningVisible,
   setMapStyleToggleLabel,
   setModeConflictText,
-  setOffHoursWarningVisible,
   setCountsPrideVehicles,
   setRandomTrackingState,
   setResumeTrackingMessage,
@@ -320,7 +316,6 @@ function ensureVehicleLayerVisibleForFeature(
     if (routeLayerKey) layerStates[routeLayerKey] = true
     setCookie('layer-visibility', JSON.stringify(layerStates))
   }
-  setLayersHiddenWarningVisible(getUiStoreState(), false)
 }
 
 function disableRandomTracking(untrackCurrent: boolean): void {
@@ -486,10 +481,6 @@ function disableMapClustering(): void {
   } finally {
     suppressOverlayEvents = false
   }
-  setLayersHiddenWarningVisible(
-    getUiStoreState(),
-    !trackedId() && checkAllVehicleLayerGroupsHidden(map, layerGroups)
-  )
 }
 
 function maybeEnableMapClustering(): void {
@@ -648,10 +639,6 @@ function processVehicleData(
       mapLoading = false
       hideMapLoading()
     }
-    setOffHoursWarningVisible(
-      getUiStoreState(),
-      shouldShowOffHoursWarning(currentMarkers.size)
-    )
     scheduleShapesLoad()
   })
 }
@@ -1057,12 +1044,6 @@ function rebuildOverlayControl() {
 
 rebuildOverlayControl()
 
-setLayersHiddenWarningVisible(
-  getUiStoreState(),
-  !getSavedTrackedVehicleId() &&
-    checkAllVehicleLayerGroupsHidden(map, layerGroups)
-)
-
 hookZoom(map, () => latestFeatures)
 
 if (!sse.start()) {
@@ -1110,11 +1091,6 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   if (isVisible && layerKey && getRouteLayerKeyForVehicleKey(layerKey)) {
     scheduleShapesLoad()
   }
-
-  setLayersHiddenWarningVisible(
-    getUiStoreState(),
-    !trackedId() && checkAllVehicleLayerGroupsHidden(map, layerGroups)
-  )
 })
 
 /**

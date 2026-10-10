@@ -141,39 +141,9 @@ export function createOverlayMaps(
   )
 }
 
-export function isOffHours(): boolean {
-  const now = new Date()
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    hour: 'numeric',
-    minute: 'numeric',
-    hour12: false
-  })
-  const parts = formatter.formatToParts(now)
-  const hours = parseInt(parts.find((p) => p.type === 'hour')!.value, 10)
-  const minutes = parseInt(parts.find((p) => p.type === 'minute')!.value, 10)
-  const totalMinutes = hours * 60 + minutes
-  // Off-hours: 1:30am (90 min) to 5:00am (300 min) Eastern Time
-  return totalMinutes >= 90 && totalMinutes < 300
-}
-
-export function shouldShowOffHoursWarning(vehicleCount: number): boolean {
-  return vehicleCount === 0 && isOffHours()
-}
-
 export function checkAllVehicleLayersHidden(
   layerStates: Record<string, boolean>
 ): boolean {
   const anyVisible = vehicleLayerKeys.some((key) => layerStates[key] !== false)
-  return !anyVisible
-}
-
-export function checkAllVehicleLayerGroupsHidden(
-  map: L.Map,
-  layerGroups: Record<string, L.LayerGroup>
-): boolean {
-  const anyVisible = Object.values(layerGroups).some((group) =>
-    map.hasLayer(group)
-  )
   return !anyVisible
 }

@@ -101,8 +101,6 @@ export interface UiStoreState {
   modeConflictText: string
   mapLoadingOverlayVisible: boolean
   mapLoadingLabel: string
-  offHoursWarningVisible: boolean
-  layersHiddenWarningVisible: boolean
   mapStyleToggleLabel: string
   darkModeToggleLabel: string
   vehicleIconToggleLabel: string
@@ -196,8 +194,6 @@ export function createUiStoreState(): UiStoreState {
     modeConflictText: '',
     mapLoadingOverlayVisible: true,
     mapLoadingLabel: 'Loading map',
-    offHoursWarningVisible: false,
-    layersHiddenWarningVisible: false,
     mapStyleToggleLabel: 'Switch to Streets',
     darkModeToggleLabel: 'Toggle Dark Mode',
     vehicleIconToggleLabel: 'Use Direction Triangles',
@@ -359,24 +355,6 @@ export function setMapLoadingOverlayVisible(
 ): boolean {
   if (state.mapLoadingOverlayVisible === visible) return false
   state.mapLoadingOverlayVisible = visible
-  return true
-}
-
-export function setOffHoursWarningVisible(
-  state: UiStoreState,
-  visible: boolean
-): boolean {
-  if (state.offHoursWarningVisible === visible) return false
-  state.offHoursWarningVisible = visible
-  return true
-}
-
-export function setLayersHiddenWarningVisible(
-  state: UiStoreState,
-  visible: boolean
-): boolean {
-  if (state.layersHiddenWarningVisible === visible) return false
-  state.layersHiddenWarningVisible = visible
   return true
 }
 

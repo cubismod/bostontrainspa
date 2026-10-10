@@ -115,19 +115,6 @@
     >
   </div>
 
-  <div
-    id="off-hours-warning"
-    class="app-theme-warning absolute left-1/2 z-[700] -translate-x-1/2 rounded-md px-4 py-2 text-sm font-medium shadow-lg"
-    :style="`top: calc(var(--app-top-chrome-height) + ${$store.ui.banner.visible ? '2.25rem' : '0px'} + 0.75rem)`"
-    x-show="$store.ui.offHoursWarningVisible"
-    x-cloak
-  >
-    <span class="material-symbols-rounded align-[-0.2em]" aria-hidden="true"
-      >bedtime</span
-    >
-    No vehicles are currently in service.
-  </div>
-
   <nav
     id="bottom-menu"
     aria-label="Map actions"

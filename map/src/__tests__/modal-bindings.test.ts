@@ -79,15 +79,9 @@ describe('app chrome bindings', () => {
     expect(styles).not.toMatch(/min-height: calc\(2\.4rem/)
   })
 
-  it('keeps x-cloak on x-show warning and tracking elements', () => {
+  it('keeps x-cloak on tracking elements', () => {
     const html = readTemplate()
 
-    expect(html).toMatch(
-      /id="off-hours-warning"[\s\S]*x-show="\$store\.ui\.offHoursWarningVisible"[\s\S]*x-cloak/
-    )
-    expect(html).toMatch(
-      /id="layers-hidden-warning"[\s\S]*x-show="\$store\.ui\.layersHiddenWarningVisible"[\s\S]*x-cloak/
-    )
     expect(html).toMatch(
       /id="tracking-status-text"[\s\S]*x-show="\$store\.ui\.tracking\.statusVisible"[\s\S]*x-cloak/
     )
