@@ -1,6 +1,20 @@
 {
   "shutdowns": [
     {
+      "id": "orange-line-wellington-signal-maintenance-oct2026",
+      "message": "Orange Line: Signal maintenance near Wellington Oct 10-12 may cause longer than usual waits.",
+      "start": "2026-10-10T00:00:00-04:00",
+      "end": "2026-10-13T03:00:00-04:00",
+      "link": "https://www.mbta.com/alerts/subway"
+    },
+    {
+      "id": "blue-line-wonderland-single-tracking-oct2026",
+      "message": "Blue Line: Single tracking between Wonderland and Revere Beach Oct 17-18. Trains will run about every 14 minutes; allow extra travel time.",
+      "start": "2026-10-17T00:00:00-04:00",
+      "end": "2026-10-19T03:00:00-04:00",
+      "link": "https://www.mbta.com/alerts/subway"
+    },
+    {
       "id": "orange-line-surge-aug20",
       "message": "Orange Line: Shutdown between Oak Grove and Back Bay Aug 20-30.",
       "start": "2026-08-20T00:00:00-04:00",
