@@ -87,23 +87,6 @@ describe('layer-control helpers', () => {
     expect(getVehicleLayerKeyForRoute('Acela')).toBe('vehicles-amtrak')
   })
 
-  it('detects when all vehicle layers are hidden', () => {
-    expect(
-      checkAllVehicleLayersHidden({
-        'vehicles-red': false,
-        'vehicles-blue': false,
-        'vehicles-green': false,
-        'vehicles-orange': false,
-        'vehicles-silver': false,
-        'vehicles-boat': false,
-        'vehicles-commuter': false,
-        'vehicles-amtrak': false
-      })
-    ).toBe(true)
-
-    expect(checkAllVehicleLayersHidden({ 'vehicles-red': true })).toBe(false)
-  })
-
   it('detects visible vehicle layers from the actual map state', () => {
     const visibleLayer = {} as L.LayerGroup
     const hiddenLayer = {} as L.LayerGroup

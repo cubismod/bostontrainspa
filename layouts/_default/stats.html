@@ -6,7 +6,7 @@
     min-height: 100%;
     overflow: auto;
   }
-  button[data-range][aria-pressed='true'] {
+  button[data-range][aria-pressed="true"] {
     background-color: rgb(14 165 233 / 0.25);
     border-color: rgb(125 211 252 / 0.7);
     color: #fff;
@@ -113,7 +113,8 @@
     </header>
     <section class="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4">
       <p class="mt-2 text-sm leading-6 text-slate-300">
-        Speed data is based on approximate data. A better source for performance data is TransitMatters at
+        Speed data is based on approximate data. A better source for performance
+        data is TransitMatters at
         <a
           class="font-medium text-sky-300 underline decoration-sky-300/40 underline-offset-2 transition hover:text-sky-200"
           href="https://dashboard.transitmatters.org/"
@@ -126,31 +127,52 @@
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
       <h2 class="text-lg font-semibold text-white">Counts by line</h2>
       <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
-        <canvas id="stats-lines" aria-label="Vehicle counts by line over time"></canvas>
+        <canvas
+          id="stats-lines"
+          aria-label="Vehicle counts by line over time"
+        ></canvas>
       </div>
     </section>
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
       <h2 class="text-lg font-semibold text-white">Counts by vehicle type</h2>
       <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
-        <canvas id="stats-types" aria-label="Vehicle counts by type over time"></canvas>
+        <canvas
+          id="stats-types"
+          aria-label="Vehicle counts by type over time"
+        ></canvas>
       </div>
     </section>
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <h2 class="text-lg font-semibold text-white">Average speed by line (mph)</h2>
+      <h2 class="text-lg font-semibold text-white">
+        Average speed by line (mph)
+      </h2>
       <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
-        <canvas id="stats-speed-avg" aria-label="Average vehicle speed by line over time in mph"></canvas>
+        <canvas
+          id="stats-speed-avg"
+          aria-label="Average vehicle speed by line over time in mph"
+        ></canvas>
       </div>
     </section>
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <h2 class="text-lg font-semibold text-white">Minimum speed by line (mph)</h2>
+      <h2 class="text-lg font-semibold text-white">
+        Minimum speed by line (mph)
+      </h2>
       <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
-        <canvas id="stats-speed-min" aria-label="Minimum vehicle speed by line over time in mph"></canvas>
+        <canvas
+          id="stats-speed-min"
+          aria-label="Minimum vehicle speed by line over time in mph"
+        ></canvas>
       </div>
     </section>
     <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <h2 class="text-lg font-semibold text-white">Maximum speed by line (mph)</h2>
+      <h2 class="text-lg font-semibold text-white">
+        Maximum speed by line (mph)
+      </h2>
       <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
-        <canvas id="stats-speed-max" aria-label="Maximum vehicle speed by line over time in mph"></canvas>
+        <canvas
+          id="stats-speed-max"
+          aria-label="Maximum vehicle speed by line over time in mph"
+        ></canvas>
       </div>
     </section>
     <noscript>

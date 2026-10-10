@@ -128,20 +128,6 @@
     No vehicles are currently in service.
   </div>
 
-  <div
-    id="layers-hidden-warning"
-    class="absolute left-1/2 z-[700] -translate-x-1/2 rounded-md bg-amber-500/90 px-4 py-2 text-sm font-medium text-white shadow-lg"
-    :style="`top: calc(var(--app-top-chrome-height) + ${$store.ui.banner.visible ? '2.25rem' : '0px'} + 0.75rem)`"
-    x-show="$store.ui.layersHiddenWarningVisible"
-    x-cloak
-  >
-    <span class="material-symbols-rounded align-[-0.2em]" aria-hidden="true"
-      >warning</span
-    >
-    All vehicle layers are hidden. Open the layers control (top right) to
-    display transit vehicles.
-  </div>
-
   <nav
     id="bottom-menu"
     aria-label="Map actions"
