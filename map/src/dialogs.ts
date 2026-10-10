@@ -24,6 +24,11 @@ export function initDialogs(): void {
       dialog.addEventListener('close', () => {
         setModalState(getUiStoreState(), key, false)
       })
+      dialog
+        .querySelectorAll<HTMLButtonElement>('button[data-dialog-close]')
+        .forEach((button) => {
+          button.addEventListener('click', () => closeDialog(key))
+        })
       dialog.addEventListener('click', (event: MouseEvent) => {
         if (event.target === dialog) dialog.close()
       })

@@ -1,15 +1,67 @@
 import type * as L from 'leaflet'
 
-const overlayLabelToKey: Record<string, string> = {
-  '🟥 Red Line': 'vehicles-red',
-  '🟦 Blue Line': 'vehicles-blue',
-  '🟩 Green Line': 'vehicles-green',
-  '🟧 Orange Line': 'vehicles-orange',
-  '🚍 Silver Line': 'vehicles-silver',
-  '⛴️ Ferry': 'vehicles-boat',
-  '🟪 Commuter Rail': 'vehicles-commuter',
-  '🚄 Amtrak': 'vehicles-amtrak'
-}
+const overlayDefinitions = [
+  {
+    group: 'red',
+    name: 'Red Line',
+    legacy: '🟥 Red Line',
+    color: '#ef4444',
+    icon: 'directions_subway'
+  },
+  {
+    group: 'blue',
+    name: 'Blue Line',
+    legacy: '🟦 Blue Line',
+    color: '#60a5fa',
+    icon: 'directions_subway'
+  },
+  {
+    group: 'green',
+    name: 'Green Line',
+    legacy: '🟩 Green Line',
+    color: '#4ade80',
+    icon: 'tram'
+  },
+  {
+    group: 'orange',
+    name: 'Orange Line',
+    legacy: '🟧 Orange Line',
+    color: '#fb923c',
+    icon: 'directions_subway'
+  },
+  {
+    group: 'silver',
+    name: 'Silver Line',
+    legacy: '🚍 Silver Line',
+    color: '#cbd5e1',
+    icon: 'directions_bus'
+  },
+  {
+    group: 'boat',
+    name: 'Ferry',
+    legacy: '⛴️ Ferry',
+    color: '#38bdf8',
+    icon: 'directions_boat'
+  },
+  {
+    group: 'commuter',
+    name: 'Commuter Rail',
+    legacy: '🟪 Commuter Rail',
+    color: '#c084fc',
+    icon: 'train'
+  },
+  {
+    group: 'amtrak',
+    name: 'Amtrak',
+    legacy: '🚄 Amtrak',
+    color: '#94a3b8',
+    icon: 'train'
+  }
+].map((entry) => ({
+  ...entry,
+  key: `vehicles-${entry.group}`,
+  label: `<span class="app-layer-label"><span class="app-layer-swatch" style="background-color: ${entry.color}" aria-hidden="true"></span><span class="material-symbols-rounded" aria-hidden="true">${entry.icon}</span><span>${entry.name}</span></span>`
+}))
 
 const vehicleLayerKeys = [
   'vehicles-red',
@@ -25,7 +77,12 @@ const vehicleLayerKeys = [
 export function getLayerKeyFromDisplayName(
   layerName: string
 ): string | undefined {
-  return overlayLabelToKey[layerName]
+  return overlayDefinitions.find(
+    (entry) =>
+      entry.label === layerName ||
+      entry.name === layerName ||
+      entry.legacy === layerName
+  )?.key
 }
 
 export function getVehicleLayerKeyForRoute(route: string): string {
@@ -79,16 +136,9 @@ export function createOverlayMaps(
   _shapesLayerGroups: Record<string, L.LayerGroup>
 ): Record<string, L.LayerGroup> {
   void _shapesLayerGroups
-  return {
-    '🟥 Red Line': layerGroups.red,
-    '🟦 Blue Line': layerGroups.blue,
-    '🟩 Green Line': layerGroups.green,
-    '🟧 Orange Line': layerGroups.orange,
-    '🚍 Silver Line': layerGroups.silver,
-    '⛴️ Ferry': layerGroups.boat,
-    '🟪 Commuter Rail': layerGroups.commuter,
-    '🚄 Amtrak': layerGroups.amtrak
-  }
+  return Object.fromEntries(
+    overlayDefinitions.map((entry) => [entry.label, layerGroups[entry.group]])
+  )
 }
 
 export function isOffHours(): boolean {

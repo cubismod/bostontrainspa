@@ -54,11 +54,7 @@ export function initNearbyModal(
     'nearby-button'
   ) as HTMLButtonElement | null
   const modal = document.getElementById('nearby-modal') as HTMLElement | null
-  const closeBtn = document.getElementById(
-    'nearby-modal-close'
-  ) as HTMLButtonElement | null
-
-  if (!button || !modal || !closeBtn) return
+  if (!button || !modal) return
 
   button.addEventListener('click', () => {
     navigator.geolocation.getCurrentPosition(
@@ -90,8 +86,6 @@ export function initNearbyModal(
     setNearestVehicles(getUiStoreState(), top)
     openDialog('nearbyOpen')
   }
-
-  closeBtn.addEventListener('click', () => closeDialog('nearbyOpen'))
 
   modal.addEventListener('click', (e: MouseEvent) => {
     const target = e.target as HTMLElement | null

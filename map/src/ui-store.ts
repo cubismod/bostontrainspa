@@ -57,6 +57,7 @@ export interface PrideVehicleView {
 }
 
 export interface TrackingDisplayState {
+  vehicleId: string
   label: string
   labelClasses: string
   statusText: string
@@ -150,6 +151,7 @@ const sseClassesByState: Record<SseState, string> = {
 }
 
 const defaultTracking: TrackingDisplayState = {
+  vehicleId: '',
   label: 'Off',
   labelClasses: 'border-slate-400/40 bg-slate-500/20 text-slate-200',
   statusText: '',
@@ -291,6 +293,7 @@ export function setTrackingDisplayState(
 ): boolean {
   const current = state.tracking
   if (
+    current.vehicleId === next.vehicleId &&
     current.label === next.label &&
     current.labelClasses === next.labelClasses &&
     current.statusText === next.statusText &&

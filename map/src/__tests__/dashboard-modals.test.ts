@@ -72,7 +72,7 @@ describe('dashboard modal helpers', () => {
     expect(result).toEqual([
       {
         id: 'G-10000',
-        route: 'Green-B',
+        route: 'Green Line B',
         headsign: 'Government Center',
         status: 'In Transit'
       }

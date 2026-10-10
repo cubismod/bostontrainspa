@@ -12,7 +12,7 @@ import {
 } from './ui-store'
 import { bindDialogTrigger, initDialogs } from './dialogs'
 import { isPrideVehicle } from './markers'
-import { niceStatus } from './utils'
+import { getRouteDisplayName, niceStatus } from './utils'
 import type { VehicleFeature } from './types'
 
 type CountsByType = Record<string, Record<string, number>>
@@ -62,7 +62,7 @@ export function buildPrideVehicleViews(
     .filter(isPrideVehicle)
     .map((feature) => ({
       id: String(feature.id ?? ''),
-      route: feature.properties.route || 'Unknown route',
+      route: getRouteDisplayName(feature.properties.route || 'Unknown route'),
       headsign:
         feature.properties.headsign ||
         feature.properties.stop ||

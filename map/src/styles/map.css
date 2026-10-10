@@ -55,8 +55,14 @@
     BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --app-font-mono:
     'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
-  --app-control-radius: 0.45rem;
-  --app-panel-radius: 0.7rem;
+  --app-chrome-surface: #171e2a;
+  --app-chrome-raised: #222c3b;
+  --app-chrome-text: #f1f5f9;
+  --app-chrome-muted: #b5c0cf;
+  --app-chrome-border: rgb(255 255 255 / 0.12);
+  --app-chrome-shadow: 0 8px 28px rgb(2 6 23 / 0.24);
+  --app-control-radius: 0.75rem;
+  --app-panel-radius: 1rem;
   --app-theme-color: #7b388c;
   --app-theme-color-stops: #7b388c;
   --app-theme-surface: #7b388c;
@@ -70,7 +76,7 @@
   --app-theme-badge-bg-rgb: 255 255 255;
   --app-theme-badge-fg: #000000;
   --app-top-chrome-height: calc(
-    3rem + min(env(safe-area-inset-top, 0px), 4rem)
+    3.75rem + min(env(safe-area-inset-top, 0px), 4rem)
   );
 }
 
@@ -86,7 +92,7 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--app-theme-surface);
+  background: var(--app-theme-color);
   font-family: var(--app-font-sans);
   font-feature-settings:
     'tnum' 1,
@@ -160,6 +166,7 @@ main h3 {
 #map {
   width: 100%;
   height: 100%;
+  font-family: var(--app-font-sans);
 }
 
 #map.leaflet-container img.leaflet-tile {
@@ -169,73 +176,120 @@ main h3 {
 /* ===== Application chrome theme ===== */
 .app-top-chrome {
   box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
   height: var(--app-top-chrome-height);
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 58%),
-    var(--app-theme-surface);
-  box-shadow:
-    0 1px 0 rgb(var(--app-theme-foreground-rgb) / 0.22) inset,
-    0 10px 20px rgb(2 6 23 / 0.18);
+  padding: min(env(safe-area-inset-top, 0px), 4rem)
+    max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
+  background: var(--app-theme-color);
+  border-bottom: 1px solid rgb(0 0 0 / 0.12);
 }
 
-.app-top-chrome::after {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  content: '';
-  background:
-    linear-gradient(
-      90deg,
-      rgb(var(--app-theme-foreground-rgb) / 0.56),
-      transparent 42%
-    ),
-    rgb(var(--app-theme-foreground-rgb) / 0.18);
+.app-top-chrome .app-status-pill {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--app-chrome-surface);
+}
+
+.app-top-chrome .app-status-pill > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-top-chrome .app-header-button {
+  background: var(--app-chrome-surface);
+  border-color: var(--app-chrome-border);
+}
+
+.app-top-chrome .app-header-button:hover {
+  background: var(--app-chrome-raised);
+}
+
+.app-brand,
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.app-brand {
+  justify-self: center;
+  min-width: 0;
+}
+
+.app-brand-mark {
+  height: 1.75rem;
+  width: auto;
+}
+
+.app-header-actions {
+  justify-self: end;
+  flex-shrink: 0;
+}
+
+.app-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.app-status-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentcolor;
 }
 
 .app-bottom-menu {
+  inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.35rem 0.75rem;
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-  border-top: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.26);
-  background:
-    linear-gradient(
-      180deg,
-      rgb(var(--app-theme-foreground-rgb) / 0.08),
-      transparent 22px
-    ),
-    var(--app-theme-surface);
-  color: var(--app-theme-foreground);
-  box-shadow:
-    0 -2px 0 var(--app-theme-color),
-    0 -14px 30px rgb(2 6 23 / 0.18);
+  gap: 0.5rem;
+  color: var(--app-chrome-text);
+  pointer-events: none;
+}
+
+.app-bottom-menu > * {
+  pointer-events: auto;
 }
 
 .app-chrome-button {
-  border-radius: 6px !important;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)),
-    rgb(var(--app-theme-foreground-rgb) / 0.08);
-  border-color: rgb(var(--app-theme-foreground-rgb) / 0.44);
-  color: var(--app-theme-foreground);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.22) inset,
-    0 1px 2px rgb(0 0 0 / 0.24);
+  border-radius: var(--app-control-radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--app-chrome-text);
+  cursor: pointer;
 }
 
 .app-chrome-button:hover {
-  background-color: rgb(var(--app-theme-foreground-rgb) / 0.18);
-  border-color: rgb(var(--app-theme-foreground-rgb) / 0.62);
+  background: var(--app-chrome-raised);
+  border-color: var(--app-chrome-border);
 }
 
 .app-chrome-button:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--app-theme-color),
-    0 0 0 4px var(--app-theme-focus);
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 3px;
+}
+
+.app-header-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+.app-header-button .material-symbols-rounded {
+  font-size: 1.35rem;
 }
 
 .app-theme-badge {
@@ -260,72 +314,22 @@ main h3 {
 }
 
 .app-theme-status {
-  background-color: rgb(var(--app-theme-foreground-rgb) / 0.14);
-  border-color: rgb(var(--app-theme-foreground-rgb) / 0.48);
-  color: var(--app-theme-foreground);
-}
-
-.app-top-chrome .app-top-status {
-  top: calc(min(env(safe-area-inset-top, 0px), 4rem) + 0.75rem);
-  translate: 0 0 !important;
-  transform: none;
+  background-color: var(--app-chrome-raised);
+  border-color: var(--app-chrome-border);
+  color: var(--app-chrome-text);
 }
 
 .app-chrome-icon {
-  filter: var(--app-theme-icon-filter, invert(1));
+  filter: invert(1);
 }
 
 .app-theme-preset:has(input:checked) {
   border-color: var(--app-theme-color);
-  background:
-    linear-gradient(rgb(15 23 42 / 0.82), rgb(15 23 42 / 0.82)),
-    var(--app-theme-surface);
-}
-
-:root[data-app-theme-palette='multi'] .app-top-chrome::after {
-  background: linear-gradient(90deg, var(--app-theme-color-stops));
-}
-
-:root[data-app-theme-palette='multi'] .app-top-chrome {
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.2) inset,
-    0 3px 0 0 transparent,
-    0 10px 20px rgb(2 6 23 / 0.18);
-}
-
-:root[data-app-theme-palette='multi'] .app-chrome-button,
-:root[data-app-theme-palette='multi'] .app-bottom-chip,
-:root[data-app-theme-palette='multi'] .app-status-pill {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)),
-    rgb(15 23 42 / 0.82) !important;
-  border-color: rgb(255 255 255 / 0.34) !important;
-  color: #ffffff !important;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
-}
-
-:root[data-app-theme-palette='multi'] .app-chrome-button:hover {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08)),
-    rgb(15 23 42 / 0.92) !important;
-  border-color: rgb(255 255 255 / 0.5) !important;
-}
-
-:root[data-app-theme-palette='multi'] .app-chrome-subtle-text {
-  color: #ffffff;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
-}
-
-:root[data-app-theme-palette='multi'] .app-bottom-menu {
-  box-shadow:
-    0 -2px 0 var(--app-theme-color),
-    0 -5px 0 -2px #ff8c00,
-    0 -8px 0 -4px #ffed00,
-    0 -14px 30px rgb(2 6 23 / 0.18);
+  background: rgb(var(--app-theme-rgb) / 0.15);
 }
 
 .app-chrome-subtle-text {
-  color: rgb(var(--app-theme-foreground-rgb) / 0.9);
+  color: var(--app-chrome-muted);
 }
 
 [data-control-group] {
@@ -334,59 +338,103 @@ main h3 {
 }
 
 .app-bottom-status {
-  align-content: center;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
-  justify-items: center;
+  display: grid;
+  gap: 0.5rem;
+  margin-inline: 0.75rem;
 }
 
 .app-bottom-chip {
   font-family: var(--app-font-sans);
-  font-size: 0.7rem;
-  line-height: 1.15;
-}
-
-.app-bottom-chip.material-symbols-rounded {
-  font-family: 'Material Symbols Rounded';
-  font-size: 1.65rem;
-  font-weight: 400;
-}
-
-.app-status-pill {
-  cursor: default;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset;
-}
-
-.app-top-status {
-  color: var(--app-theme-foreground);
-  font-family: var(--app-font-sans);
-  letter-spacing: normal;
-}
-
-.app-top-status .material-symbols-rounded {
-  font-size: 1.35rem;
-  line-height: 1;
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .app-tracking-cluster {
-  display: flex;
-  grid-column: 2;
-  max-width: min(100%, 54rem);
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--app-chrome-border);
   border-radius: var(--app-panel-radius);
-  background: rgb(var(--app-theme-foreground-rgb) / 0.08);
-  padding: 0.25rem;
-  box-shadow: 0 0 0 1px rgb(var(--app-theme-foreground-rgb) / 0.18) inset;
+  background: var(--app-chrome-surface);
+  box-shadow: var(--app-chrome-shadow);
 }
 
-.app-tracking-cluster[style*='display: none'] {
-  display: none !important;
+.app-tracking-group-label {
+  font-family: 'Material Symbols Rounded';
+  color: var(--app-chrome-muted);
+  font-size: 1.5rem;
+}
+
+.app-tracking-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.app-tracking-caption,
+.app-tracking-title {
+  flex-basis: 100%;
+}
+
+.app-tracking-caption {
+  font-size: 0.6875rem;
+  color: var(--app-chrome-muted);
+}
+
+.app-tracking-title {
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.app-tracking-title .app-chip-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-tracking-stop {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 52px;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: #fda4af;
+  background: rgb(244 63 94 / 0.1);
+}
+
+.app-tracking-stop .material-symbols-rounded {
+  font-size: 1.25rem;
+}
+
+.app-mode-conflict-group {
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--app-control-radius);
+  background: var(--app-chrome-surface);
+  font-size: 0.75rem;
 }
 
 .app-bottom-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  justify-content: center;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem max(0.5rem, env(safe-area-inset-right))
+    calc(0.25rem + env(safe-area-inset-bottom, 0px))
+    max(0.5rem, env(safe-area-inset-left));
+  border: 1px solid var(--app-chrome-border);
+  background: var(--app-theme-color);
+  box-shadow: var(--app-chrome-shadow);
 }
 
 .app-action-button {
@@ -395,12 +443,10 @@ main h3 {
   align-items: center;
   justify-content: center;
   gap: 0.125rem;
-  width: clamp(2.75rem, 12vw, 3.25rem);
-  min-height: 2.5rem;
-  padding: 0.25rem;
-  border: 1px solid;
-  border-radius: 6px;
-  font-size: 0.85rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -409,79 +455,80 @@ main h3 {
 
 .app-action-button > :first-child {
   display: inline-flex;
-  height: 1.5rem;
+  height: 1.25rem;
   align-items: center;
   justify-content: center;
 }
 
 .app-action-button .material-symbols-rounded {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   line-height: 1;
 }
 
 .app-bottom-label {
-  font-size: 0.68rem;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 0.6875rem;
+  line-height: 1.1;
+  font-weight: 500;
   white-space: nowrap;
-  text-shadow: none;
-}
-
-.app-bottom-actions .app-chrome-button,
-.app-more-row {
-  text-shadow: none;
-}
-
-:root[data-app-theme-palette='multi'] .app-bottom-actions .app-chrome-button,
-:root[data-app-theme-palette='multi'] .app-more-row {
-  text-shadow: none;
 }
 
 .app-more-sheet {
   position: fixed;
-  inset: auto 0 0 0;
+  inset: auto 0 0;
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
+  max-height: min(80dvh, 32rem);
+  overflow-y: auto;
   margin: 0;
-  padding: 0.5rem 0.75rem;
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-  border: 0;
-  border-top: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.26);
-  background: var(--app-theme-surface);
-  color: var(--app-theme-foreground);
+  padding: 0.75rem max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-panel-radius) var(--app-panel-radius) 0 0;
+  background: var(--app-chrome-surface);
+  color: var(--app-chrome-text);
+  box-shadow: var(--app-chrome-shadow);
+}
+
+.app-more-sheet::backdrop {
+  background: rgb(2 6 23 / 0.3);
+}
+
+.app-more-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.app-more-heading h2 {
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .app-more-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
 }
 
 .app-more-row {
-  display: inline-flex;
-  flex-direction: column;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.125rem;
+  gap: 0.75rem;
   width: 100%;
-  min-height: 2.5rem;
-  padding: 0.25rem;
-  border: 1px solid;
-  border-radius: 6px;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  text-decoration: none;
 }
 
-.app-more-row > :first-child {
-  display: inline-flex;
-  height: 1.5rem;
-  align-items: center;
-  justify-content: center;
+.app-more-row .app-bottom-label {
+  font-size: 0.875rem;
 }
 
 .app-more-row .material-symbols-rounded {
   font-size: 1.35rem;
-  line-height: 1;
 }
 
 #toggle-random-tracking[aria-pressed='true'] {
@@ -650,138 +697,95 @@ main h3 {
 
 #tracking-status-text,
 #tracking-speed-text {
-  gap: 0.5rem;
-  padding-left: 0.45rem;
-  padding-right: 0.6rem;
-}
-
-#tracking-status {
-  overflow: hidden;
-}
-
-#tracking-label {
-  flex: 1 1 18rem;
-}
-
-#tracking-status-text {
-  flex: 1 1 14rem;
+  gap: 0.35rem;
+  padding: 0.25rem 0.4rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .app-status-chip {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-template-columns: max-content minmax(0, 1fr);
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 1.5rem;
-  line-height: 1;
-}
-
-.app-status-chip::before {
-  display: none;
 }
 
 .status-chip-icon {
-  font-family: 'Material Symbols Rounded';
-  font-feature-settings: 'liga';
-  font-size: 1.15rem;
-  font-weight: 400;
-  line-height: 1;
-  opacity: 0.72;
-  transform: translateY(0.01em);
-  align-self: center;
+  font-size: 1rem;
 }
 
 #tracking-speed-text {
+  display: inline-flex;
+  align-items: center;
   flex: 0 0 auto;
 }
 
-.app-mode-conflict-group {
-  grid-column: 3;
-  justify-self: start;
-}
-
 @media (max-width: 480px) {
-  .app-bottom-status {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: center;
-  }
-
   .app-tracking-cluster {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding: 0.75rem;
   }
 
   .app-tracking-group-label {
-    grid-column: 1;
-    align-self: center;
-  }
-
-  #tracking-status {
-    grid-column: 2;
-    display: grid;
-    flex: 1 1 auto;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.25rem;
-    overflow: hidden;
-  }
-
-  #tracking-label {
-    flex: none;
-    max-width: 100%;
-  }
-
-  #tracking-status-text {
-    flex: none;
-    max-width: 100%;
-  }
-
-  #tracking-speed-text {
     display: none;
-  }
-
-  #tracking-stop-btn {
-    grid-column: 3;
-  }
-
-  .app-mode-conflict-group {
-    grid-column: 1 / -1;
-    justify-self: center;
   }
 }
 
 @media (min-width: 768px) {
-  .app-bottom-actions {
-    flex-wrap: nowrap;
-    gap: clamp(0.5rem, 1vw, 0.75rem);
+  .app-bottom-menu {
+    inset: auto 0 max(1rem, env(safe-area-inset-bottom));
+    width: min(36rem, calc(100% - 2rem));
+    margin-inline: auto;
   }
 
-  #more-button {
-    display: none;
+  .app-bottom-status {
+    margin-inline: 0;
+  }
+
+  .app-bottom-actions {
+    width: max-content;
+    margin-inline: auto;
+    padding: 0.5rem;
+    border-radius: var(--app-panel-radius);
+  }
+
+  .app-action-button {
+    min-width: 5rem;
   }
 
   .app-more-sheet {
-    position: static;
-    display: flex;
-    width: auto;
-    max-width: none;
-    padding: 0;
-    border: 0;
-    background: none;
+    inset: auto 0 calc(var(--leaflet-bottom-offset, 84px) + 0.75rem);
+    width: 20rem;
+    max-width: calc(100% - 2rem);
+    margin-inline: auto;
+    padding: 0.75rem;
+    border-radius: var(--app-panel-radius);
+  }
+}
+
+@media (max-width: 480px) {
+  .app-top-chrome {
+    gap: 0.5rem;
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
   }
 
-  .app-more-grid {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: clamp(0.5rem, 1vw, 0.75rem);
+  .app-brand {
+    gap: 0.5rem;
   }
 
-  .app-more-row {
-    width: 3.5rem;
+  .app-header-actions {
+    gap: 0.25rem;
+  }
+
+  .app-status-pill {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.6875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-chrome-button {
+    transition: none;
   }
 }
 
@@ -818,8 +822,8 @@ main h3 {
   border: 0;
   background: transparent;
   overflow: visible;
-  color: rgb(226 232 240);
-  font-size: 0.75rem;
+  color: var(--app-chrome-text);
+  font-size: 0.875rem;
 }
 
 .app-modal[open] {
@@ -852,15 +856,13 @@ body:has(dialog[open]) {
   width: min(92vw, 480px);
   max-height: min(80vh, 640px);
   margin: 0;
-  padding: 1rem;
+  padding: 1.25rem;
   overflow: auto;
-  border: 1px solid rgb(255 255 255 / 0.15);
-  border-radius: 8px;
-  background: #111827;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-panel-radius);
+  background: var(--app-chrome-surface);
   outline: none;
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.42),
-    0 24px 60px rgb(0 0 0 / 0.44);
+  box-shadow: var(--app-chrome-shadow);
 }
 .app-modal--wide > [role='document'] {
   width: min(92vw, 560px);
@@ -868,6 +870,25 @@ body:has(dialog[open]) {
 
 .app-modal--compact > [role='document'] {
   width: min(92vw, 420px);
+}
+
+#alerts-modal > [role='document'] {
+  width: min(92vw, 760px);
+}
+
+.app-alerts-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.app-alerts-message {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .app-alerts-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 #resume-tracking-modal > [role='document'] {
@@ -914,7 +935,7 @@ body:has(dialog[open]) {
 #theme-modal .app-theme-preset,
 #counts-modal table,
 #alerts-modal [class*='rounded-lg'] {
-  border-radius: 6px !important;
+  border-radius: var(--app-control-radius) !important;
 }
 
 #info-modal section {
@@ -925,7 +946,7 @@ body:has(dialog[open]) {
 #theme-modal [class*='rounded-md'],
 #counts-modal tbody tr,
 #alerts-modal [class*='rounded-lg'] {
-  border-radius: 4px !important;
+  border-radius: var(--app-control-radius) !important;
 }
 
 .counts-pride-section {
@@ -991,15 +1012,15 @@ body:has(dialog[open]) {
 }
 
 /* ===== Third-party hooks: popup link ===== */
-.popup-link {
-  color: #1d4ed8;
+.leaflet-container .popup-link {
+  color: #93c5fd;
   text-decoration: none;
   font-weight: 600;
   transition: color 0.15s ease;
 }
 
-.popup-link:hover {
-  color: #1e3a8a;
+.leaflet-container .popup-link:hover {
+  color: #bfdbfe;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -1172,27 +1193,176 @@ body:has(dialog[open]) {
 }
 
 /* ===== Third-party hooks: Leaflet control overrides ===== */
-.leaflet-control-layers-overlays {
-  color: black !important;
+#map.leaflet-touch .leaflet-bar,
+#map .leaflet-bar,
+#map.leaflet-touch .leaflet-control-layers,
+#map .leaflet-control-layers {
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-control-radius);
+  background: var(--app-chrome-surface);
+  color: var(--app-chrome-text);
+  box-shadow: var(--app-chrome-shadow);
 }
 
-.leaflet-popup-content {
-  color: black !important;
-  margin: 10px 12px !important;
-  width: min(88vw, 360px) !important;
-  max-width: min(88vw, 360px) !important;
+#map .leaflet-bar a,
+#map.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  border-color: var(--app-chrome-border);
+  background: var(--app-chrome-surface);
+  color: var(--app-chrome-text);
 }
 
-.leaflet-popup-content-wrapper {
-  max-width: min(92vw, 380px) !important;
+#map .leaflet-bar a:first-child,
+#map.leaflet-touch .leaflet-bar a:first-child {
+  border-radius: var(--app-control-radius) var(--app-control-radius) 0 0;
+}
+
+#map .leaflet-bar a:last-child,
+#map.leaflet-touch .leaflet-bar a:last-child {
+  border-radius: 0 0 var(--app-control-radius) var(--app-control-radius);
+}
+
+#map .leaflet-bar a:hover {
+  background: var(--app-chrome-raised);
+  color: var(--app-chrome-text);
+}
+
+#map .leaflet-control-layers-expanded {
+  padding: 0.5rem;
+  max-width: calc(100vw - 5rem);
+}
+
+#map .leaflet-control-layers-list {
+  max-height: calc(
+    100dvh - var(--app-top-chrome-height) - var(--leaflet-bottom-offset, 84px) -
+      2rem
+  );
+  overflow-y: auto;
+}
+
+#map .leaflet-control-layers label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+#map .leaflet-control-layers label:hover {
+  background: var(--app-chrome-raised);
+}
+
+#map .leaflet-control-layers-selector {
+  accent-color: #c084fc;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.5rem;
+}
+
+.app-layer-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--app-chrome-text);
+}
+
+.app-layer-label .material-symbols-rounded {
+  font-size: 1.1rem;
+  color: var(--app-chrome-muted);
+}
+
+.app-layer-swatch {
+  width: 0.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+}
+
+#map .leaflet-bar a:focus-visible,
+#map .leaflet-control-layers-toggle:focus-visible,
+#map a.leaflet-popup-close-button:focus-visible,
+.popup-action-btn:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: -4px;
+}
+
+#map .leaflet-popup-content {
+  color: var(--app-chrome-text);
+  margin: 1rem !important;
+  width: min(calc(100vw - 4rem), 340px) !important;
+  max-width: min(calc(100vw - 4rem), 340px) !important;
+  max-height: min(65dvh, 32rem);
+  overflow-y: auto;
+}
+
+#map .leaflet-popup-content-wrapper {
+  max-width: calc(100vw - 2rem) !important;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-panel-radius);
+  background: var(--app-chrome-surface);
+  color: var(--app-chrome-text);
+  box-shadow: var(--app-chrome-shadow);
+}
+
+#map .leaflet-popup-tip {
+  background: var(--app-chrome-surface);
+}
+
+#map a.leaflet-popup-close-button {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--app-chrome-muted);
+}
+
+#map a.leaflet-popup-close-button:hover {
+  color: var(--app-chrome-text);
+}
+
+.popup-heading {
+  padding-right: 1.5rem;
+}
+
+.popup-destination {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--app-chrome-text);
+}
+
+.popup-metric {
+  padding: 0.6rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-control-radius);
+  background: var(--app-chrome-raised);
+}
+
+.popup-metric-label {
+  font-size: 0.6875rem;
+  color: var(--app-chrome-muted);
+}
+
+.popup-action-btn {
+  min-height: 44px;
 }
 
 .popup-content-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.popup-content-shell > * {
+  margin-block: 0;
 }
 
 .popup-content-shell--pride {
@@ -1201,7 +1371,8 @@ body:has(dialog[open]) {
   border: 3px solid transparent;
   border-radius: 6px;
   background:
-    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(var(--app-chrome-surface), var(--app-chrome-surface))
+      padding-box,
     conic-gradient(
         #e40303,
         #ff8c00,
@@ -1244,30 +1415,55 @@ body:has(dialog[open]) {
   border: 1px solid rgb(15 23 42 / 0.12);
   border-left: 4px solid #732982;
   border-radius: 4px;
-  background: linear-gradient(90deg, rgb(255 237 0 / 0.24), #ffffff);
+  background: var(--app-chrome-raised);
 }
 
-@media (max-width: 480px) {
-  .leaflet-popup-content {
-    width: min(90vw, 330px) !important;
-    max-width: min(90vw, 330px) !important;
-    margin: 8px 10px !important;
+#map .leaflet-control-layers-toggle {
+  background-image: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px !important;
+  height: 44px !important;
+  color: var(--app-chrome-text) !important;
+}
+
+#map .leaflet-control-layers-toggle::before {
+  content: 'layers';
+  font-family: 'Material Symbols Rounded';
+  font-feature-settings: 'liga';
+  font-size: 1.35rem;
+}
+
+#map .leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .app-modal--sheet {
+    padding: max(1rem, env(safe-area-inset-top)) 0 0;
   }
 
-  .popup-content-shell {
+  .app-modal--sheet[open] {
+    align-items: flex-end;
+  }
+
+  .app-modal--sheet > [role='document'] {
     width: 100%;
+    max-height: min(85dvh, 720px);
+    border-radius: var(--app-panel-radius) var(--app-panel-radius) 0 0;
+    padding: 1.25rem max(1rem, env(safe-area-inset-right))
+      max(1.25rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
   }
 }
 
-.leaflet-control-layers-toggle {
-  background-image: url('/images/icons/layers.svg') !important;
-  background-position: center !important;
-  background-size: 20px !important;
-  background-repeat: no-repeat !important;
-  padding-left: 20px !important;
-  width: 40px !important;
-  height: 40px !important;
-  line-height: 40px !important;
+.app-modal > [role='document'] > div:first-child {
+  position: sticky;
+  top: -1.25rem;
+  z-index: 2;
+  padding-block: 0.5rem;
+  background: var(--app-chrome-surface);
 }
 
 /* Third-party hooks: Leaflet bottom controls */
@@ -1325,5 +1521,6 @@ body:has(dialog[open]) {
   font-size: 0.875rem;
   letter-spacing: 0.02em;
   line-height: 1.4;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

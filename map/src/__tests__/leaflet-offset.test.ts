@@ -28,6 +28,21 @@ describe('syncLeafletBottomOffset', () => {
     ).toBe('104px')
   })
 
+  it('includes the floating dock bottom gap', () => {
+    document.body.innerHTML =
+      '<div id="bottom-menu" style="bottom: 24px"></div>'
+    const bottomMenu = document.getElementById('bottom-menu') as HTMLElement
+    Object.defineProperty(bottomMenu, 'getBoundingClientRect', {
+      value: () => ({ height: 68 })
+    })
+
+    syncLeafletBottomOffset()
+
+    expect(
+      document.documentElement.style.getPropertyValue('--leaflet-bottom-offset')
+    ).toBe('92px')
+  })
+
   it('falls back to default offset when bottom menu is missing', () => {
     document.body.innerHTML = ''
 

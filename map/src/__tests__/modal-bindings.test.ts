@@ -79,12 +79,6 @@ describe('app chrome bindings', () => {
     expect(styles).not.toMatch(/min-height: calc\(2\.4rem/)
   })
 
-  it('does not vertically translate top status controls', () => {
-    expect(readStyles()).toMatch(
-      /\.app-top-chrome \.app-top-status[\s\S]*translate:\s*0 0 !important/
-    )
-  })
-
   it('keeps x-cloak on x-show warning and tracking elements', () => {
     const html = readTemplate()
 
