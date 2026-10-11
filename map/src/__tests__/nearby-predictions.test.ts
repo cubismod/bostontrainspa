@@ -41,11 +41,35 @@ describe('Nearby MBTA arrival display', () => {
     expect(nearbyArrival(feature, prediction(31), now)).toBe('1 min')
   })
 
-  it('rounds half minutes up and switches to hours at 60 minutes', () => {
+  it('rounds half minutes up', () => {
     expect(nearbyArrival(feature, prediction(89), now)).toBe('1 min')
     expect(nearbyArrival(feature, prediction(90), now)).toBe('2 min')
-    expect(nearbyArrival(feature, prediction(3570), now)).toBe('1 hr')
-    expect(nearbyArrival(feature, prediction(4320), now)).toBe('1 hr 12 min')
+  })
+
+  it.each([0, 1, 2, 3, 4])(
+    'shows exactly ten minutes but hides longer predictions for route type %i',
+    (mode) => {
+      const response = prediction(600, mode)
+      response.data[0].attributes.departure_time = new Date(
+        now + 600000
+      ).toISOString()
+      expect(nearbyArrival(feature, response, now)).toBe(
+        mode === 2 ? '2:10 PM · Track 7' : '10 min'
+      )
+      response.data[0].attributes.arrival_time = new Date(
+        now + 601000
+      ).toISOString()
+      response.data[0].attributes.departure_time = new Date(
+        now + 601000
+      ).toISOString()
+      expect(nearbyArrival(feature, response, now)).toBe('')
+    }
+  )
+
+  it('also hides subway status messages when the known ETA exceeds ten minutes', () => {
+    const response = prediction(601)
+    response.data[0].attributes.status = 'Stopped 2 stops away'
+    expect(nearbyArrival(feature, response, now)).toBe('')
   })
 
   it('shows Boarding only for stopped subway vehicles within 90 seconds', () => {
@@ -67,10 +91,10 @@ describe('Nearby MBTA arrival display', () => {
   })
 
   it('shows commuter rail departure in Eastern time with status and track', () => {
-    const response = prediction(600, 2)
+    const response = prediction(540, 2)
     response.data[0].attributes.status = 'Boarding'
     expect(nearbyArrival(feature, response, now)).toBe(
-      '2:11 PM · Boarding · Track 7'
+      '2:10 PM · Boarding · Track 7'
     )
   })
 

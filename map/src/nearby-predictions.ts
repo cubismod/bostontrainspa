@@ -59,6 +59,12 @@ export function nearbyArrival(
   const subway = mode === 0 || mode === 1
   const bus = mode === 3
   const commuterRail = mode === 2
+  const displayTime = Date.parse(
+    (commuterRail
+      ? attrs.departure_time
+      : attrs.arrival_time || attrs.departure_time) || ''
+  )
+  if (displayTime - now > 10 * 60 * 1000) return ''
   if (subway && attrs.status) return attrs.status
   if (!attrs.departure_time) return ''
   const departure = Date.parse(attrs.departure_time)
@@ -85,9 +91,7 @@ export function nearbyArrival(
       .join(' · ')
   }
   const minutes = Math.max(1, Math.round(seconds / 60))
-  return minutes < 60
-    ? `${minutes} min`
-    : `${Math.floor(minutes / 60)} hr${minutes % 60 ? ` ${minutes % 60} min` : ''}`
+  return `${minutes} min`
 }
 
 export async function fetchNearbyPredictions(
