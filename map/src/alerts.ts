@@ -1,4 +1,5 @@
 import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
+import { return_colors } from './utils'
 
 export interface Alert {
   id: string
@@ -12,6 +13,36 @@ export interface Alert {
       activities?: string[]
     }>
   }
+}
+
+export function getAlertRouteHighlight(
+  entities: Alert['attributes']['informed_entity']
+): string {
+  const colors = new Set<string>()
+  for (const entity of entities) {
+    if (entity.route) {
+      const color = return_colors(entity.route)
+      if (color !== '#3e2426') colors.add(color)
+      else if (/^\d+$/.test(entity.route)) colors.add('#FFFF00')
+    } else {
+      // Heavy rail alone does not identify a line color.
+      const modeColors: Record<number, string> = {
+        0: return_colors('Green'),
+        2: return_colors('CR'),
+        3: '#FFFF00',
+        4: return_colors('Boat')
+      }
+      const color = modeColors[entity.route_type ?? -1]
+      if (color) colors.add(color)
+    }
+  }
+  const unique = Array.from(colors)
+  if (unique.length === 0) return ''
+  const stops = unique.map(
+    (color, index) =>
+      `${color} ${(index / unique.length) * 100}% ${((index + 1) / unique.length) * 100}%`
+  )
+  return `linear-gradient(180deg, ${stops.join(', ')})`
 }
 
 export function alertAffectsRoute(

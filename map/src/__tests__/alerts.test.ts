@@ -2,11 +2,55 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import {
   Alert,
+  getAlertRouteHighlight,
   fetchAlerts,
   getAlertsForRoute,
   formatAlertForPopup,
   alertSeverityToClass
 } from '../alerts'
+
+describe('alert route highlights', () => {
+  it.each([
+    ['Red', '#FA2D27'],
+    ['Mattapan', '#FA2D27'],
+    ['CR-Needham', '#7B388C'],
+    ['Green-B', '#008150'],
+    ['Orange', '#FD8A03'],
+    ['Blue', '#2F5DA6'],
+    ['SL1', '#9A9C9D'],
+    ['Boat-F4', '#0066FF'],
+    ['39', '#FFFF00']
+  ])('uses the route theme for %s', (route, color) => {
+    expect(getAlertRouteHighlight([{ route }])).toBe(
+      `linear-gradient(180deg, ${color} 0% 100%)`
+    )
+  })
+
+  it('shows distinct route colors once for shared alerts', () => {
+    expect(
+      getAlertRouteHighlight([
+        { route: 'Red' },
+        { route: 'CR-Needham' },
+        { route: 'CR-Lowell' }
+      ])
+    ).toBe('linear-gradient(180deg, #FA2D27 0% 50%, #7B388C 50% 100%)')
+  })
+
+  it('uses a commuter rail mode color when no specific route is provided', () => {
+    expect(getAlertRouteHighlight([{ route_type: 2 }])).toBe(
+      'linear-gradient(180deg, #7B388C 0% 100%)'
+    )
+  })
+
+  it('leaves notices without an identifiable theme uncolored', () => {
+    expect(getAlertRouteHighlight([])).toBe('')
+    expect(getAlertRouteHighlight([{}])).toBe('')
+    expect(getAlertRouteHighlight([{ route_type: 1 }])).toBe('')
+    expect(getAlertRouteHighlight([{ route: 'Unknown', route_type: 2 }])).toBe(
+      ''
+    )
+  })
+})
 
 const mockAlerts: Alert[] = [
   {

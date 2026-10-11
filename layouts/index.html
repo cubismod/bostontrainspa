@@ -1113,7 +1113,11 @@
             x-for="alert in $store.ui.alerts.filteredItems"
             :key="alert.id"
           >
-            <div class="app-alert-card" :class="alert.severityStyles">
+            <div
+              class="app-alert-card"
+              :class="[alert.severityStyles, { 'app-alert-card--route': alert.routeHighlight }]"
+              :style="alert.routeHighlight ? { '--app-alert-route-highlight': alert.routeHighlight } : {}"
+            >
               <div class="app-alert-meta">
                 <span
                   class="app-alert-severity"

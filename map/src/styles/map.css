@@ -1292,10 +1292,27 @@ body:has(dialog[open]) {
 }
 
 .app-alert-card {
+  position: relative;
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--app-chrome-border);
   border-radius: 0.5rem;
   background: rgb(255 255 255 / 0.02);
+}
+
+.app-alert-card--route {
+  padding-left: 1rem;
+}
+
+.app-alert-card--route::before {
+  position: absolute;
+  top: 0.625rem;
+  bottom: 0.625rem;
+  left: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--app-alert-route-highlight);
+  content: '';
+  pointer-events: none;
 }
 
 .app-alert-card--severe {

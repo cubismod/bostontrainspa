@@ -14,7 +14,7 @@ import { bindDialogTrigger, initDialogs } from './dialogs'
 import { isPrideVehicle } from './markers'
 import { getRouteDisplayName, niceStatus } from './utils'
 import type { VehicleFeature } from './types'
-import type { Alert } from './alerts'
+import { getAlertRouteHighlight, type Alert } from './alerts'
 
 type CountsByType = Record<string, Record<string, number>>
 
@@ -136,7 +136,10 @@ export function toAlertView(alert: AlertEntity): AlertView {
     severityText: severityMeta.text,
     severityStyles: severityMeta.styles,
     updatedAt,
-    informedEntities: alert.attributes?.informed_entity || []
+    informedEntities: alert.attributes?.informed_entity || [],
+    routeHighlight: getAlertRouteHighlight(
+      alert.attributes?.informed_entity || []
+    )
   }
 }
 
