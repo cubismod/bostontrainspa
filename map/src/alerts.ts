@@ -14,6 +14,35 @@ export interface Alert {
   }
 }
 
+export function alertAffectsRoute(
+  entities: Alert['attributes']['informed_entity'],
+  route: string
+): boolean {
+  if (!route) return true
+  const routeType =
+    route === 'Mattapan' || route.startsWith('Green')
+      ? 0
+      : ['Red', 'Orange', 'Blue'].includes(route)
+        ? 1
+        : route.startsWith('CR-')
+          ? 2
+          : route.startsWith('Boat-')
+            ? 4
+            : /^\d+$/.test(route) || route.startsWith('SL')
+              ? 3
+              : undefined
+  return entities.some((entity) => {
+    if (entity.route) {
+      return (
+        entity.route === route ||
+        (entity.route === 'Green' && route.startsWith('Green-')) ||
+        (route === 'Green' && entity.route.startsWith('Green-'))
+      )
+    }
+    return entity.route_type === undefined || entity.route_type === routeType
+  })
+}
+
 export async function fetchAlerts(baseUrl: string): Promise<Alert[]> {
   try {
     const res = await fetch(`${baseUrl}/alerts`)

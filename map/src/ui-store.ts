@@ -1,6 +1,8 @@
 import Alpine from 'alpinejs'
 
 import { APP_THEME_PRESET_GROUPS } from './app-theme'
+import { alertAffectsRoute, type Alert } from './alerts'
+import { getRouteDisplayName } from './utils'
 
 export type SseState = 'streaming' | 'connecting' | 'offline'
 
@@ -33,6 +35,7 @@ export interface AlertView {
   severityText: string
   severityStyles: string
   updatedAt: string
+  informedEntities: Alert['attributes']['informed_entity']
 }
 
 export interface NearestVehicleView {
@@ -120,6 +123,9 @@ export interface UiStoreState {
   alerts: {
     items: AlertView[]
     error: string
+    selectedRoute: string
+    readonly routeOptions: Array<{ id: string; label: string }>
+    readonly filteredItems: AlertView[]
   }
   nearbyVehicles: NearestVehicleView[]
   banner: {
@@ -219,7 +225,34 @@ export function createUiStoreState(): UiStoreState {
     },
     alerts: {
       items: [],
-      error: ''
+      error: '',
+      selectedRoute: '',
+      get routeOptions() {
+        const routes = new Set(
+          this.items.flatMap((alert) =>
+            alert.informedEntities.flatMap((entity) =>
+              entity.route ? [entity.route] : []
+            )
+          )
+        )
+        if (routes.has('Green')) {
+          for (const branch of ['Green-B', 'Green-C', 'Green-D', 'Green-E']) {
+            routes.add(branch)
+          }
+        }
+        if (this.selectedRoute) routes.add(this.selectedRoute)
+        return Array.from(routes, (id) => ({
+          id,
+          label: /^\d+$/.test(id) ? `Bus ${id}` : getRouteDisplayName(id)
+        })).sort((a, b) =>
+          a.label.localeCompare(b.label, undefined, { numeric: true })
+        )
+      },
+      get filteredItems() {
+        return this.items.filter((alert) =>
+          alertAffectsRoute(alert.informedEntities, this.selectedRoute)
+        )
+      }
     },
     nearbyVehicles: [],
     banner: {

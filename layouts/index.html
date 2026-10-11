@@ -1055,6 +1055,24 @@
       </div>
       <div class="app-modal-body">
         <div id="alerts-list" class="app-alerts-list">
+          <div class="app-alerts-filter">
+            <label for="alerts-route">Route</label>
+            <select id="alerts-route" x-model="$store.ui.alerts.selectedRoute">
+              <option value="">All routes</option>
+              <template
+                x-for="route in $store.ui.alerts.routeOptions"
+                :key="route.id"
+              >
+                <option :value="route.id" x-text="route.label"></option>
+              </template>
+            </select>
+            <span
+              class="text-xs text-slate-400"
+              role="status"
+              x-show="!$store.ui.alerts.error"
+              x-text="`${$store.ui.alerts.filteredItems.length} of ${$store.ui.alerts.items.length} alerts`"
+            ></span>
+          </div>
           <p
             class="app-alerts-message text-sm text-red-400"
             x-show="$store.ui.alerts.error"
@@ -1068,16 +1086,21 @@
           </p>
           <p
             class="app-alerts-message text-sm text-slate-400"
-            x-show="!$store.ui.alerts.error && $store.ui.alerts.items.length === 0"
+            x-show="!$store.ui.alerts.error && $store.ui.alerts.filteredItems.length === 0"
           >
             <span
               class="material-symbols-rounded align-[-0.2em]"
               aria-hidden="true"
               >check_circle</span
             >
-            No active alerts
+            <span
+              x-text="$store.ui.alerts.selectedRoute ? 'No active alerts for this route' : 'No active alerts'"
+            ></span>
           </p>
-          <template x-for="alert in $store.ui.alerts.items" :key="alert.id">
+          <template
+            x-for="alert in $store.ui.alerts.filteredItems"
+            :key="alert.id"
+          >
             <div class="app-alert-card" :class="alert.severityStyles">
               <div class="app-alert-meta">
                 <span

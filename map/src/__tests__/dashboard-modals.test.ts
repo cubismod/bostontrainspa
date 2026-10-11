@@ -4,8 +4,11 @@ import {
   buildCountsRows,
   buildPrideVehicleViews,
   getSeverityMeta,
-  normalizeAlertsResponse
+  normalizeAlertsResponse,
+  toAlertView
 } from '../dashboard-modals'
+import { createUiStoreState, setAlertsItems } from '../ui-store'
+import type { Alert } from '../alerts'
 
 describe('dashboard modal helpers', () => {
   beforeEach(() => {
@@ -99,5 +102,86 @@ describe('dashboard modal helpers', () => {
       styles: 'app-alert-card--info',
       text: 'Info'
     })
+  })
+
+  it('filters by informed routes, including shared and network notices', () => {
+    const state = createUiStoreState()
+    const alert = (
+      id: string,
+      informed_entity: Alert['attributes']['informed_entity']
+    ) => toAlertView({ id, attributes: { informed_entity } })
+    setAlertsItems(state, [
+      alert('branch', [{ route: 'Green-B', route_type: 0 }]),
+      alert('green', [{ route: 'Green' }]),
+      alert('shared', [{ route: 'Green-C' }, { route: 'Red' }]),
+      alert('light-rail', [{ route_type: 0 }]),
+      alert('network', [{}]),
+      toAlertView({ id: 'missing-routes' })
+    ])
+    expect(state.alerts.filteredItems).toHaveLength(6)
+    state.alerts.selectedRoute = 'Green-B'
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'branch',
+      'green',
+      'light-rail',
+      'network'
+    ])
+    state.alerts.selectedRoute = 'Red'
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'shared',
+      'network'
+    ])
+    state.alerts.selectedRoute = 'Green'
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'branch',
+      'green',
+      'shared',
+      'light-rail',
+      'network'
+    ])
+  })
+
+  it('names and deduplicates route options and preserves selection on refresh', () => {
+    const state = createUiStoreState()
+    setAlertsItems(state, [
+      toAlertView({
+        id: '1',
+        attributes: {
+          informed_entity: [
+            { route: 'Green' },
+            { route: 'Green' },
+            { route: 'CR-Needham' },
+            { route: '39' },
+            { route: 'Boat-F4' }
+          ]
+        }
+      })
+    ])
+    expect(state.alerts.routeOptions).toContainEqual({
+      id: '39',
+      label: 'Bus 39'
+    })
+    expect(state.alerts.routeOptions).toContainEqual({
+      id: 'CR-Needham',
+      label: 'Needham Line'
+    })
+    expect(state.alerts.routeOptions).toContainEqual({
+      id: 'Boat-F4',
+      label: 'Charlestown Ferry'
+    })
+    expect(
+      state.alerts.routeOptions.filter((route) => route.id === 'Green')
+    ).toHaveLength(1)
+    expect(state.alerts.routeOptions).toContainEqual({
+      id: 'Green-E',
+      label: 'Green Line E'
+    })
+    state.alerts.selectedRoute = 'CR-Needham'
+    setAlertsItems(state, [])
+    expect(state.alerts.selectedRoute).toBe('CR-Needham')
+    expect(state.alerts.routeOptions).toEqual([
+      { id: 'CR-Needham', label: 'Needham Line' }
+    ])
+    expect(state.alerts.filteredItems).toEqual([])
   })
 })

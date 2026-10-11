@@ -625,16 +625,33 @@ main h3 {
 
 .app-banner-track {
   position: relative;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin-left: 0.75rem;
+  margin-right: 2.75rem;
   height: 100%;
+  scrollbar-width: none;
 }
 
-.app-banner-track::after {
+.app-banner-track::-webkit-scrollbar {
+  display: none;
+}
+
+.app-banner-track:focus-visible {
+  outline: 2px solid var(--app-theme-foreground);
+  outline-offset: -2px;
+}
+
+.app-banner-track.is-scrolling {
+  overflow-x: hidden;
+}
+
+.app-banner-track.is-scrolling::after {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 6%;
+  width: 1.5rem;
   content: '';
   background: linear-gradient(90deg, transparent, var(--app-theme-color));
   pointer-events: none;
@@ -643,7 +660,29 @@ main h3 {
 .app-banner-slider {
   display: flex;
   width: max-content;
-  animation: app-banner-scroll 80s linear infinite;
+  height: 100%;
+}
+
+.app-banner-items {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.app-banner-repeat {
+  display: none;
+}
+
+.is-scrolling .app-banner-items {
+  padding-right: 1.5rem;
+}
+
+.is-scrolling .app-banner-repeat {
+  display: flex;
+}
+
+.is-scrolling .app-banner-slider {
+  animation: app-banner-scroll var(--banner-duration, 40s) linear infinite;
   will-change: transform;
 }
 
@@ -657,11 +696,16 @@ main h3 {
 }
 
 .app-banner-track:hover .app-banner-slider,
-.app-banner-slider:hover {
+.app-banner-track:focus-within .app-banner-slider {
   animation-play-state: paused;
 }
 
 .app-banner-msg {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 2.25rem;
+  white-space: nowrap;
   color: var(--app-theme-foreground);
   opacity: 0.92;
   letter-spacing: 0.01em;
@@ -700,8 +744,17 @@ main h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-banner-slider {
+  .is-scrolling .app-banner-slider {
     animation: none;
+  }
+
+  .app-banner-track.is-scrolling {
+    overflow-x: auto;
+  }
+
+  .is-scrolling .app-banner-repeat,
+  .app-banner-track.is-scrolling::after {
+    display: none;
   }
 }
 
@@ -1157,6 +1210,31 @@ body:has(dialog[open]) {
 .app-alerts-list {
   display: grid;
   gap: 0.5rem;
+}
+
+.app-alerts-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.app-alerts-filter select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-control-radius);
+  background: var(--app-chrome-bg, #0f172a);
+  color: var(--app-chrome-text);
+  color-scheme: dark;
+}
+
+.app-alerts-filter [role='status'] {
+  flex-basis: 100%;
 }
 
 .app-alerts-message {
