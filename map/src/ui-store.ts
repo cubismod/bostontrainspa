@@ -200,7 +200,7 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingOverlayVisible: true,
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
-    vehicleIconToggleLabel: 'Use Direction Triangles',
+    vehicleIconToggleLabel: 'Use Direction Arrows',
     clusteringToggleLabel: 'Disable Clustering',
     betaActive: false,
     betaToggleLabel: 'Enable Beta',

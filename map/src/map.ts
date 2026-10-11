@@ -1235,7 +1235,7 @@ const toggleVehicleIconsButton = getDomRefs().toggleVehicleIcons
 if (toggleVehicleIconsButton) {
   const getVehicleIconToggleLabel = () =>
     getVehicleIconMode() === 'vehicle'
-      ? 'Use Direction Triangles'
+      ? 'Use Direction Arrows'
       : 'Use Vehicle Icons'
 
   setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
