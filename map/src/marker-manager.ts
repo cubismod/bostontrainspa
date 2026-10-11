@@ -178,7 +178,6 @@ function getPopupContentHash(feature: VehicleFeature): string {
     p.headsign,
     p.speed,
     p.occupancy_status,
-    p.stop_eta,
     p.platform_prediction,
     p['stop-coordinates'],
     p['marker-color'],

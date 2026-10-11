@@ -48,13 +48,13 @@ const popupColorClasses: PopupColorClasses = {
 function vehicleStatusChipClass(status: string): string {
   switch (status) {
     case 'INCOMING_AT':
-      return 'bg-emerald-500/10 text-emerald-200'
+      return 'popup-status--incoming'
     case 'IN_TRANSIT_TO':
-      return 'bg-sky-500/10 text-sky-200'
+      return 'popup-status--moving'
     case 'STOPPED_AT':
-      return 'bg-slate-500/10 text-slate-200'
+      return 'popup-status--stopped'
     default:
-      return 'bg-slate-500/10 text-slate-200'
+      return 'popup-status--stopped'
   }
 }
 
@@ -516,7 +516,6 @@ type PopupVehicleState = {
   destination: string
   status: string
   vehicleId: string
-  eta: string
   speed: string
   occupancy: string
   platform: string
@@ -660,11 +659,6 @@ export function buildVehiclePopupContent(
     occupancy = sanitizePopupText(feature.properties['occupancy_status'])
   }
 
-  let eta = ''
-  if (feature.properties['stop_eta']) {
-    eta = sanitizePopupText(feature.properties['stop_eta'])
-  }
-
   let platform_prediction = ''
   if (
     !feature.properties.stop?.toLowerCase().includes('track') &&
@@ -684,7 +678,10 @@ export function buildVehiclePopupContent(
     }
   }
 
-  const routeAlerts = getAlertsForRoute(alerts, feature.properties.route || '')
+  const routeAlerts = getAlertsForRoute(
+    alerts,
+    feature.properties.route || ''
+  ).filter((alert) => alert.attributes.severity >= 7)
   const alertsHtml =
     routeAlerts.length > 0
       ? routeAlerts.map((a) => formatAlertForPopup(a)).join('')
@@ -718,7 +715,6 @@ export function buildVehiclePopupContent(
     ),
     status: niceStatus(feature.properties.status || ''),
     vehicleId: feature?.id ? sanitizePopupText(String(feature.id)) : '',
-    eta,
     speed,
     occupancy,
     platform: platform_prediction,
@@ -741,90 +737,69 @@ export function buildVehiclePopupContent(
   ).replace(/'/g, '%27')
 
   return sanitizePopupHtml(`<div class="${popupShellClass}" x-data="window.__popupState('${encodedState}')">
-    <div class="popup-heading mb-3 flex flex-wrap items-center gap-1.5">
-      <span class="inline-flex items-center" x-html="routeBadge"></span>
+    <div class="popup-heading">
+      <span class="popup-route" x-html="routeBadge"></span>
       <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
-    </div>
-    <div class="popup-destination" x-show="destination"><span class="text-slate-400">To </span><span x-text="destination"></span></div>
-    <div class="popup-pride-row mb-2" x-show="prideVehicle">
-      <span class="text-sm text-slate-100" x-text="prideDescription"></span>
-    </div>
-    <div class="rounded-lg border border-white/10 bg-white/5 p-2.5">
-      <div x-show="stopHtml" class="flex items-start gap-2">
-        <span class="material-symbols-rounded mt-0.5 text-[18px] text-slate-400">location_on</span>
-        <div class="min-w-0">
-          <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400" x-text="stopLabel"></div>
-          <div class="text-sm font-semibold text-slate-100"><span x-html="stopHtml"></span></div>
-        </div>
+      <div class="popup-destination" x-show="destination">
+        <span class="popup-caption">To</span>
+        <span class="popup-destination-name" x-text="destination"></span>
       </div>
     </div>
-    <div class="mt-2 grid grid-cols-2 gap-1">
-      <div class="popup-metric ${statusChipClass}">
-        <div class="flex items-center gap-0.5 opacity-70">
-          <span class="material-symbols-rounded text-[14px]">device_hub</span>
-          <span class="popup-metric-label font-medium">Status</span>
-        </div>
-        <div class="mt-1 text-sm font-semibold leading-tight" x-text="status"></div>
+    <div class="popup-pride-row" x-show="prideVehicle">
+      <span x-text="prideDescription"></span>
+    </div>
+    <div x-show="stopHtml || status" class="popup-stop">
+      <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
+      <div x-show="stopHtml" class="popup-stop-details">
+        <div class="popup-caption" x-text="stopLabel"></div>
+        <div class="popup-stop-name" x-html="stopHtml"></div>
       </div>
+      <span class="popup-status ${statusChipClass}">
+        <span class="popup-status-dot" aria-hidden="true"></span>
+        <span x-text="status"></span>
+      </span>
+    </div>
+    <div class="popup-metrics">
       <div x-show="speed" class="popup-metric">
-        <div class="flex items-center gap-0.5 text-slate-400">
-          <span class="material-symbols-rounded text-[14px]">speed</span>
-          <span class="popup-metric-label font-medium">Speed</span>
-        </div>
-        <div class="mt-1 text-sm font-semibold leading-tight text-slate-100" x-text="speed"></div>
-      </div>
-      <div x-show="eta" class="popup-metric">
-        <div class="flex items-center gap-0.5 text-emerald-300">
-          <span class="material-symbols-rounded text-[14px]">schedule</span>
-          <span class="popup-metric-label font-medium">ETA</span>
-        </div>
-        <div class="mt-1 text-sm font-semibold leading-tight text-emerald-200" x-text="eta"></div>
+        <div class="popup-metric-label"><span class="material-symbols-rounded" aria-hidden="true">speed</span>Speed</div>
+        <div class="popup-metric-value" x-text="speed"></div>
       </div>
       <div x-show="occupancy" class="popup-metric">
-        <div class="flex items-center gap-0.5 text-slate-400">
-          <span class="material-symbols-rounded text-[14px]">groups</span>
-          <span class="popup-metric-label font-medium">Occupancy</span>
-        </div>
-        <div class="mt-1 text-sm font-semibold leading-tight text-slate-100" x-text="occupancy"></div>
+        <div class="popup-metric-label"><span class="material-symbols-rounded" aria-hidden="true">groups</span>Occupancy</div>
+        <div class="popup-metric-value" x-text="occupancy"></div>
       </div>
       <div x-show="platform" class="popup-metric">
-        <div class="flex items-center gap-0.5 text-amber-300">
-          <span class="material-symbols-rounded text-[14px]">signpost</span>
-          <span class="popup-metric-label font-medium">Platform</span>
-        </div>
-        <div class="mt-1 text-sm font-semibold leading-tight text-amber-200" x-text="platform"></div>
+        <div class="popup-metric-label"><span class="material-symbols-rounded" aria-hidden="true">signpost</span>Platform</div>
+        <div class="popup-metric-value" x-text="platform"></div>
       </div>
       <div x-show="vehicleId" class="popup-metric">
-        <div class="flex items-center gap-0.5 text-slate-400">
-          <span class="material-symbols-rounded text-[14px]">tag</span>
-          <span class="popup-metric-label font-medium">Vehicle</span>
-        </div>
-        <div class="mt-1 text-sm font-semibold leading-tight text-slate-100" x-text="vehicleId"></div>
+        <div class="popup-metric-label"><span class="material-symbols-rounded" aria-hidden="true">tag</span>Vehicle</div>
+        <div class="popup-metric-value popup-vehicle-id" x-text="vehicleId"></div>
       </div>
     </div>
     <template x-if="alertsCount > 0">
-      <div class="mt-2">
-        <button @click.prevent="alertsVisible = !alertsVisible" class="flex w-full items-center gap-2 rounded-lg border border-amber-400/20 bg-amber-500/10 px-2.5 py-1.5 text-left text-amber-200 transition hover:bg-amber-500/20">
-          <span class="material-symbols-rounded text-[18px]">warning</span>
-          <span class="text-xs font-semibold uppercase tracking-wide">Service Alerts (<span x-text="alertsCount"></span>)</span>
-          <span class="ml-auto material-symbols-rounded text-[18px]" x-text="alertsVisible ? 'expand_less' : 'expand_more'"></span>
+      <div class="popup-alerts">
+        <button type="button" x-on:click.prevent="alertsVisible = !alertsVisible" :aria-expanded="alertsVisible" class="popup-alerts-toggle">
+          <span class="material-symbols-rounded" aria-hidden="true">warning</span>
+          <span>Service alerts (<span x-text="alertsCount"></span>)</span>
+          <span class="material-symbols-rounded popup-alerts-chevron" aria-hidden="true" x-text="alertsVisible ? 'expand_less' : 'expand_more'"></span>
         </button>
-        <div x-show="alertsVisible" x-transition class="mt-1.5 space-y-1" x-html="alertsHtml"></div>
+        <div x-show="alertsVisible" class="popup-alerts-content" x-html="alertsHtml"></div>
       </div>
     </template>
-    <div class="mt-2.5 flex items-center gap-1.5 text-xs text-slate-400">
-      <span class="material-symbols-rounded text-[14px]">update</span>
+    <div class="popup-updated">
+      <span class="material-symbols-rounded" aria-hidden="true">update</span>
       <span>Updated <span x-text="formattedUpdatedTime"></span></span>
     </div>
-    <div x-show="showTrack" class="mt-2">
-      <a href="#" x-show="trackAction === 'track-vehicle'" data-action="track-vehicle" :data-vehicle-id="id" class="popup-action-btn popup-action-btn--track flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition">
-        <span class="material-symbols-rounded text-[18px]">my_location</span>
+    <div x-show="showTrack" class="popup-actions">
+      <button type="button" x-show="trackAction === 'track-vehicle'" data-action="track-vehicle" :data-vehicle-id="id" class="popup-action-btn popup-action-btn--track">
+        <span class="material-symbols-rounded" aria-hidden="true">my_location</span>
         <span x-text="trackLabel"></span>
-      </a>
-      <a href="#" x-show="trackAction === 'untrack-vehicle'" data-action="untrack-vehicle" class="popup-action-btn popup-action-btn--untrack flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition">
-        <span class="material-symbols-rounded text-[18px]">location_disabled</span>
+      </button>
+      <button type="button" x-show="trackAction === 'untrack-vehicle'" data-action="untrack-vehicle" class="popup-action-btn popup-action-btn--untrack">
+        <span class="material-symbols-rounded" aria-hidden="true">location_disabled</span>
         <span x-text="trackLabel"></span>
-      </a>
+      </button>
     </div>
   </div>`)
 }
@@ -842,7 +817,21 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
       const stopName = feature.properties.name || 'Unknown Stop'
       layer.bindPopup(() => buildStopPopupContent(stopName))
     } else {
-      const popup = L.popup({ autoPan: true, closeOnEscapeKey: true })
+      const bottomOffset =
+        Number.parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            '--leaflet-bottom-offset'
+          )
+        ) || 56
+      const topOffset =
+        document.querySelector('.app-top-chrome')?.getBoundingClientRect()
+          .height || 60
+      const popup = L.popup({
+        autoPan: true,
+        closeOnEscapeKey: true,
+        autoPanPaddingTopLeft: L.point(16, topOffset + 16),
+        autoPanPaddingBottomRight: L.point(16, bottomOffset + 32)
+      })
       popup.setContent(buildVehiclePopupContent(feature, cachedAlerts))
       layer.bindPopup(popup)
     }
