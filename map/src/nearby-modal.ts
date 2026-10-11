@@ -9,6 +9,11 @@ import {
 } from './ui-store'
 import { closeDialog, openDialog } from './dialogs'
 import { getRouteDisplayName } from './utils'
+import {
+  fetchNearbyPredictions,
+  nearbyArrival,
+  type PredictionResponse
+} from './nearby-predictions'
 
 const AMTRAK_ROUTES = new Set([
   'Amtrak',
@@ -18,6 +23,8 @@ const AMTRAK_ROUTES = new Set([
 ])
 const MAX_RESULTS = 12
 const REFRESH_INTERVAL_MS = 3000
+const PREDICTION_REFRESH_MS = 15000
+const PREDICTION_MAX_AGE_MS = 45000
 
 function toVehicleView(
   feature: VehicleFeature,
@@ -37,7 +44,7 @@ function toVehicleView(
     markerColor: feature.properties?.['marker-color'] || '#888',
     headsign: feature.properties?.headsign || '',
     stop: feature.properties?.stop || '',
-    stopEta: feature.properties?.stop_eta || '',
+    stopEta: '',
     lat,
     lng,
     distance: dist,
@@ -60,9 +67,15 @@ export function initNearbyModal(
   if (!button || !modal) return
 
   let refreshTimer: ReturnType<typeof setInterval> | undefined
+  let predictionRequest: AbortController | undefined
+  let predictions: PredictionResponse = { data: [] }
+  let predictionsReceivedAt = 0
+  let predictionsRequestedAt = -Infinity
   const stopRefreshing = (): void => {
     if (refreshTimer !== undefined) clearInterval(refreshTimer)
     refreshTimer = undefined
+    predictionRequest?.abort()
+    predictionRequest = undefined
   }
   modal.addEventListener('close', stopRefreshing)
 
@@ -81,6 +94,9 @@ export function initNearbyModal(
 
   function showNearbyVehicles(center: L.LatLng): void {
     stopRefreshing()
+    predictions = { data: [] }
+    predictionsReceivedAt = 0
+    predictionsRequestedAt = -Infinity
     updateNearbyVehicles(center)
     openDialog('nearbyOpen')
     refreshTimer = setInterval(() => {
@@ -106,7 +122,50 @@ export function initNearbyModal(
     vehicles.sort((a, b) => a.distance - b.distance)
     const top = vehicles.slice(0, MAX_RESULTS)
 
+    const nearbyFeatures = features.filter((feature) =>
+      top.some((vehicle) => vehicle.id === String(feature.id))
+    )
+    if (Date.now() - predictionsReceivedAt < PREDICTION_MAX_AGE_MS) {
+      for (const vehicle of top) {
+        const feature = nearbyFeatures.find(
+          (feature) => String(feature.id) === vehicle.id
+        )
+        if (feature) vehicle.stopEta = nearbyArrival(feature, predictions)
+      }
+    }
+
     setNearestVehicles(getUiStoreState(), top)
+    const stopIds = [
+      ...new Set(
+        nearbyFeatures
+          .map((feature) => feature.properties.stop_id)
+          .filter((id): id is string => !!id)
+      )
+    ]
+    if (
+      stopIds.length &&
+      !predictionRequest &&
+      Date.now() - predictionsRequestedAt >= PREDICTION_REFRESH_MS
+    ) {
+      predictionsRequestedAt = Date.now()
+      const request = new AbortController()
+      predictionRequest = request
+      const timeout = setTimeout(() => request.abort(), 10000)
+      void fetchNearbyPredictions(stopIds, request.signal)
+        .then((response) => {
+          if (request.signal.aborted || !modal?.open) return
+          predictions = response
+          predictionsReceivedAt = Date.now()
+          updateNearbyVehicles(center)
+        })
+        .catch(() => {
+          // Keep recent predictions briefly during transient network failures.
+        })
+        .finally(() => {
+          clearTimeout(timeout)
+          if (predictionRequest === request) predictionRequest = undefined
+        })
+    }
   }
 
   modal.addEventListener('click', (e: MouseEvent) => {
