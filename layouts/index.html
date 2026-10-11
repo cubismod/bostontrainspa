@@ -628,28 +628,6 @@
             <div class="app-settings-list">
               <div class="app-setting-row">
                 <div class="min-w-0">
-                  <p class="text-sm font-medium text-slate-100">Dark mode</p>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">
-                    Use a darker base map.
-                  </p>
-                </div>
-                <button
-                  id="toggle-dark-mode"
-                  class="app-setting-control"
-                  :aria-label="$store.ui.darkModeToggleLabel"
-                  :title="$store.ui.darkModeToggleLabel"
-                  :aria-pressed="($store.ui.darkModeToggleLabel === 'Switch to light map').toString()"
-                  type="button"
-                >
-                  <span
-                    x-text="$store.ui.darkModeToggleLabel === 'Switch to light map' ? 'On' : 'Off'"
-                    >Off</span
-                  >
-                </button>
-              </div>
-
-              <div class="app-setting-row">
-                <div class="min-w-0">
                   <p class="text-sm font-medium text-slate-100">
                     Vehicle icons
                   </p>

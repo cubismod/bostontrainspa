@@ -102,7 +102,6 @@ export interface UiStoreState {
   mapLoadingOverlayVisible: boolean
   mapLoadingLabel: string
   mapStyleToggleLabel: string
-  darkModeToggleLabel: string
   vehicleIconToggleLabel: string
   clusteringToggleLabel: string
   betaActive: boolean
@@ -195,7 +194,6 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingOverlayVisible: true,
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
-    darkModeToggleLabel: 'Toggle Dark Mode',
     vehicleIconToggleLabel: 'Use Direction Triangles',
     clusteringToggleLabel: 'Disable Clustering',
     betaActive: false,
@@ -364,15 +362,6 @@ export function setMapStyleToggleLabel(
 ): boolean {
   if (state.mapStyleToggleLabel === label) return false
   state.mapStyleToggleLabel = label
-  return true
-}
-
-export function setDarkModeToggleLabel(
-  state: UiStoreState,
-  label: string
-): boolean {
-  if (state.darkModeToggleLabel === label) return false
-  state.darkModeToggleLabel = label
   return true
 }
 

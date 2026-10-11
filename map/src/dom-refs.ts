@@ -13,7 +13,6 @@ interface DomRefs {
   useOpenStreetMap: HTMLButtonElement | null
   useHybrid: HTMLButtonElement | null
   useOutdoor: HTMLButtonElement | null
-  toggleDarkMode: HTMLButtonElement | null
   toggleVehicleIcons: HTMLButtonElement | null
   toggleClustering: HTMLButtonElement | null
   toggleBeta: HTMLButtonElement | null
@@ -68,9 +67,6 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     useOutdoor: document.getElementById(
       'use-outdoor'
-    ) as HTMLButtonElement | null,
-    toggleDarkMode: document.getElementById(
-      'toggle-dark-mode'
     ) as HTMLButtonElement | null,
     toggleVehicleIcons: document.getElementById(
       'toggle-vehicle-icons'

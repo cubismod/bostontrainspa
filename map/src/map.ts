@@ -51,7 +51,6 @@ import {
   saveAppTheme,
   saveBeta,
   saveClustering,
-  saveColorMode,
   saveCustomAppThemeColor,
   saveMapStyle,
   saveVehicleIconMode,
@@ -110,7 +109,6 @@ import {
   setBetaActive,
   setBetaToggleLabel,
   setClusteringToggleLabel,
-  setDarkModeToggleLabel,
   setMapStyleToggleLabel,
   setModeConflictText,
   setCountsPrideVehicles,
@@ -770,9 +768,9 @@ const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
 const canUseMapTiler = hasMapTilerKey && !slowConnection
 
-let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
 const savedColorMode = getSavedColorMode()
-let manualDarkMode: boolean | null =
+const manualDarkMode: boolean | null =
   savedColorMode === 'dark' ? true : savedColorMode === 'light' ? false : null
 const getEffectiveDarkMode = () => manualDarkMode ?? isDarkMode
 const savedMapStyle = getSavedMapStyle()
@@ -1222,42 +1220,6 @@ if (useOutdoorButton) {
   updateMapStyleControls()
   useOutdoorButton.addEventListener('click', async () => {
     await applyBaseMapStyle('outdoor')
-  })
-}
-
-const toggleDarkModeButton = getDomRefs().toggleDarkMode
-if (toggleDarkModeButton) {
-  setDarkModeToggleLabel(
-    getUiStoreState(),
-    getEffectiveDarkMode() ? 'Switch to light map' : 'Switch to dark map'
-  )
-  toggleDarkModeButton.addEventListener('click', () => {
-    const current = getEffectiveDarkMode()
-    manualDarkMode = !current
-    const dark = !current
-    saveColorMode(dark ? 'dark' : 'light')
-
-    if (mapTilerLayer) {
-      if (selectedMapStyle === 'hybrid') {
-        mapTilerLayer.setStyle('hybrid-v4')
-      } else if (selectedMapStyle === 'outdoor') {
-        mapTilerLayer.setStyle('outdoor-v4')
-      } else {
-        const newStyle =
-          selectedMapStyle === 'streets'
-            ? dark
-              ? 'streets-v2-dark'
-              : 'streets-v2'
-            : dark
-              ? 'basic-v2-dark'
-              : 'basic-v2'
-        mapTilerLayer.setStyle(newStyle)
-      }
-    }
-    setDarkModeToggleLabel(
-      getUiStoreState(),
-      getEffectiveDarkMode() ? 'Switch to light map' : 'Switch to dark map'
-    )
   })
 }
 
