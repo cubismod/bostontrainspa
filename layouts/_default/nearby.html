@@ -6,6 +6,7 @@
   <main id="nearby-page" class="nearby-page" aria-labelledby="nearby-title">
     <header class="nearby-intro">
       <h1 id="nearby-title" class="app-modal-title">{{ .Title }}</h1>
+      {{ partial "nearby-clock.html" . }}
       <p class="app-modal-description nearby-help">
         Select a vehicle to track it on the map.
       </p>

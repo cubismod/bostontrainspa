@@ -52,7 +52,7 @@ describe('standalone nearby page', () => {
     expect(client.start).toHaveBeenCalledOnce()
     expect(
       document.getElementById('nearby-location-status')?.textContent
-    ).toContain('central Boston')
+    ).toContain('Central Boston')
     client.callbacks!.setLatestFeatures([
       vehicle('far', -71.2),
       vehicle('near', -71.05236),
@@ -112,7 +112,7 @@ describe('standalone nearby page', () => {
     success!({ coords: { latitude: 0, longitude: 0 } } as GeolocationPosition)
     expect(
       document.getElementById('nearby-location-status')?.textContent
-    ).toContain('central Boston')
+    ).toContain('Central Boston')
   })
 
   it('stops and restarts the stream when leaving and restoring the page', () => {

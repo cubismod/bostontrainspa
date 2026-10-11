@@ -25,6 +25,12 @@ const PAGE_SIZE = 12
 const REFRESH_INTERVAL_MS = 3000
 const PREDICTION_REFRESH_MS = 15000
 const PREDICTION_MAX_AGE_MS = 45000
+const currentClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZoneName: 'short'
+})
 
 function toVehicleView(
   feature: VehicleFeature,
@@ -65,11 +71,13 @@ export function createNearbyView(
   stop: () => void
 } {
   const nearbyAnimations = initNearbyAnimations(root)
+  const clock = root.querySelector<HTMLTimeElement>('[data-nearby-clock]')
   let active = false
   let resultLimit = PAGE_SIZE
   let totalResults = 0
   let center: Pick<LatLng, 'lat' | 'lng'> = { lat: 0, lng: 0 }
   let refreshTimer: ReturnType<typeof setInterval> | undefined
+  let clockTimer: ReturnType<typeof setInterval> | undefined
   let predictionRequest: AbortController | undefined
   let predictions: PredictionResponse = { data: [] }
   let predictionsReceivedAt = 0
@@ -79,6 +87,8 @@ export function createNearbyView(
     nearbyAnimations.stop()
     if (refreshTimer !== undefined) clearInterval(refreshTimer)
     refreshTimer = undefined
+    if (clockTimer !== undefined) clearInterval(clockTimer)
+    clockTimer = undefined
     predictionRequest?.abort()
     predictionRequest = undefined
   }
@@ -86,6 +96,8 @@ export function createNearbyView(
     stopRefreshing()
     center = nextCenter
     active = true
+    updateClock()
+    if (clock) clockTimer = setInterval(updateClock, 1000)
     predictions = { data: [] }
     predictionsReceivedAt = 0
     predictionsRequestedAt = -Infinity
@@ -94,6 +106,13 @@ export function createNearbyView(
     refreshTimer = setInterval(() => {
       refresh()
     }, REFRESH_INTERVAL_MS)
+  }
+
+  function updateClock(): void {
+    if (!clock) return
+    const now = new Date()
+    clock.textContent = currentClock.format(now)
+    clock.dateTime = now.toISOString()
   }
 
   function refresh(): void {
