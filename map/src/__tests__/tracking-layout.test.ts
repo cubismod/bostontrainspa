@@ -7,7 +7,7 @@ const templatePath = resolve(process.cwd(), '../layouts/index.html')
 const stylesheetPath = resolve(process.cwd(), 'src/styles/map.css')
 
 describe('tracking bottom bar layout', () => {
-  it('renders status and speed as their own rounded rectangles', () => {
+  it('renders status and speed as compact metadata', () => {
     const html = readFileSync(templatePath, 'utf8')
 
     const trackingContainer = html.match(
@@ -21,8 +21,10 @@ describe('tracking bottom bar layout', () => {
     )
 
     expect(trackingContainer?.[1]).not.toContain('rounded-full')
-    expect(statusBadge?.[1]).toContain('rounded-md')
-    expect(speedBadge?.[1]).toContain('rounded-md')
+    expect(statusBadge?.[1]).toContain('app-tracking-meta')
+    expect(statusBadge?.[1]).not.toContain('border')
+    expect(speedBadge?.[1]).toContain('app-tracking-meta')
+    expect(speedBadge?.[1]).not.toContain('border')
   })
 
   it('keeps secondary actions in a floating popover on desktop', () => {

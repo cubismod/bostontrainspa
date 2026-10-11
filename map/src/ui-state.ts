@@ -79,14 +79,8 @@ const setTrackingDisplay = (
   if (speedTier === 'fast') speedClasses = speedFastClasses.join(' ')
   if (speedTier === 'very-fast') speedClasses = speedVeryFastClasses.join(' ')
 
-  let statusIcon = 'place'
-  let statusClass = ''
-  if (statusType === 'STOPPED_AT') {
-    statusIcon = 'stop_circle'
-  } else if (statusType === 'IN_TRANSIT_TO' || statusType === 'INCOMING_AT') {
-    statusIcon = 'play_circle'
-    statusClass = 'transit'
-  }
+  const statusIcon = 'location_on'
+  const statusClass = ''
 
   const stopPrefix =
     statusType === 'STOPPED_AT'
