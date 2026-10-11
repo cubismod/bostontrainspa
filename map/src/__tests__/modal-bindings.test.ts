@@ -2,12 +2,19 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+import Alpine from 'alpinejs'
 
 const templatePath = resolve(process.cwd(), '../layouts/index.html')
 const stylesPath = resolve(process.cwd(), 'src/styles/map.css')
 
 const readTemplate = (): string => readFileSync(templatePath, 'utf8')
 const readStyles = (): string => readFileSync(stylesPath, 'utf8')
+
+const alpineRenderer = Alpine as typeof Alpine & {
+  initTree(element: HTMLElement): void
+  destroyTree(element: HTMLElement): void
+  nextTick(): Promise<void>
+}
 
 const DIALOG_KEYS = [
   'infoOpen',
@@ -20,6 +27,51 @@ const DIALOG_KEYS = [
 ]
 
 describe('app chrome bindings', () => {
+  it.each(['linear-gradient(180deg, #7B388C 0% 100%)', ''])(
+    'renders alert route accent classes with Alpine (%s)',
+    async (routeHighlight) => {
+      const parsed = new DOMParser().parseFromString(
+        readTemplate(),
+        'text/html'
+      )
+      const template = parsed.querySelector<HTMLTemplateElement>(
+        '#alerts-list template[x-for="alert in $store.ui.alerts.filteredItems"]'
+      )!
+      const card = document.importNode(
+        template.content.querySelector<HTMLElement>('.app-alert-card')!,
+        true
+      )
+      card.setAttribute(
+        'x-data',
+        JSON.stringify({
+          alert: {
+            severityStyles: 'app-alert-card--warning',
+            routeHighlight,
+            severityText: 'Warning',
+            header: 'Worcester Line delay',
+            updatedAt: ''
+          }
+        })
+      )
+      document.body.appendChild(card)
+      try {
+        alpineRenderer.initTree(card)
+        await alpineRenderer.nextTick()
+        expect(card.classList.contains('app-alert-card--warning')).toBe(true)
+        expect(card.classList.contains('app-alert-card--route')).toBe(
+          Boolean(routeHighlight)
+        )
+        expect(card.className).not.toContain('[object Object]')
+        expect(card.style.getPropertyValue('--app-alert-route-highlight')).toBe(
+          routeHighlight
+        )
+      } finally {
+        alpineRenderer.destroyTree(card)
+        card.remove()
+      }
+    }
+  )
+
   it('defines a global x-cloak style', () => {
     expect(readTemplate()).toContain('[x-cloak]')
   })

@@ -1115,7 +1115,7 @@
           >
             <div
               class="app-alert-card"
-              :class="[alert.severityStyles, { 'app-alert-card--route': alert.routeHighlight }]"
+              :class="`${alert.severityStyles}${alert.routeHighlight ? ' app-alert-card--route' : ''}`"
               :style="alert.routeHighlight ? { '--app-alert-route-highlight': alert.routeHighlight } : {}"
             >
               <div class="app-alert-meta">
