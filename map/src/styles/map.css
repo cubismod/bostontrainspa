@@ -1213,28 +1213,77 @@ body:has(dialog[open]) {
 }
 
 .app-alerts-filter {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--app-chrome-border);
+}
+
+.app-alerts-filter-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
+  color: var(--app-chrome-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.app-alerts-filter-heading label {
+  color: var(--app-chrome-text);
+  font-weight: 600;
+}
+
+.app-alerts-route-control {
+  position: relative;
+}
+
+.app-alerts-route-control > .material-symbols-rounded {
+  position: absolute;
+  top: 50%;
+  color: var(--app-chrome-muted);
+  font-size: 1.125rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.app-alerts-route-control > .material-symbols-rounded:first-child {
+  left: 0.875rem;
+}
+
+.app-alerts-route-control > .material-symbols-rounded:last-child {
+  right: 0.875rem;
 }
 
 .app-alerts-filter select {
-  flex: 1;
+  appearance: none;
+  display: block;
+  width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 0.5rem;
+  min-height: 48px;
+  padding: 0.75rem 2.75rem;
   border: 1px solid var(--app-chrome-border);
   border-radius: var(--app-control-radius);
-  background: var(--app-chrome-bg, #0f172a);
+  background: var(--app-chrome-raised);
   color: var(--app-chrome-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
   color-scheme: dark;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
 }
 
-.app-alerts-filter [role='status'] {
-  flex-basis: 100%;
+.app-alerts-filter select:hover {
+  border-color: var(--app-chrome-muted);
+}
+
+.app-alerts-filter select:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 2px;
 }
 
 .app-alerts-message {
