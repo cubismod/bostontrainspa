@@ -72,16 +72,19 @@ describe('Nearby MBTA arrival display', () => {
     expect(nearbyArrival(feature, response, now)).toBe('')
   })
 
-  it('shows Boarding only for stopped subway vehicles within 90 seconds', () => {
-    const stopped = {
-      ...feature,
-      properties: { ...feature.properties, status: 'STOPPED_AT' }
+  it.each([0, 1, 2, 3, 4])(
+    'hides the arrival badge for stopped vehicles of route type %i',
+    (mode) => {
+      const stopped = {
+        ...feature,
+        properties: { ...feature.properties, status: 'STOPPED_AT' }
+      }
+      const response = prediction(60, mode)
+      response.data[0].attributes.status = 'Boarding'
+      expect(nearbyArrival(stopped, response, now)).toBe('')
+      expect(nearbyArrival(stopped, prediction(30, mode), now)).toBe('')
     }
-    expect(nearbyArrival(stopped, prediction(90), now)).toBe('Boarding')
-    expect(nearbyArrival(stopped, prediction(91), now)).toBe('2 min')
-    expect(nearbyArrival(stopped, prediction(30), now)).toBe('Arriving')
-    expect(nearbyArrival(stopped, prediction(60, 3), now)).toBe('1 min')
-  })
+  )
 
   it('shows subway prediction status ahead of countdown or departure checks', () => {
     const response = prediction(600)
@@ -125,12 +128,11 @@ describe('Nearby MBTA arrival display', () => {
       ...feature,
       properties: {
         ...feature.properties,
-        parent_stop_id: 'station-1',
-        status: 'STOPPED_AT'
+        parent_stop_id: 'station-1'
       }
     }
     const response = prediction(60)
     response.data[0].relationships!.stop.data = { id: 'station-1' }
-    expect(nearbyArrival(platformFeature, response, now)).toBe('Boarding')
+    expect(nearbyArrival(platformFeature, response, now)).toBe('1 min')
   })
 })

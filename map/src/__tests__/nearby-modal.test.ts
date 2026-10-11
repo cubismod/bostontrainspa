@@ -214,7 +214,13 @@ describe('nearby modal', () => {
     await vi.advanceTimersByTimeAsync(3000)
     expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('1 min')
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(12000)
+    feature.properties.status = 'STOPPED_AT'
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('')
+    feature.properties.status = 'IN_TRANSIT_TO'
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('1 min')
+    await vi.advanceTimersByTimeAsync(6000)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     const signal = fetchMock.mock.calls[1][1].signal as AbortSignal
     expect(signal.aborted).toBe(false)

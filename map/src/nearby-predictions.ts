@@ -31,6 +31,7 @@ export function nearbyArrival(
   response: PredictionResponse,
   now = Date.now()
 ): string {
+  if (feature.properties.status === 'STOPPED_AT') return ''
   const stopId = feature.properties.stop_id
   if (!stopId) return ''
   const predictions = response.data.filter(
@@ -74,9 +75,6 @@ export function nearbyArrival(
   if (subway && seconds < 0) return ''
   if (departure < now) return ''
   if ((subway || bus) && seconds <= 30) return bus ? 'Now' : 'Arriving'
-  if (subway && feature.properties.status === 'STOPPED_AT' && seconds <= 90) {
-    return 'Boarding'
-  }
   if (commuterRail) {
     const stop = response.included?.find(
       (item) => item.type === 'stop' && item.id === stopId
