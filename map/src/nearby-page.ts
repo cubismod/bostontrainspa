@@ -62,8 +62,7 @@ export function initNearbyPage(): () => void {
     const fallback = (): void => {
       if (disposed || request !== locationRequest) return
       locate.disabled = false
-      status.textContent =
-        'Location unavailable. Showing vehicles near central Boston. Allow location access and try again.'
+      status.textContent = 'Central Boston · location unavailable'
       center = { lat: 42.36565, lng: -71.05236 }
       nearby.start(center)
     }
@@ -79,7 +78,7 @@ export function initNearbyPage(): () => void {
           lng: position.coords.longitude
         }
         locate.disabled = false
-        status.textContent = 'Showing vehicles closest to your location.'
+        status.textContent = 'Near your location'
         nearby.start(center)
       },
       fallback,
