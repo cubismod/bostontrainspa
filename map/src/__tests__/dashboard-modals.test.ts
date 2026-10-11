@@ -3,7 +3,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import {
   buildCountsRows,
   buildPrideVehicleViews,
-  getSeverityMeta,
   normalizeAlertsResponse,
   toAlertView
 } from '../dashboard-modals'
@@ -87,21 +86,6 @@ describe('dashboard modal helpers', () => {
     expect(normalizeAlertsResponse(list)).toEqual(list)
     expect(normalizeAlertsResponse({ data: list })).toEqual(list)
     expect(normalizeAlertsResponse({ nope: true })).toEqual([])
-  })
-
-  it('returns severity display metadata', () => {
-    expect(getSeverityMeta(7)).toEqual({
-      styles: 'app-alert-card--severe',
-      text: 'Severe'
-    })
-    expect(getSeverityMeta(4)).toEqual({
-      styles: 'app-alert-card--warning',
-      text: 'Warning'
-    })
-    expect(getSeverityMeta(1)).toEqual({
-      styles: 'app-alert-card--info',
-      text: 'Info'
-    })
   })
 
   it('builds deduplicated named route chips, with colors and neutral unknown routes', () => {

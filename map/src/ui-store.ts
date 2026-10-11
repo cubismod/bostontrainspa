@@ -32,8 +32,6 @@ export interface AlertView {
   id: string
   header: string
   effect: string
-  severityText: string
-  severityStyles: string
   updatedAt: string
   informedEntities: Alert['attributes']['informed_entity']
   routeHighlight: string

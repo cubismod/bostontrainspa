@@ -1115,34 +1115,25 @@
           >
             <div
               class="app-alert-card"
-              :class="`${alert.severityStyles}${alert.routeHighlight ? ' app-alert-card--route' : ''}`"
+              :class="{ 'app-alert-card--route': alert.routeHighlight }"
               :style="alert.routeHighlight ? { '--app-alert-route-highlight': alert.routeHighlight } : {}"
             >
-              <div class="app-alert-meta">
-                <span
-                  class="app-alert-severity"
-                  x-text="alert.severityText"
-                ></span>
-                <div class="app-alert-content">
-                  <div
-                    class="app-alert-routes"
-                    x-show="alert.routes.length > 0"
-                  >
-                    <template x-for="route in alert.routes" :key="route.id">
-                      <span
-                        class="app-alert-route-chip"
-                        :style="{ '--app-alert-route-color': route.color }"
-                        x-text="route.label"
-                      ></span>
-                    </template>
-                  </div>
-                  <span class="app-alert-heading" x-text="alert.header"></span>
-                  <span
-                    class="app-alert-updated"
-                    x-show="alert.updatedAt"
-                    x-text="alert.updatedAt"
-                  ></span>
+              <div class="app-alert-content">
+                <div class="app-alert-routes" x-show="alert.routes.length > 0">
+                  <template x-for="route in alert.routes" :key="route.id">
+                    <span
+                      class="app-alert-route-chip"
+                      :style="{ '--app-alert-route-color': route.color }"
+                      x-text="route.label"
+                    ></span>
+                  </template>
                 </div>
+                <span class="app-alert-heading" x-text="alert.header"></span>
+                <span
+                  class="app-alert-updated"
+                  x-show="alert.updatedAt"
+                  x-text="alert.updatedAt"
+                ></span>
               </div>
             </div>
           </template>

@@ -45,7 +45,6 @@ describe('app chrome bindings', () => {
         'x-data',
         JSON.stringify({
           alert: {
-            severityStyles: 'app-alert-card--warning',
             routeHighlight,
             routes: [
               {
@@ -54,7 +53,6 @@ describe('app chrome bindings', () => {
                 color: '#7B388C'
               }
             ],
-            severityText: 'Warning',
             header: 'Worcester Line delay',
             updatedAt: ''
           }
@@ -64,7 +62,6 @@ describe('app chrome bindings', () => {
       try {
         alpineRenderer.initTree(card)
         await alpineRenderer.nextTick()
-        expect(card.classList.contains('app-alert-card--warning')).toBe(true)
         expect(card.classList.contains('app-alert-card--route')).toBe(
           Boolean(routeHighlight)
         )

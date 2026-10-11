@@ -91,19 +91,6 @@ export function normalizeAlertsResponse(data: unknown): AlertEntity[] {
   return []
 }
 
-export function getSeverityMeta(severity: number): {
-  styles: string
-  text: string
-} {
-  if (severity >= 7) {
-    return { styles: 'app-alert-card--severe', text: 'Severe' }
-  }
-  if (severity >= 4) {
-    return { styles: 'app-alert-card--warning', text: 'Warning' }
-  }
-  return { styles: 'app-alert-card--info', text: 'Info' }
-}
-
 function formatRelativeAlertTime(timestamp: string): string {
   const parsed = Date.parse(timestamp)
   if (Number.isNaN(parsed)) return ''
@@ -124,8 +111,6 @@ function toCountsTotals(data: unknown): CountsTotals {
 }
 
 export function toAlertView(alert: AlertEntity): AlertView {
-  const severity = alert.attributes?.severity || 0
-  const severityMeta = getSeverityMeta(severity)
   const updatedAt = alert.attributes?.updated_at
     ? formatRelativeAlertTime(alert.attributes.updated_at)
     : ''
@@ -133,8 +118,6 @@ export function toAlertView(alert: AlertEntity): AlertView {
     id: alert.id || `${alert.attributes?.header || 'alert'}-${updatedAt}`,
     header: alert.attributes?.header || 'Alert',
     effect: alert.attributes?.effect || '',
-    severityText: severityMeta.text,
-    severityStyles: severityMeta.styles,
     updatedAt,
     informedEntities: alert.attributes?.informed_entity || [],
     routes: Array.from(
