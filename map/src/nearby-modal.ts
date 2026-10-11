@@ -17,6 +17,7 @@ const AMTRAK_ROUTES = new Set([
   'Downeaster'
 ])
 const MAX_RESULTS = 12
+const REFRESH_INTERVAL_MS = 3000
 
 function toVehicleView(
   feature: VehicleFeature,
@@ -53,8 +54,17 @@ export function initNearbyModal(
   const button = document.getElementById(
     'nearby-button'
   ) as HTMLButtonElement | null
-  const modal = document.getElementById('nearby-modal') as HTMLElement | null
+  const modal = document.getElementById(
+    'nearby-modal'
+  ) as HTMLDialogElement | null
   if (!button || !modal) return
+
+  let refreshTimer: ReturnType<typeof setInterval> | undefined
+  const stopRefreshing = (): void => {
+    if (refreshTimer !== undefined) clearInterval(refreshTimer)
+    refreshTimer = undefined
+  }
+  modal.addEventListener('close', stopRefreshing)
 
   button.addEventListener('click', () => {
     navigator.geolocation.getCurrentPosition(
@@ -70,6 +80,19 @@ export function initNearbyModal(
   })
 
   function showNearbyVehicles(center: L.LatLng): void {
+    stopRefreshing()
+    updateNearbyVehicles(center)
+    openDialog('nearbyOpen')
+    refreshTimer = setInterval(() => {
+      if (!modal?.open) {
+        stopRefreshing()
+        return
+      }
+      updateNearbyVehicles(center)
+    }, REFRESH_INTERVAL_MS)
+  }
+
+  function updateNearbyVehicles(center: L.LatLng): void {
     const features = getFeatures()
 
     const vehicles: NearestVehicleView[] = []
@@ -84,7 +107,6 @@ export function initNearbyModal(
     const top = vehicles.slice(0, MAX_RESULTS)
 
     setNearestVehicles(getUiStoreState(), top)
-    openDialog('nearbyOpen')
   }
 
   modal.addEventListener('click', (e: MouseEvent) => {
