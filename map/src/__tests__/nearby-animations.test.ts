@@ -46,10 +46,10 @@ describe('Nearby refresh animations', () => {
     vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
       {}
     ] as unknown as DOMRectList)
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
       function (this: HTMLElement) {
         const rows = [...document.querySelectorAll('[data-vehicle-id]')]
-        return { top: rows.indexOf(this) * 50 } as DOMRect
+        return rows.indexOf(this) * 50
       }
     )
     document.body.innerHTML = `<dialog open><div id="nearby-list">
@@ -90,7 +90,7 @@ describe('Nearby refresh animations', () => {
     await flush()
     expect(played).toHaveLength(1)
     expect(played[0].element).toBe(arrival)
-    expect(played[0].keyframes).toEqual([{ opacity: 0.45 }, { opacity: 1 }])
+    expect(played[0].keyframes).toEqual([{ opacity: 0.85 }, { opacity: 1 }])
   })
 
   it('slides existing rows to their new order', async () => {
@@ -110,8 +110,8 @@ describe('Nearby refresh animations', () => {
     expect(played).toHaveLength(1)
     expect(played[0].element).toBe(row)
     expect(played[0].keyframes[0]).toEqual({
-      opacity: 0,
-      transform: 'translateY(6px)'
+      opacity: 0.75,
+      transform: 'translateY(3px)'
     })
   })
 
@@ -120,6 +120,32 @@ describe('Nearby refresh animations', () => {
     modal.querySelector<HTMLElement>(
       '[data-nearby-field="arrival"]'
     )!.dataset.nearbyValue = 'Boarding'
+    await flush()
+    expect(played).toHaveLength(0)
+  })
+
+  it('does not interrupt or restart a fade during rapid refreshes', async () => {
+    const arrival = modal.querySelector<HTMLElement>(
+      '[data-nearby-field="arrival"]'
+    )!
+    arrival.dataset.nearbyValue = 'Arriving'
+    await flush()
+    arrival.dataset.nearbyValue = 'Arriving'
+    await flush()
+    arrival.dataset.nearbyValue = '1 min'
+    await flush()
+    expect(played).toHaveLength(1)
+    expect(played[0].cancel).not.toHaveBeenCalled()
+  })
+
+  it('keeps frequent distance and speed updates steady', async () => {
+    const measures = document.createElement('span')
+    measures.dataset.nearbyField = 'measures'
+    measures.dataset.nearbyValue = '0.2|18'
+    modal.querySelector('[data-vehicle-id]')!.append(measures)
+    await flush()
+    played = []
+    measures.dataset.nearbyValue = '0.1|20'
     await flush()
     expect(played).toHaveLength(0)
   })

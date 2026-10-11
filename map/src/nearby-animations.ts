@@ -11,11 +11,11 @@ export function initNearbyAnimations(modal: HTMLDialogElement): {
   const list = modal.querySelector('#nearby-list')
   let previous = new Map<string, RowSnapshot>()
   let frame: number | undefined
-  const animations = new Set<Animation>()
+  const animations = new Map<HTMLElement, Animation>()
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
 
   function cancelAnimations(): void {
-    for (const animation of animations) animation.cancel()
+    for (const animation of animations.values()) animation.cancel()
     animations.clear()
   }
 
@@ -24,23 +24,33 @@ export function initNearbyAnimations(modal: HTMLDialogElement): {
     frames: Keyframe[],
     duration: number
   ): void {
+    // Let quick successive updates finish without restarting the fade.
+    if (animations.has(element)) return
     const animation = element.animate(frames, {
       duration,
       easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
     })
-    animations.add(animation)
+    animations.set(element, animation)
     void animation.finished
       .catch(() => {})
-      .finally(() => animations.delete(animation))
+      .finally(() => {
+        if (animations.get(element) === animation) animations.delete(element)
+      })
   }
 
   function refresh(animate: boolean): void {
-    cancelAnimations()
+    if (!animate) cancelAnimations()
+    for (const [element, animation] of animations) {
+      if (!element.isConnected) {
+        animation.cancel()
+        animations.delete(element)
+      }
+    }
     const next = new Map<string, RowSnapshot>()
     const rows = list?.querySelectorAll<HTMLElement>('[data-vehicle-id]') || []
     for (const row of rows) {
       const id = row.dataset.vehicleId || ''
-      const top = row.getBoundingClientRect().top
+      const top = row.offsetTop
       const old = previous.get(id)
       const values = new Map<string, string>()
       for (const field of row.querySelectorAll<HTMLElement>(
@@ -51,11 +61,12 @@ export function initNearbyAnimations(modal: HTMLDialogElement): {
         values.set(name, value)
         if (
           animate &&
+          name !== 'measures' &&
           old &&
           old.values.get(name) !== value &&
           field.getClientRects().length
         ) {
-          play(field, [{ opacity: 0.45 }, { opacity: 1 }], 380)
+          play(field, [{ opacity: 0.85 }, { opacity: 1 }], 220)
         }
       }
       if (animate) {
@@ -63,10 +74,10 @@ export function initNearbyAnimations(modal: HTMLDialogElement): {
           play(
             row,
             [
-              { opacity: 0, transform: 'translateY(6px)' },
+              { opacity: 0.75, transform: 'translateY(3px)' },
               { opacity: 1, transform: 'translateY(0)' }
             ],
-            260
+            200
           )
         } else if (Math.abs(old.top - top) > 1) {
           play(
