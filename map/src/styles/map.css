@@ -1184,20 +1184,115 @@ body:has(dialog[open]) {
   box-shadow: inset 0 0 0 1px var(--app-chrome-text);
 }
 
-.app-info-section dl {
-  margin-top: 0.5rem;
+.app-info-details {
+  display: grid;
+  gap: 1.5rem;
 }
 
-.app-info-section dl > div {
-  padding: 0.875rem 0;
-  border: 0;
+.app-info-credits {
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.app-info-credits > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
   border-bottom: 1px solid var(--app-chrome-border);
-  border-radius: 0;
-  background: transparent;
 }
 
-.app-info-section dl > div:last-child {
+.app-info-credits > div:last-child {
   border-bottom: 0;
+}
+
+.app-info-credits dt {
+  color: var(--app-chrome-muted);
+}
+
+.app-info-credits dd {
+  text-align: right;
+  color: var(--app-chrome-muted);
+  overflow-wrap: anywhere;
+}
+
+.app-info-details a:not(.app-modal-action) {
+  color: var(--app-chrome-text);
+  text-decoration: underline;
+  text-decoration-color: var(--app-chrome-border);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.app-info-details a:not(.app-modal-action):hover {
+  text-decoration-color: var(--app-chrome-muted);
+}
+
+.app-info-details a:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+.app-info-credits a > .material-symbols-rounded {
+  margin-left: 0.25rem;
+  font-size: 0.875rem;
+  vertical-align: -0.125rem;
+  color: var(--app-chrome-muted);
+}
+
+.app-info-support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-control-radius);
+  background: var(--app-chrome-raised);
+}
+
+.app-info-support h3 {
+  color: var(--app-chrome-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.app-info-support p,
+.app-info-privacy {
+  margin-top: 0.375rem;
+  color: var(--app-chrome-muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.app-info-support .app-modal-action {
+  gap: 0.5rem;
+  border-color: var(--app-chrome-border);
+  background: var(--app-chrome-surface);
+  font-size: 0.8125rem;
+}
+
+.app-info-policy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 480px) {
+  .app-info-credits > div {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .app-info-credits dd {
+    text-align: left;
+  }
 }
 
 .app-counts-table {
