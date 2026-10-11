@@ -58,6 +58,7 @@ export function initNearbyPage(): () => void {
   const findLocation = (): void => {
     const request = ++locationRequest
     locate.disabled = true
+    status.hidden = false
     status.textContent = 'Finding your location…'
     const fallback = (): void => {
       if (disposed || request !== locationRequest) return
@@ -78,7 +79,8 @@ export function initNearbyPage(): () => void {
           lng: position.coords.longitude
         }
         locate.disabled = false
-        status.textContent = 'Near your location'
+        status.textContent = ''
+        status.hidden = true
         nearby.start(center)
       },
       fallback,

@@ -41,6 +41,10 @@ body:has(.nearby-page) {
   line-height: 1.25;
 }
 
+.nearby-location-status[hidden] {
+  display: none;
+}
+
 .nearby-location-status::before {
   content: 'near_me';
   flex: none;

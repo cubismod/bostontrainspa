@@ -85,9 +85,10 @@ describe('standalone nearby page', () => {
     ])
     client.callbacks!.onData()
     expect(getUiStoreState().nearbyVehicles[0].id).toBe('user')
-    expect(
-      document.getElementById('nearby-location-status')?.textContent
-    ).toContain('your location')
+    expect(document.getElementById('nearby-location-status')?.textContent).toBe(
+      ''
+    )
+    expect(document.getElementById('nearby-location-status')?.hidden).toBe(true)
     document.getElementById('nearby-locate')!.click()
     expect(locate).toHaveBeenCalledTimes(2)
   })
