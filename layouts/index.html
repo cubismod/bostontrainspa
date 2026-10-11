@@ -29,43 +29,43 @@
       </section>
     </noscript>
   </main>
-  <div class="fixed inset-0">
-    <header class="app-top-chrome absolute left-0 right-0 top-0 z-[600]">
-      <div class="app-brand">
-        <span class="app-brand-wordmark">Boston Train Tracker</span>
-      </div>
-      <div class="app-header-actions">
+  <header class="app-top-chrome fixed left-0 right-0 top-0 z-[600]">
+    <div class="app-brand">
+      <span class="app-brand-wordmark">Boston Train Tracker</span>
+    </div>
+    <div class="app-header-actions">
+      <span
+        id="sse-status"
+        class="app-live-status"
+        :data-state="$store.ui.sse.state"
+        :aria-label="`Live update status: ${$store.ui.sse.text}`"
+        :title="$store.ui.sse.text"
+        role="status"
+      >
+        <span class="app-live-dot" aria-hidden="true"></span>
         <span
-          id="sse-status"
-          class="app-live-status"
-          :data-state="$store.ui.sse.state"
-          :aria-label="`Live update status: ${$store.ui.sse.text}`"
-          :title="$store.ui.sse.text"
-          role="status"
+          class="app-live-label"
+          x-text="$store.ui.sse.state === 'streaming' ? 'Live' : $store.ui.sse.state === 'connecting' ? 'Connecting' : 'Reconnecting'"
+          >Connecting</span
         >
-          <span class="app-live-dot" aria-hidden="true"></span>
-          <span
-            class="app-live-label"
-            x-text="$store.ui.sse.state === 'streaming' ? 'Live' : $store.ui.sse.state === 'connecting' ? 'Connecting' : 'Reconnecting'"
-            >Connecting</span
-          >
-        </span>
-        <button
-          id="banner-toggle"
-          class="app-chrome-button app-header-button"
-          x-show="$store.ui.banner.hasActive"
-          x-cloak
-          :aria-label="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
-          :aria-pressed="$store.ui.banner.visible.toString()"
-          :title="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
-          type="button"
+      </span>
+      <button
+        id="banner-toggle"
+        class="app-chrome-button app-header-button"
+        x-show="$store.ui.banner.hasActive"
+        x-cloak
+        :aria-label="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
+        :aria-pressed="$store.ui.banner.visible.toString()"
+        :title="$store.ui.banner.visible ? 'Hide service alerts' : 'Show service alerts'"
+        type="button"
+      >
+        <span class="material-symbols-rounded" aria-hidden="true"
+          >campaign</span
         >
-          <span class="material-symbols-rounded" aria-hidden="true"
-            >campaign</span
-          >
-        </button>
-      </div>
-    </header>
+      </button>
+    </div>
+  </header>
+  <div class="fixed inset-0">
     <div
       id="shutdown-banner"
       class="absolute left-0 right-0 z-[700]"
