@@ -232,11 +232,6 @@ main h3 {
   color: var(--app-theme-foreground);
 }
 
-.app-brand-mark {
-  font-size: 1.75rem;
-  flex: none;
-}
-
 .app-brand-wordmark {
   font-family: Staatliches, var(--app-font-sans);
   font-size: 1.5rem;
@@ -802,10 +797,6 @@ main h3 {
 
   .app-brand {
     gap: 0.35rem;
-  }
-
-  .app-brand-mark {
-    font-size: 1.25rem;
   }
 
   .app-brand-wordmark {
