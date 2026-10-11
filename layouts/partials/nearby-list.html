@@ -71,7 +71,7 @@
         ></span>
         <span
           class="app-nearby-speed"
-          x-show="v.speed !== null && v.status !== 'STOPPED_AT'"
+          x-show="v.speed > 0 && v.status !== 'STOPPED_AT'"
           x-text="v.speed + ' mph'"
         ></span>
       </span>
