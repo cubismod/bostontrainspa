@@ -1227,47 +1227,48 @@
           <template x-for="v in $store.ui.nearbyVehicles" :key="v.id">
             <button
               type="button"
-              class="nearby-row w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition hover:border-white/15 hover:bg-white/5 active:scale-[0.98]"
+              class="nearby-row"
               :aria-label="`Track ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away`"
               :data-vehicle-id="v.id"
               :data-lat="v.lat"
               :data-lng="v.lng"
             >
               <span
-                class="inline-block h-3 w-3 shrink-0 rounded-full"
+                class="app-nearby-route-dot"
                 :style="`background-color: ${v.markerColor}`"
               ></span>
               <span class="min-w-0 flex-1">
                 <span class="app-nearby-destination">
                   <span
-                    class="truncate text-sm font-semibold text-slate-100"
+                    class="app-nearby-route"
+                    :title="v.route"
                     x-text="v.route"
                   ></span>
                   <span
-                    class="truncate text-slate-400"
+                    class="app-nearby-headsign"
+                    x-show="v.headsign"
+                    :title="v.headsign"
                     x-text="v.headsign"
                   ></span>
                 </span>
-                <span class="app-nearby-stop">
+                <span class="app-nearby-stop" x-show="v.stop" :title="v.stop">
                   <span x-show="v.stop" class="text-slate-400">
                     <span x-show="v.status === 'STOPPED_AT'">Stopped at </span>
                     <span x-show="v.status === 'INCOMING_AT'"
                       >Arriving at
                     </span>
-                    <span x-show="v.status === 'IN_TRANSIT_TO'"
-                      >In transit to
-                    </span>
+                    <span x-show="v.status === 'IN_TRANSIT_TO'">To </span>
                     <span class="text-slate-200" x-text="v.stop"></span>
                   </span>
                 </span>
               </span>
-              <span class="shrink-0 text-right">
+              <span class="app-nearby-measures">
                 <span
-                  class="block text-slate-300"
+                  class="app-nearby-distance"
                   x-text="v.distance.toFixed(1) + ' mi'"
                 ></span>
                 <span
-                  class="block text-[10px] text-slate-400"
+                  class="app-nearby-speed"
                   x-show="v.speed !== null && v.status !== 'STOPPED_AT'"
                   x-text="v.speed + ' mph'"
                 ></span>
