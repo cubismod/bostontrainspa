@@ -104,7 +104,7 @@ body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--app-theme-color);
+  background: var(--app-theme-surface);
   font-family: var(--app-font-sans);
   font-feature-settings:
     'tnum' 1,
@@ -221,7 +221,7 @@ main h3 {
   height: var(--app-top-chrome-height);
   padding: min(env(safe-area-inset-top, 0px), 4rem)
     max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
-  background: var(--app-theme-color);
+  background: var(--app-theme-surface);
   /* Keep the content height even so centered text lands on whole pixels. */
   box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.12);
 }
@@ -499,8 +499,29 @@ main h3 {
     calc(0.25rem + env(safe-area-inset-bottom, 0px))
     max(0.5rem, env(safe-area-inset-left));
   border: 1px solid var(--app-chrome-border);
-  background: var(--app-theme-color);
+  background: var(--app-theme-surface);
   box-shadow: var(--app-chrome-shadow);
+}
+
+:root[data-app-theme-palette='multi'] .app-top-chrome,
+:root[data-app-theme-palette='multi'] .app-bottom-actions {
+  /* Keep white labels readable over even the lightest flag colors. */
+  background:
+    linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.6)),
+    var(--app-theme-surface);
+}
+
+.app-bottom-actions .app-action-button {
+  color: var(--app-theme-foreground);
+}
+
+.app-bottom-actions .app-action-button:hover {
+  background: rgb(var(--app-theme-foreground-rgb) / 0.12);
+}
+
+.app-top-chrome .app-header-button:focus-visible,
+.app-bottom-actions .app-action-button:focus-visible {
+  outline-color: var(--app-theme-focus);
 }
 
 .app-action-button {
@@ -758,7 +779,7 @@ main h3 {
 }
 
 :root[data-app-theme-palette='multi'] #shutdown-banner::after {
-  background: var(--app-theme-color-stops);
+  background: var(--app-theme-accent-surface);
   height: 2px;
 }
 
@@ -983,7 +1004,7 @@ body:has(dialog[open])::before {
 
 html:has(dialog[open]),
 body:has(dialog[open]) {
-  background: color-mix(in srgb, var(--app-theme-surface) 40%, #000);
+  background: color-mix(in srgb, var(--app-theme-color) 40%, #000);
 }
 
 /* Dialog headers stay visible while only the body scrolls. */
