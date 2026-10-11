@@ -1,0 +1,128 @@
+import { getConfig } from './config'
+import { createNearbyView } from './nearby-view'
+import { createVehicleSSE } from './sse'
+import { getFeaturesArray, getFreshVehicleFeatures } from './vehicle-features'
+import type { VehicleFeature } from './types'
+import { getUiStoreState, setSseState } from './ui-store'
+
+/** Connect the standalone page to the same nearby view and stream as the map. */
+export function initNearbyPage(): () => void {
+  const root = document.getElementById('nearby-page')
+  const locate = document.getElementById(
+    'nearby-locate'
+  ) as HTMLButtonElement | null
+  const status = document.getElementById('nearby-location-status')
+  if (!root || !locate || !status) return () => {}
+
+  let features: VehicleFeature[] = []
+  let center = { lat: 42.36565, lng: -71.05236 }
+  let disposed = false
+  let locationRequest = 0
+  const more = document.getElementById(
+    'nearby-load-more'
+  ) as HTMLButtonElement | null
+  const nearby = createNearbyView(
+    root,
+    () => features,
+    (hasMore) => {
+      if (more) more.hidden = !hasMore
+    }
+  )
+  const loadMore = (): void => nearby.loadMore()
+  const observer =
+    more && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) loadMore()
+          },
+          { rootMargin: '200px' }
+        )
+      : null
+  if (more) {
+    more.addEventListener('click', loadMore)
+    observer?.observe(more)
+  }
+  const config = getConfig()
+  const stream = createVehicleSSE(
+    `${config.vehiclesUrl}/vehicles/stream${config.compressionEnabled ? '?compress=true' : ''}`,
+    {
+      getFeaturesArray,
+      setLatestFeatures: (latest) => {
+        features = getFreshVehicleFeatures(latest)
+      },
+      onData: () => nearby.refresh(),
+      onStatusChange: (state) => setSseState(getUiStoreState(), state)
+    }
+  )
+
+  const findLocation = (): void => {
+    const request = ++locationRequest
+    locate.disabled = true
+    status.textContent = 'Finding your location…'
+    const fallback = (): void => {
+      if (disposed || request !== locationRequest) return
+      locate.disabled = false
+      status.textContent =
+        'Location unavailable. Showing vehicles near central Boston. Allow location access and try again.'
+      center = { lat: 42.36565, lng: -71.05236 }
+      nearby.start(center)
+    }
+    if (!navigator.geolocation) {
+      fallback()
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (disposed || request !== locationRequest) return
+        center = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude
+        }
+        locate.disabled = false
+        status.textContent = 'Showing vehicles closest to your location.'
+        nearby.start(center)
+      },
+      fallback,
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 }
+    )
+  }
+  const selectVehicle = (event: MouseEvent): void => {
+    const row = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      '[data-vehicle-id]'
+    )
+    const id = row?.dataset.vehicleId
+    if (id) window.location.assign(`/?vehicle=${encodeURIComponent(id)}`)
+  }
+  const visibilityChanged = (): void => {
+    stream.handleVisibilityChange()
+    if (document.hidden) nearby.stop()
+    else nearby.start(center)
+  }
+  const pause = (): void => {
+    nearby.stop()
+    stream.stop()
+  }
+  const resume = (): void => {
+    nearby.start(center)
+    stream.start()
+  }
+  locate.addEventListener('click', findLocation)
+  root.addEventListener('click', selectVehicle)
+  document.addEventListener('visibilitychange', visibilityChanged)
+  window.addEventListener('pagehide', pause)
+  window.addEventListener('pageshow', resume)
+  resume()
+  findLocation()
+
+  return () => {
+    disposed = true
+    pause()
+    observer?.disconnect()
+    more?.removeEventListener('click', loadMore)
+    locate.removeEventListener('click', findLocation)
+    root.removeEventListener('click', selectVehicle)
+    document.removeEventListener('visibilitychange', visibilityChanged)
+    window.removeEventListener('pagehide', pause)
+    window.removeEventListener('pageshow', resume)
+  }
+}

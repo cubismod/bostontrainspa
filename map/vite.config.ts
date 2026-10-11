@@ -17,6 +17,10 @@ export default defineConfig({
           fileURLToPath(new URL('.', import.meta.url)),
           'src/main.ts'
         ),
+        nearby: resolve(
+          fileURLToPath(new URL('.', import.meta.url)),
+          'src/nearby.ts'
+        ),
         stats: resolve(
           fileURLToPath(new URL('.', import.meta.url)),
           'src/stats.ts'

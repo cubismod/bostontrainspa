@@ -1,0 +1,63 @@
+html:has(.nearby-page),
+body:has(.nearby-page) {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+  background: #0f1520;
+  color: var(--app-chrome-text);
+}
+
+.nearby-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.nearby-page {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2rem max(1rem, env(safe-area-inset-right))
+    max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+.nearby-intro {
+  margin-bottom: 1.5rem;
+}
+
+.nearby-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.nearby-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.nearby-panel {
+  padding: 0.75rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-panel-radius);
+  background: var(--app-chrome-surface);
+}
+
+.nearby-panel .nearby-row {
+  min-height: 4.5rem;
+}
+
+.nearby-load-more {
+  display: flex;
+  justify-content: center;
+  margin: 1rem auto 0;
+  padding: 0.6rem 0.9rem;
+}
+
+.nearby-load-more[hidden] {
+  display: none;
+}

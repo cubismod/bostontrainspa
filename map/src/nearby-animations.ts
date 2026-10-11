@@ -4,11 +4,11 @@ interface RowSnapshot {
 }
 
 /** Animate actual rendered changes after Alpine updates its keyed rows. */
-export function initNearbyAnimations(modal: HTMLDialogElement): {
+export function initNearbyAnimations(root: HTMLElement): {
   start: () => void
   stop: () => void
 } {
-  const list = modal.querySelector('#nearby-list')
+  const list = root.querySelector('#nearby-list')
   let previous = new Map<string, RowSnapshot>()
   let frame: number | undefined
   const animations = new Map<HTMLElement, Animation>()
@@ -99,7 +99,7 @@ export function initNearbyAnimations(modal: HTMLDialogElement): {
     if (frame !== undefined) cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => {
       frame = undefined
-      if (modal.open) refresh(!motion?.matches)
+      refresh(!motion?.matches)
     })
   })
   const stop = (): void => {

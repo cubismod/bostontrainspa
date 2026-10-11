@@ -77,6 +77,7 @@ import { shouldPausePopupUpdates } from './popup-update-policy'
 import { initStandalonePwaClass } from './pwa'
 import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
+import { getFeaturesArray, getFreshVehicleFeatures } from './vehicle-features'
 import { initBanner } from './banner'
 import {
   clearSavedTrackedVehicleId,
@@ -177,29 +178,14 @@ const {
   compressionEnabled
 } = getConfig()
 
-/**
- * Normalizes vehicle collections from array or id-keyed object payloads into
- * a flat array for downstream rendering.
- *
- * @param features - Vehicle collection in snapshot or map form.
- * @returns Normalized feature array.
- */
-function getFeaturesArray(
-  features: VehicleFeature[] | Record<string, VehicleFeature> | null | undefined
-): VehicleFeature[] {
-  if (Array.isArray(features)) {
-    return features
-  } else if (features && typeof features === 'object') {
-    return Object.values(features)
-  }
-  return []
-}
-
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 let resumeTrackingPromptHandled = false
+let requestedVehicleId = new URLSearchParams(window.location.search).get(
+  'vehicle'
+)
 let clusteringAllowed = getSavedClustering() !== 'disabled'
 let randomTrackingEnabled = false
 let randomTrackingInterval: number | null = null
@@ -532,16 +518,7 @@ function processVehicleData(
       )
       return
     }
-    const staleCutoff = Date.now() - 20 * 60 * 1000
-    const commuterCutoff = Date.now() - 60 * 60 * 1000
-    featuresArray = featuresArray.filter((feature) => {
-      const updateTime = feature.properties.update_time
-      if (!updateTime) return true
-      const parsed = new Date(updateTime).getTime()
-      if (isNaN(parsed)) return true
-      const isCommuterRail = feature.properties.route?.startsWith('CR')
-      return parsed >= (isCommuterRail ? commuterCutoff : staleCutoff)
-    })
+    featuresArray = getFreshVehicleFeatures(featuresArray)
     updateVehicleFeatures(featuresArray)
     latestFeatures = featuresArray
     setCountsPrideVehicles(
@@ -549,7 +526,15 @@ function processVehicleData(
       buildPrideVehicleViews(featuresArray)
     )
 
-    if (!resumeTrackingPromptHandled) {
+    if (
+      requestedVehicleId &&
+      featuresArray.some((feature) => String(feature.id) === requestedVehicleId)
+    ) {
+      startTracking(requestedVehicleId)
+      requestedVehicleId = null
+      resumeTrackingPromptHandled = true
+    }
+    if (!requestedVehicleId && !resumeTrackingPromptHandled) {
       const savedTrackedVehicleId = getSavedTrackedVehicleId()
       const activeSavedVehicle = savedTrackedVehicleId
         ? findActiveSavedTrackedVehicle(savedTrackedVehicleId, featuresArray)
