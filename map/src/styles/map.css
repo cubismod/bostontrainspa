@@ -185,7 +185,7 @@ main h3 {
 .app-top-chrome {
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
   height: var(--app-top-chrome-height);
@@ -195,25 +195,14 @@ main h3 {
   border-bottom: 1px solid rgb(0 0 0 / 0.12);
 }
 
-.app-top-chrome .app-status-pill {
-  justify-self: start;
-  min-width: 0;
-  max-width: 100%;
-  background: var(--app-chrome-surface);
-}
-
-.app-top-chrome .app-status-pill > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .app-top-chrome .app-header-button {
-  background: var(--app-chrome-surface);
-  border-color: var(--app-chrome-border);
+  color: var(--app-theme-foreground);
+  background: transparent;
+  border-color: transparent;
 }
 
 .app-top-chrome .app-header-button:hover {
-  background: var(--app-chrome-raised);
+  background: rgb(var(--app-theme-foreground-rgb) / 0.12);
 }
 
 .app-brand,
@@ -224,11 +213,8 @@ main h3 {
 }
 
 .app-brand {
-  justify-self: center;
+  justify-self: start;
   min-width: 0;
-}
-
-.app-brand {
   color: var(--app-theme-foreground);
 }
 
@@ -246,23 +232,38 @@ main h3 {
   flex-shrink: 0;
 }
 
-.app-status-pill {
+.app-live-status {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid;
-  border-radius: 999px;
+  gap: 0.4rem;
+  color: var(--app-theme-foreground);
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 
-.app-status-dot {
-  width: 0.4rem;
-  height: 0.4rem;
+.app-live-label {
+  opacity: 0.75;
+}
+
+.app-live-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex: none;
   border-radius: 50%;
-  background: currentcolor;
+  background: #fde68a;
+}
+
+.app-live-status[data-state='streaming'] .app-live-dot {
+  background: #a7f3d0;
+}
+
+.app-live-status[data-state='offline'] .app-live-label {
+  opacity: 1;
+}
+
+.app-live-status[data-state='offline'] .app-live-dot {
+  background: #fda4af;
 }
 
 .app-bottom-menu {
@@ -800,7 +801,7 @@ main h3 {
   }
 
   .app-brand-wordmark {
-    font-size: clamp(0.875rem, 4.4vw, 1.25rem);
+    font-size: clamp(1.125rem, 5.3vw, 1.25rem);
     letter-spacing: 0.01em;
   }
 
@@ -808,9 +809,12 @@ main h3 {
     gap: 0.25rem;
   }
 
-  .app-status-pill {
-    padding: 0.3rem 0.5rem;
-    font-size: 0.6875rem;
+  .app-live-label {
+    display: none;
+  }
+
+  .app-live-status {
+    padding-inline: 0.4rem;
   }
 }
 

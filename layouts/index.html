@@ -31,24 +31,25 @@
   </main>
   <div class="fixed inset-0">
     <header class="app-top-chrome absolute left-0 right-0 top-0 z-[600]">
-      <span
-        id="sse-status"
-        class="app-status-pill"
-        :class="$store.ui.sse.classes"
-        :aria-label="`Live update status: ${$store.ui.sse.text}`"
-        :title="$store.ui.sse.text"
-        role="status"
-      >
-        <span class="app-status-dot" aria-hidden="true"></span>
-        <span
-          x-text="$store.ui.sse.state === 'streaming' ? 'Live' : $store.ui.sse.state === 'connecting' ? 'Connecting' : 'Reconnecting'"
-          >Connecting</span
-        >
-      </span>
       <div class="app-brand">
         <span class="app-brand-wordmark">Boston Train Tracker</span>
       </div>
       <div class="app-header-actions">
+        <span
+          id="sse-status"
+          class="app-live-status"
+          :data-state="$store.ui.sse.state"
+          :aria-label="`Live update status: ${$store.ui.sse.text}`"
+          :title="$store.ui.sse.text"
+          role="status"
+        >
+          <span class="app-live-dot" aria-hidden="true"></span>
+          <span
+            class="app-live-label"
+            x-text="$store.ui.sse.state === 'streaming' ? 'Live' : $store.ui.sse.state === 'connecting' ? 'Connecting' : 'Reconnecting'"
+            >Connecting</span
+          >
+        </span>
         <button
           id="banner-toggle"
           class="app-chrome-button app-header-button"
