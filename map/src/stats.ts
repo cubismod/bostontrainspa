@@ -15,8 +15,33 @@ import {
   type HistoricalSpeedSnapshot
 } from './stats/speeds'
 import { lineLabel } from './stats/labels'
+import { applyAppTheme, DEFAULT_APP_THEME_SELECTION } from './app-theme'
+import {
+  getSavedAppTheme,
+  getSavedCustomAppThemeColor
+} from './map-preferences'
+import { initStandalonePwaClass } from './pwa'
+import './styles/stats.css'
 
 Chart.register(...registerables, zoomPlugin)
+
+const savedTheme = getSavedAppTheme()
+const customColor = getSavedCustomAppThemeColor()
+applyAppTheme(
+  savedTheme?.mode === 'preset'
+    ? savedTheme
+    : savedTheme?.mode === 'custom' && customColor
+      ? { mode: 'custom', color: customColor }
+      : DEFAULT_APP_THEME_SELECTION
+)
+initStandalonePwaClass()
+
+const chromeStyles = getComputedStyle(document.documentElement)
+Chart.defaults.font.family = chromeStyles.getPropertyValue('--app-font-sans')
+Chart.defaults.color = chromeStyles.getPropertyValue('--app-chrome-muted')
+Chart.defaults.borderColor = chromeStyles.getPropertyValue(
+  '--app-chrome-border'
+)
 
 const LINE_COLORS: Record<string, string> = {
   RL: '#DA291C',
