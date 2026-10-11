@@ -1222,7 +1222,7 @@
             <button
               type="button"
               class="nearby-row"
-              :aria-label="`Track ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away`"
+              :aria-label="`Track ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta && v.status !== 'STOPPED_AT' ? ', arrival estimate ' + v.stopEta : ''}`"
               :data-vehicle-id="v.id"
               :data-lat="v.lat"
               :data-lng="v.lng"
@@ -1264,7 +1264,10 @@
                   <span
                     class="app-nearby-eta"
                     x-show="v.stopEta && v.status !== 'STOPPED_AT'"
-                    x-text="`ETA ${v.stopEta}`"
+                    :title="`Arrival estimate: ${v.stopEta}`"
+                    ><span class="material-symbols-rounded" aria-hidden="true"
+                      >schedule</span
+                    ><span x-text="v.stopEta"></span
                   ></span>
                 </span>
               </span>
