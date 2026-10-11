@@ -9,6 +9,7 @@ import {
 } from './ui-store'
 import { closeDialog, openDialog } from './dialogs'
 import { getRouteDisplayName } from './utils'
+import { initNearbyAnimations } from './nearby-animations'
 import {
   fetchNearbyPredictions,
   nearbyArrival,
@@ -65,6 +66,7 @@ export function initNearbyModal(
     'nearby-modal'
   ) as HTMLDialogElement | null
   if (!button || !modal) return
+  const nearbyAnimations = initNearbyAnimations(modal)
 
   let refreshTimer: ReturnType<typeof setInterval> | undefined
   let predictionRequest: AbortController | undefined
@@ -72,6 +74,7 @@ export function initNearbyModal(
   let predictionsReceivedAt = 0
   let predictionsRequestedAt = -Infinity
   const stopRefreshing = (): void => {
+    nearbyAnimations.stop()
     if (refreshTimer !== undefined) clearInterval(refreshTimer)
     refreshTimer = undefined
     predictionRequest?.abort()
@@ -99,6 +102,7 @@ export function initNearbyModal(
     predictionsRequestedAt = -Infinity
     updateNearbyVehicles(center)
     openDialog('nearbyOpen')
+    nearbyAnimations.start()
     refreshTimer = setInterval(() => {
       if (!modal?.open) {
         stopRefreshing()

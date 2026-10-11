@@ -1,0 +1,143 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { initNearbyAnimations } from '../nearby-animations'
+
+describe('Nearby refresh animations', () => {
+  let modal: HTMLDialogElement
+  let controls: ReturnType<typeof initNearbyAnimations>
+  let reducedMotion: boolean
+  let frames: Map<number, FrameRequestCallback>
+  let nextFrame: number
+  let played: Array<{
+    element: HTMLElement
+    keyframes: Keyframe[]
+    cancel: ReturnType<typeof vi.fn>
+  }>
+  const originalAnimate = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    'animate'
+  )
+
+  beforeEach(() => {
+    reducedMotion = false
+    frames = new Map()
+    nextFrame = 0
+    played = []
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() {
+        return reducedMotion
+      },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    }))
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.set(++nextFrame, callback)
+      return nextFrame
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      value: function (this: HTMLElement, keyframes: Keyframe[]) {
+        const cancel = vi.fn()
+        played.push({ element: this, keyframes, cancel })
+        return { cancel, finished: new Promise(() => {}) }
+      }
+    })
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
+      {}
+    ] as unknown as DOMRectList)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const rows = [...document.querySelectorAll('[data-vehicle-id]')]
+        return { top: rows.indexOf(this) * 50 } as DOMRect
+      }
+    )
+    document.body.innerHTML = `<dialog open><div id="nearby-list">
+      <button data-vehicle-id="one"><span data-nearby-field="arrival" data-nearby-value="3 min"></span><span data-nearby-field="stop" data-nearby-value="To Park Street"></span></button>
+      <button data-vehicle-id="two"><span data-nearby-field="arrival" data-nearby-value="2 min"></span></button>
+    </div></dialog>`
+    modal = document.querySelector('dialog')!
+    controls = initNearbyAnimations(modal)
+    controls.start()
+  })
+
+  afterEach(() => {
+    controls.stop()
+    if (originalAnimate)
+      Object.defineProperty(HTMLElement.prototype, 'animate', originalAnimate)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  async function flush(): Promise<void> {
+    await Promise.resolve()
+    for (const [id, callback] of frames) {
+      frames.delete(id)
+      callback(0)
+    }
+  }
+
+  it('animates only the changed arrival field and leaves unchanged refreshes steady', async () => {
+    const arrival = modal.querySelector<HTMLElement>(
+      '[data-nearby-field="arrival"]'
+    )!
+    arrival.dataset.nearbyValue = '3 min'
+    await flush()
+    expect(played).toHaveLength(0)
+    arrival.dataset.nearbyValue = 'Arriving'
+    await flush()
+    expect(played).toHaveLength(1)
+    expect(played[0].element).toBe(arrival)
+    expect(played[0].keyframes).toEqual([{ opacity: 0.45 }, { opacity: 1 }])
+  })
+
+  it('slides existing rows to their new order', async () => {
+    const list = modal.querySelector('#nearby-list')!
+    list.prepend(list.lastElementChild!)
+    await flush()
+    expect(played.map((animation) => animation.keyframes[0].transform)).toEqual(
+      ['translateY(50px)', 'translateY(-50px)']
+    )
+  })
+
+  it('eases new vehicles into the list', async () => {
+    const row = document.createElement('button')
+    row.dataset.vehicleId = 'three'
+    modal.querySelector('#nearby-list')!.append(row)
+    await flush()
+    expect(played).toHaveLength(1)
+    expect(played[0].element).toBe(row)
+    expect(played[0].keyframes[0]).toEqual({
+      opacity: 0,
+      transform: 'translateY(6px)'
+    })
+  })
+
+  it('respects reduced motion', async () => {
+    reducedMotion = true
+    modal.querySelector<HTMLElement>(
+      '[data-nearby-field="arrival"]'
+    )!.dataset.nearbyValue = 'Boarding'
+    await flush()
+    expect(played).toHaveLength(0)
+  })
+
+  it('cancels active animations and queued frames on stop', async () => {
+    const arrival = modal.querySelector<HTMLElement>(
+      '[data-nearby-field="arrival"]'
+    )!
+    arrival.dataset.nearbyValue = 'Arriving'
+    await flush()
+    arrival.dataset.nearbyValue = 'Boarding'
+    await Promise.resolve()
+    expect(frames.size).toBe(1)
+    controls.stop()
+    expect(frames.size).toBe(0)
+    expect(played[0].cancel).toHaveBeenCalledOnce()
+    arrival.dataset.nearbyValue = '1 min'
+    await flush()
+    expect(played).toHaveLength(1)
+  })
+})

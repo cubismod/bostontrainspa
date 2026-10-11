@@ -1,0 +1,118 @@
+interface RowSnapshot {
+  top: number
+  values: Map<string, string>
+}
+
+/** Animate actual rendered changes after Alpine updates its keyed rows. */
+export function initNearbyAnimations(modal: HTMLDialogElement): {
+  start: () => void
+  stop: () => void
+} {
+  const list = modal.querySelector('#nearby-list')
+  let previous = new Map<string, RowSnapshot>()
+  let frame: number | undefined
+  const animations = new Set<Animation>()
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+
+  function cancelAnimations(): void {
+    for (const animation of animations) animation.cancel()
+    animations.clear()
+  }
+
+  function play(
+    element: HTMLElement,
+    frames: Keyframe[],
+    duration: number
+  ): void {
+    const animation = element.animate(frames, {
+      duration,
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+    })
+    animations.add(animation)
+    void animation.finished
+      .catch(() => {})
+      .finally(() => animations.delete(animation))
+  }
+
+  function refresh(animate: boolean): void {
+    cancelAnimations()
+    const next = new Map<string, RowSnapshot>()
+    const rows = list?.querySelectorAll<HTMLElement>('[data-vehicle-id]') || []
+    for (const row of rows) {
+      const id = row.dataset.vehicleId || ''
+      const top = row.getBoundingClientRect().top
+      const old = previous.get(id)
+      const values = new Map<string, string>()
+      for (const field of row.querySelectorAll<HTMLElement>(
+        '[data-nearby-field]'
+      )) {
+        const name = field.dataset.nearbyField || ''
+        const value = field.dataset.nearbyValue || ''
+        values.set(name, value)
+        if (
+          animate &&
+          old &&
+          old.values.get(name) !== value &&
+          field.getClientRects().length
+        ) {
+          play(field, [{ opacity: 0.45 }, { opacity: 1 }], 380)
+        }
+      }
+      if (animate) {
+        if (!old) {
+          play(
+            row,
+            [
+              { opacity: 0, transform: 'translateY(6px)' },
+              { opacity: 1, transform: 'translateY(0)' }
+            ],
+            260
+          )
+        } else if (Math.abs(old.top - top) > 1) {
+          play(
+            row,
+            [
+              { transform: `translateY(${old.top - top}px)` },
+              { transform: 'translateY(0)' }
+            ],
+            320
+          )
+        }
+      }
+      next.set(id, { top, values })
+    }
+    previous = next
+  }
+
+  const observer = new MutationObserver(() => {
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => {
+      frame = undefined
+      if (modal.open) refresh(!motion?.matches)
+    })
+  })
+  const stop = (): void => {
+    observer.disconnect()
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    frame = undefined
+    cancelAnimations()
+    previous.clear()
+    motion?.removeEventListener('change', cancelAnimations)
+  }
+
+  return {
+    start: () => {
+      stop()
+      if (!list || typeof HTMLElement.prototype.animate !== 'function') return
+      refresh(false)
+      observer.observe(list, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-nearby-value']
+      })
+      motion?.addEventListener('change', cancelAnimations)
+    },
+    stop
+  }
+}

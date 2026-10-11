@@ -1251,6 +1251,8 @@
                   <span
                     x-show="v.stop"
                     class="app-nearby-stop-name"
+                    data-nearby-field="stop"
+                    :data-nearby-value="`${v.status}|${v.stop}`"
                     :title="v.stop"
                   >
                     <span x-show="v.status === 'STOPPED_AT'">Stopped at </span>
@@ -1262,6 +1264,8 @@
                   </span>
                   <span
                     class="app-nearby-eta"
+                    data-nearby-field="arrival"
+                    :data-nearby-value="v.stopEta"
                     x-show="v.stopEta"
                     :title="v.stopEta"
                     ><span class="material-symbols-rounded" aria-hidden="true"
@@ -1270,7 +1274,11 @@
                   ></span>
                 </span>
               </span>
-              <span class="app-nearby-measures">
+              <span
+                class="app-nearby-measures"
+                data-nearby-field="measures"
+                :data-nearby-value="`${v.distance.toFixed(1)}|${v.status === 'STOPPED_AT' ? '' : v.speed}`"
+              >
                 <span
                   class="app-nearby-distance"
                   x-text="v.distance.toFixed(1) + ' mi'"
