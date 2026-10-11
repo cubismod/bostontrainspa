@@ -1129,7 +1129,6 @@ body:has(dialog[open]) {
 .app-alerts-list {
   display: grid;
   gap: 0.75rem;
-  align-items: start;
 }
 
 .app-alerts-message {
