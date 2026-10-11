@@ -1,26 +1,8 @@
-{{ define "head" }}
-<link rel="stylesheet" href="/app.css" />
+{{ define "head" }} {{ partial "app-styles.html" . }}
 <link rel="stylesheet" href="/nearby.css" />
-<style>
-  [x-cloak] {
-    display: none !important;
-  }
-</style>
 {{ end }} {{ define "main" }}
 <div x-data>
-  <div class="app-status-bar-surface" aria-hidden="true"></div>
-  <header class="app-top-chrome nearby-header">
-    <a class="app-brand" href="/" aria-label="Boston Train Tracker map">
-      <span class="app-brand-wordmark">Boston Train Tracker</span>
-    </a>
-    <a
-      class="app-chrome-button app-header-button"
-      href="/"
-      aria-label="Back to map"
-    >
-      <span class="material-symbols-rounded" aria-hidden="true">map</span>
-    </a>
-  </header>
+  {{ partial "app-page-header.html" . }}
   <main id="nearby-page" class="nearby-page" aria-labelledby="nearby-title">
     <header class="nearby-intro">
       <h1 id="nearby-title" class="app-modal-title">{{ .Title }}</h1>
@@ -46,7 +28,7 @@
     <section class="nearby-panel" aria-label="Closest vehicles" x-cloak>
       <div class="nearby-column-headings" aria-hidden="true">
         <span></span><span>Route</span><span>Destination</span
-        ><span>Next stop</span> <span>Arrival</span><span>Distance</span
+        ><span>Status</span> <span>Arrival</span><span>Distance</span
         ><span>Speed</span>
       </div>
       {{ partial "nearby-list.html" . }}

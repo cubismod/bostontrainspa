@@ -1,11 +1,5 @@
-{{ define "head" }}
-<link rel="stylesheet" href="/app.css" />
-<style>
-  [x-cloak] {
-    display: none !important;
-  }
-</style>
-{{ end }} {{ define "main" }}
+{{ define "head" }} {{ partial "app-styles.html" . }} {{ end }} {{ define "main"
+}}
 <div x-data>
   <main aria-labelledby="page-title">
     <section class="sr-only" aria-label="About Boston Train Tracker">
@@ -31,10 +25,9 @@
   </main>
   <div class="app-status-bar-surface" aria-hidden="true"></div>
   <header class="app-top-chrome fixed left-0 right-0 top-0 z-[600]">
-    <div class="app-brand">
-      <span class="app-brand-icon" aria-hidden="true"></span>
-      <span class="app-brand-wordmark">Boston Train Tracker</span>
-    </div>
+    <a class="app-brand" href="/" aria-label="Boston Train Tracker home">
+      {{ partial "app-brand-mark.html" . }}
+    </a>
     <div class="app-header-actions">
       <span
         id="sse-status"
@@ -347,6 +340,32 @@
               >query_stats</span
             >
             <span class="app-bottom-label">Vehicle stats</span>
+          </a>
+
+          <a
+            id="cookies-button"
+            class="app-chrome-button app-more-row"
+            aria-label="Cookie policy"
+            title="Cookie policy"
+            href="/cookies/"
+          >
+            <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+              >cookie</span
+            >
+            <span class="app-bottom-label">Cookie policy</span>
+          </a>
+
+          <a
+            id="privacy-button"
+            class="app-chrome-button app-more-row"
+            aria-label="Privacy policy"
+            title="Privacy policy"
+            href="/privacy/"
+          >
+            <span class="material-symbols-rounded shrink-0" aria-hidden="true"
+              >policy</span
+            >
+            <span class="app-bottom-label">Privacy policy</span>
           </a>
 
           <button

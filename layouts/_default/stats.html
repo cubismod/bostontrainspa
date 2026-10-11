@@ -1,20 +1,6 @@
-{{ define "head" }}
-<link rel="stylesheet" href="/app.css" />
+{{ define "head" }} {{ partial "app-styles.html" . }}
 <link rel="stylesheet" href="/stats.css" />
-{{ end }} {{ define "main" }}
-<div class="app-status-bar-surface" aria-hidden="true"></div>
-<header class="app-top-chrome stats-header">
-  <a class="app-brand" href="/" aria-label="Boston Train Tracker map">
-    <span class="app-brand-wordmark">Boston Train Tracker</span>
-  </a>
-  <a
-    class="app-chrome-button app-header-button"
-    href="/"
-    aria-label="Back to map"
-  >
-    <span class="material-symbols-rounded" aria-hidden="true">map</span>
-  </a>
-</header>
+{{ end }} {{ define "main" }} {{ partial "app-page-header.html" . }}
 <main class="stats-page" aria-labelledby="stats-title">
   <article class="mx-auto max-w-5xl">
     <header class="stats-intro">

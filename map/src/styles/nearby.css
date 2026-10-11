@@ -7,12 +7,6 @@ body:has(.nearby-page) {
   color: var(--app-chrome-text);
 }
 
-.nearby-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-}
-
 .nearby-page {
   max-width: 80rem;
   margin: 0 auto;

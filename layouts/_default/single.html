@@ -1,21 +1,7 @@
-{{ define "head" }}
-<link rel="stylesheet" href="/app.css" />
-{{ end }} {{ define "main" }}
+{{ define "head" }} {{ partial "app-styles.html" . }} {{ end }} {{ define "main"
+}}
 <div class="app-policy-page">
-  <header class="app-policy-topbar">
-    <div class="app-policy-topbar-inner">
-      <a class="app-brand" href="/" aria-label="Boston Train Tracker map">
-        <span class="app-brand-icon" aria-hidden="true"></span>
-        <span class="app-brand-wordmark">Boston Train Tracker</span>
-      </a>
-      <a class="app-policy-back" href="/">
-        <span class="material-symbols-rounded" aria-hidden="true"
-          >arrow_back</span
-        >
-        Back to map
-      </a>
-    </div>
-  </header>
+  {{ partial "app-page-header.html" . }}
   <main class="app-policy-main">
     <nav class="app-policy-nav" aria-label="Policies">
       <a
@@ -50,4 +36,5 @@
     </footer>
   </main>
 </div>
+<script type="module" src="/page.js"></script>
 {{ end }}

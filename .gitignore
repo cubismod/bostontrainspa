@@ -36,3 +36,4 @@ hugo.local.toml
 static/stats.js
 
 static/nearby.js
+static/page.js

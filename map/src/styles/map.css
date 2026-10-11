@@ -1,3 +1,7 @@
+[x-cloak] {
+  display: none !important;
+}
+
 @import 'tailwindcss';
 @source "../../../layouts/**/*.html";
 @import 'leaflet/dist/leaflet.css';
@@ -200,6 +204,12 @@ main h3 {
     -webkit-background-clip: text;
     background-clip: text;
   }
+}
+
+.app-page-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
 }
 
 .app-top-chrome {
@@ -1305,24 +1315,6 @@ body:has(.app-policy-page) {
 .app-policy-page {
   min-height: 100dvh;
   color: var(--app-chrome-text);
-}
-
-.app-policy-topbar {
-  padding: env(safe-area-inset-top) max(1rem, env(safe-area-inset-right)) 0
-    max(1rem, env(safe-area-inset-left));
-  background: var(--app-theme-color);
-  color: var(--app-theme-foreground);
-}
-
-.app-policy-topbar-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 3.25rem;
-  max-width: 48rem;
-  margin-inline: auto;
 }
 
 .app-policy-back,

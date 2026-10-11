@@ -7,16 +7,6 @@ body:has(.stats-page) {
   color: var(--app-chrome-text);
 }
 
-.stats-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-}
-
-.stats-header .app-header-button {
-  color: var(--app-theme-foreground);
-}
-
 .stats-page {
   padding: 2rem max(1rem, env(safe-area-inset-right))
     max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));

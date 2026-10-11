@@ -15,26 +15,12 @@ import {
   type HistoricalSpeedSnapshot
 } from './stats/speeds'
 import { lineLabel } from './stats/labels'
-import { applyAppTheme, DEFAULT_APP_THEME_SELECTION } from './app-theme'
-import {
-  getSavedAppTheme,
-  getSavedCustomAppThemeColor
-} from './map-preferences'
-import { initStandalonePwaClass } from './pwa'
+import { initStandalonePage } from './standalone-page'
 import './styles/stats.css'
 
-Chart.register(...registerables, zoomPlugin)
+initStandalonePage()
 
-const savedTheme = getSavedAppTheme()
-const customColor = getSavedCustomAppThemeColor()
-applyAppTheme(
-  savedTheme?.mode === 'preset'
-    ? savedTheme
-    : savedTheme?.mode === 'custom' && customColor
-      ? { mode: 'custom', color: customColor }
-      : DEFAULT_APP_THEME_SELECTION
-)
-initStandalonePwaClass()
+Chart.register(...registerables, zoomPlugin)
 
 const chromeStyles = getComputedStyle(document.documentElement)
 Chart.defaults.font.family = chromeStyles.getPropertyValue('--app-font-sans')
