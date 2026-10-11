@@ -37,6 +37,22 @@ describe('app chrome bindings', () => {
     expect(html).not.toContain('z-[4100]')
   })
 
+  it('gives every dialog an accessible heading', () => {
+    const document = new DOMParser().parseFromString(
+      readTemplate(),
+      'text/html'
+    )
+
+    for (const dialog of document.querySelectorAll('dialog')) {
+      const titleId = dialog.getAttribute('aria-labelledby')
+      const heading = titleId ? document.getElementById(titleId) : null
+
+      expect(heading?.tagName).toBe('H2')
+      expect(heading?.textContent?.trim()).toBeTruthy()
+      expect(dialog.contains(heading)).toBe(true)
+    }
+  })
+
   it('dims via a non-top-layer scrim that extends into the iOS safe area', () => {
     const styles = readStyles()
 

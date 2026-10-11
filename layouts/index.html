@@ -397,128 +397,124 @@
     class="app-modal app-modal--wide"
     data-dialog-key="infoOpen"
     aria-labelledby="info-modal-title"
-    aria-describedby="info-modal-details"
   >
     <div role="document">
-      <div
-        class="flex items-start justify-between gap-4 border-b border-white/10 pb-4"
-      >
+      <div class="app-modal-header">
         <div class="min-w-0">
-          <p
-            class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400"
-          >
-            Info
+          <h2 id="info-modal-title" class="app-modal-title">
+            About the tracker
+          </h2>
+          <p class="app-modal-description">
+            Live MBTA vehicle positions, data sources, and credits.
           </p>
         </div>
         <button
           id="info-modal-close"
           data-dialog-close
-          class="app-chrome-button app-header-button"
+          class="app-chrome-button app-modal-close"
           aria-label="Close"
           type="button"
+          autofocus
         >
           <span class="material-symbols-rounded" aria-hidden="true">close</span>
-          <span class="sr-only">Close</span>
         </button>
       </div>
-      <div id="info-modal-details" class="mt-5 grid gap-4">
-        <section class="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <h3
-            class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400"
-          >
-            Data and credits
-          </h3>
-          <dl class="mt-4 space-y-3 text-sm">
-            <div
-              class="flex items-start justify-between gap-4 rounded-xl border border-white/5 bg-slate-900/60 px-3 py-2.5"
-            >
-              <dt class="text-slate-400">Data source</dt>
-              <dd class="text-right text-slate-100">
-                <a
-                  class="font-medium text-sky-300 hover:text-sky-200"
-                  href="https://www.mbta.com/developers/v3-api"
-                  target="_blank"
-                  rel="noreferrer"
-                  >MBTA V3 API</a
-                >
-              </dd>
-            </div>
-            <div
-              class="flex items-start justify-between gap-4 rounded-xl border border-white/5 bg-slate-900/60 px-3 py-2.5"
-            >
-              <dt class="text-slate-400">Icons</dt>
-              <dd class="text-right text-slate-100">
-                <a
-                  class="font-medium text-sky-300 hover:text-sky-200"
-                  href="https://labs.mapbox.com/maki-icons/"
-                  target="_blank"
-                  rel="noreferrer"
-                  >Mapbox Maki</a
-                >,
-                <a
-                  class="font-medium text-sky-300 hover:text-sky-200"
-                  href="https://fonts.google.com/icons"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Material Symbols
-                </a>
-              </dd>
-            </div>
-            <div
-              class="flex items-start justify-between gap-4 rounded-xl border border-white/5 bg-slate-900/60 px-3 py-2.5"
-            >
-              <dt class="text-slate-400">Built by</dt>
-              <dd class="text-right text-slate-100">
-                <a
-                  class="font-medium text-sky-300 hover:text-sky-200"
-                  href="https://ryanwallace.cloud"
-                  target="_blank"
-                  rel="noreferrer"
-                  >Ryan Wallace</a
-                >
-              </dd>
-            </div>
-            <div
-              class="flex items-center justify-between gap-4 rounded-xl border border-sky-500/20 bg-sky-500/10 px-3 py-2.5"
-            >
-              <dt class="text-slate-200">Report a problem</dt>
-              <dd class="text-right">
-                <a
-                  class="inline-flex items-center rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 text-sky-200 transition hover:border-sky-300/50 hover:bg-sky-400/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                  href="mailto:traintracker@hexa.mozmail.com?subject=Boston%20Train%20Tracker"
-                  target="_blank"
-                  rel="noreferrer"
-                  ><span class="material-symbols-rounded" aria-hidden="true"
-                    >mail</span
+      <div class="app-modal-body">
+        <div id="info-modal-details" class="app-info-details">
+          <section class="app-info-section">
+            <h3 class="app-modal-section-title">Data and credits</h3>
+            <dl class="mt-4 space-y-3 text-sm">
+              <div
+                class="flex items-start justify-between gap-4 rounded-xl border border-white/5 bg-slate-900/60 px-3 py-2.5"
+              >
+                <dt class="text-slate-400">Data source</dt>
+                <dd class="text-right text-slate-100">
+                  <a
+                    class="font-medium text-sky-300 hover:text-sky-200"
+                    href="https://www.mbta.com/developers/v3-api"
+                    target="_blank"
+                    rel="noreferrer"
+                    >MBTA V3 API</a
                   >
-                  Email support</a
-                >
-              </dd>
-            </div>
-            <div
-              class="rounded-xl border border-white/5 bg-slate-900/60 px-3 py-2.5"
-            >
-              <dt class="text-slate-400">Cookies and privacy</dt>
-              <dd class="mt-1 text-sm leading-6 text-slate-200">
-                This site uses functional cookies to remember map display
-                settings. Analytics are collected with Rybbit and are not used
-                to identify visitors.
-                <a
-                  class="font-medium text-sky-300 hover:text-sky-200"
-                  href="/cookies/"
-                  >Cookie policy</a
-                >
-                <span class="text-slate-500" aria-hidden="true">/</span>
-                <a
-                  class="font-medium text-sky-300 hover:text-sky-200"
-                  href="/privacy/"
-                  >Privacy policy</a
-                >
-              </dd>
-            </div>
-          </dl>
-        </section>
+                </dd>
+              </div>
+              <div
+                class="flex items-start justify-between gap-4 rounded-xl border border-white/5 bg-slate-900/60 px-3 py-2.5"
+              >
+                <dt class="text-slate-400">Icons</dt>
+                <dd class="text-right text-slate-100">
+                  <a
+                    class="font-medium text-sky-300 hover:text-sky-200"
+                    href="https://labs.mapbox.com/maki-icons/"
+                    target="_blank"
+                    rel="noreferrer"
+                    >Mapbox Maki</a
+                  >,
+                  <a
+                    class="font-medium text-sky-300 hover:text-sky-200"
+                    href="https://fonts.google.com/icons"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Material Symbols
+                  </a>
+                </dd>
+              </div>
+              <div
+                class="flex items-start justify-between gap-4 rounded-xl border border-white/5 bg-slate-900/60 px-3 py-2.5"
+              >
+                <dt class="text-slate-400">Built by</dt>
+                <dd class="text-right text-slate-100">
+                  <a
+                    class="font-medium text-sky-300 hover:text-sky-200"
+                    href="https://ryanwallace.cloud"
+                    target="_blank"
+                    rel="noreferrer"
+                    >Ryan Wallace</a
+                  >
+                </dd>
+              </div>
+              <div
+                class="flex items-center justify-between gap-4 rounded-xl border border-sky-500/20 bg-sky-500/10 px-3 py-2.5"
+              >
+                <dt class="text-slate-200">Report a problem</dt>
+                <dd class="text-right">
+                  <a
+                    class="inline-flex items-center rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 text-sky-200 transition hover:border-sky-300/50 hover:bg-sky-400/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                    href="mailto:traintracker@hexa.mozmail.com?subject=Boston%20Train%20Tracker"
+                    target="_blank"
+                    rel="noreferrer"
+                    ><span class="material-symbols-rounded" aria-hidden="true"
+                      >mail</span
+                    >
+                    Email support</a
+                  >
+                </dd>
+              </div>
+              <div
+                class="rounded-xl border border-white/5 bg-slate-900/60 px-3 py-2.5"
+              >
+                <dt class="text-slate-400">Cookies and privacy</dt>
+                <dd class="mt-1 text-sm leading-6 text-slate-200">
+                  This site uses functional cookies to remember map display
+                  settings. Analytics are collected with Rybbit and are not used
+                  to identify visitors.
+                  <a
+                    class="font-medium text-sky-300 hover:text-sky-200"
+                    href="/cookies/"
+                    >Cookie policy</a
+                  >
+                  <span class="text-slate-500" aria-hidden="true">/</span>
+                  <a
+                    class="font-medium text-sky-300 hover:text-sky-200"
+                    href="/privacy/"
+                    >Privacy policy</a
+                  >
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
       </div>
     </div>
   </dialog>
@@ -528,224 +524,198 @@
     class="app-modal"
     data-dialog-key="displayOpen"
     aria-labelledby="display-modal-title"
-    aria-describedby="display-modal-details"
   >
     <div role="document">
-      <div class="flex items-center justify-between gap-3">
+      <div class="app-modal-header">
         <div class="min-w-0">
-          <h2
-            id="display-modal-title"
-            class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300"
-          >
-            Display
-          </h2>
+          <h2 id="display-modal-title" class="app-modal-title">Display</h2>
+          <p class="app-modal-description">
+            Choose your map style and how vehicles appear.
+          </p>
         </div>
         <button
           id="display-modal-close"
           data-dialog-close
-          class="app-chrome-button app-header-button"
+          class="app-chrome-button app-modal-close"
           aria-label="Close"
           type="button"
+          autofocus
         >
           <span class="material-symbols-rounded" aria-hidden="true">close</span>
-          <span class="sr-only">Close</span>
         </button>
       </div>
-      <div id="display-modal-details" class="mt-4 grid gap-4">
-        <section>
-          <h3
-            class="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400"
-          >
-            Map style
-          </h3>
-          <p class="mt-1 text-xs leading-5 text-slate-400">
-            Switch between the base map, streets, satellite hybrid, outdoor, and
-            OpenStreetMap.
-          </p>
-          <div class="mt-3 grid grid-cols-4 gap-2">
-            <button
-              id="toggle-map-style"
-              class="inline-flex flex-col items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-2 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              :aria-label="$store.ui.mapStyleToggleLabel"
-              :title="$store.ui.mapStyleToggleLabel"
-              type="button"
-            >
-              <span
-                class="material-symbols-rounded"
-                aria-hidden="true"
-                x-text="$store.ui.mapStyleToggleLabel === 'Switch to Basic' ? 'map' : 'add_road'"
-                >add_road</span
-              >
-              <span
-                class="block text-[10px] font-semibold leading-none"
-                x-text="$store.ui.mapStyleToggleLabel === 'Switch to Basic' ? 'Basic' : 'Streets'"
-                >Streets</span
-              >
-              <span class="sr-only" x-text="$store.ui.mapStyleToggleLabel"
-                >Switch to Streets</span
-              >
-            </button>
-            <button
-              id="use-openstreetmap"
-              class="inline-flex flex-col items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-2 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              aria-label="Switch to OpenStreetMap"
-              title="Switch to OpenStreetMap"
-              type="button"
-            >
-              <span class="material-symbols-rounded" aria-hidden="true"
-                >public</span
-              >
-              <span class="block text-[10px] font-semibold leading-none"
-                >OSM</span
-              >
-              <span class="sr-only">Switch to OpenStreetMap</span>
-            </button>
-            <button
-              id="use-hybrid"
-              class="inline-flex flex-col items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-2 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              aria-label="Switch to Hybrid Satellite"
-              title="Switch to Hybrid Satellite"
-              type="button"
-            >
-              <span class="material-symbols-rounded" aria-hidden="true"
-                >satellite_alt</span
-              >
-              <span class="block text-[10px] font-semibold leading-none"
-                >Satellite</span
-              >
-              <span class="sr-only">Switch to Hybrid Satellite</span>
-            </button>
-            <button
-              id="use-outdoor"
-              class="inline-flex flex-col items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-2 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              aria-label="Switch to Outdoor"
-              title="Switch to Outdoor"
-              type="button"
-            >
-              <span class="material-symbols-rounded" aria-hidden="true"
-                >forest</span
-              >
-              <span class="block text-[10px] font-semibold leading-none"
-                >Outdoor</span
-              >
-              <span class="sr-only">Switch to Outdoor</span>
-            </button>
-          </div>
-        </section>
-
-        <section class="mt-4">
-          <h3
-            class="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400"
-          >
-            Appearance and behavior
-          </h3>
-          <div class="mt-4 space-y-3">
-            <div
-              class="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-white/5 p-3"
-            >
-              <div class="min-w-0">
-                <p class="text-sm font-medium text-slate-100">Dark mode</p>
-                <p class="mt-1 text-xs leading-5 text-slate-400">
-                  For those of you with OLED screens.
-                </p>
-              </div>
+      <div class="app-modal-body">
+        <div id="display-modal-details" class="app-settings-sections">
+          <section>
+            <h3 class="app-modal-section-title">Map style</h3>
+            <p class="mt-1 text-xs leading-5 text-slate-400">
+              Switch between the base map, streets, satellite hybrid, outdoor,
+              and OpenStreetMap.
+            </p>
+            <div class="app-map-styles">
               <button
-                id="toggle-dark-mode"
-                class="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-                :aria-label="$store.ui.darkModeToggleLabel"
-                :title="$store.ui.darkModeToggleLabel"
-                type="button"
-              >
-                <span class="material-symbols-rounded" aria-hidden="true"
-                  >dark_mode</span
-                >
-                <span class="sr-only" x-text="$store.ui.darkModeToggleLabel"
-                  >Toggle Dark Mode</span
-                >
-              </button>
-            </div>
-
-            <div
-              class="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-white/5 p-3"
-            >
-              <div class="min-w-0">
-                <p class="text-sm font-medium text-slate-100">Vehicle icons</p>
-                <p class="mt-1 text-xs leading-5 text-slate-400">
-                  Choose between standard icons and directional triangles.
-                </p>
-              </div>
-              <button
-                id="toggle-vehicle-icons"
-                class="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-                :aria-label="$store.ui.vehicleIconToggleLabel"
-                :title="$store.ui.vehicleIconToggleLabel"
+                id="toggle-map-style"
+                class="app-map-style"
+                :aria-label="$store.ui.mapStyleToggleLabel"
+                :title="$store.ui.mapStyleToggleLabel"
                 type="button"
               >
                 <span
                   class="material-symbols-rounded"
                   aria-hidden="true"
-                  x-text="$store.ui.vehicleIconToggleLabel === 'Use Vehicle Icons' ? 'directions_transit' : 'navigation'"
-                  >navigation</span
+                  x-text="$store.ui.mapStyleToggleLabel === 'Switch to Basic' ? 'map' : 'add_road'"
+                  >add_road</span
                 >
-                <span class="sr-only" x-text="$store.ui.vehicleIconToggleLabel"
-                  >Use Direction Triangles</span
+                <span
+                  class="block text-[10px] font-semibold leading-none"
+                  x-text="$store.ui.mapStyleToggleLabel === 'Switch to Basic' ? 'Basic' : 'Streets'"
+                  >Streets</span
+                >
+                <span class="sr-only" x-text="$store.ui.mapStyleToggleLabel"
+                  >Switch to Streets</span
                 >
               </button>
-            </div>
-
-            <div
-              class="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-white/5 p-3"
-            >
-              <div class="min-w-0">
-                <p class="text-sm font-medium text-slate-100">Clustering</p>
-                <p class="mt-1 text-xs leading-5 text-slate-400">
-                  Group nearby vehicles when the map is zoomed out.
-                </p>
-              </div>
               <button
-                id="toggle-clustering"
-                class="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-                :aria-label="$store.ui.clusteringToggleLabel"
-                :title="$store.ui.clusteringToggleLabel"
+                id="use-openstreetmap"
+                class="app-map-style"
+                aria-label="Switch to OpenStreetMap"
+                title="Switch to OpenStreetMap"
                 type="button"
               >
                 <span class="material-symbols-rounded" aria-hidden="true"
-                  >hub</span
+                  >public</span
                 >
-                <span class="sr-only" x-text="$store.ui.clusteringToggleLabel"
-                  >Disable Clustering</span
+                <span class="block text-[10px] font-semibold leading-none"
+                  >OSM</span
                 >
+                <span class="sr-only">Switch to OpenStreetMap</span>
               </button>
-            </div>
-
-            <div
-              class="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-white/5 p-3"
-            >
-              <div class="min-w-0">
-                <p class="text-sm font-medium text-slate-100">Beta features</p>
-                <p class="mt-1 text-xs leading-5 text-slate-400">
-                  Try new features.
-                </p>
-              </div>
               <button
-                id="toggle-beta"
-                class="inline-flex shrink-0 items-center rounded-full border px-3 py-1.5 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-                :class="$store.ui.betaActive ? 'border-amber-300/60 bg-amber-500/30 text-amber-100 shadow-[0_0_0_3px_rgb(245_158_11/0.28)]' : 'border-white/10 bg-white/5 text-slate-200 hover:border-white/20'"
-                :aria-label="$store.ui.betaToggleLabel"
-                :title="$store.ui.betaToggleLabel"
-                :aria-pressed="$store.ui.betaActive.toString()"
+                id="use-hybrid"
+                class="app-map-style"
+                aria-label="Switch to Hybrid Satellite"
+                title="Switch to Hybrid Satellite"
                 type="button"
               >
                 <span class="material-symbols-rounded" aria-hidden="true"
-                  >science</span
+                  >satellite_alt</span
                 >
-                <span class="sr-only" x-text="$store.ui.betaToggleLabel"
-                  >Enable Beta</span
+                <span class="block text-[10px] font-semibold leading-none"
+                  >Satellite</span
                 >
+                <span class="sr-only">Switch to Hybrid Satellite</span>
+              </button>
+              <button
+                id="use-outdoor"
+                class="app-map-style"
+                aria-label="Switch to Outdoor"
+                title="Switch to Outdoor"
+                type="button"
+              >
+                <span class="material-symbols-rounded" aria-hidden="true"
+                  >forest</span
+                >
+                <span class="block text-[10px] font-semibold leading-none"
+                  >Outdoor</span
+                >
+                <span class="sr-only">Switch to Outdoor</span>
               </button>
             </div>
-          </div>
-        </section>
+          </section>
+
+          <section class="app-settings-section">
+            <h3 class="app-modal-section-title">Appearance and behavior</h3>
+            <div class="app-settings-list">
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-100">Dark mode</p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Use a darker base map.
+                  </p>
+                </div>
+                <button
+                  id="toggle-dark-mode"
+                  class="app-setting-control"
+                  :aria-label="$store.ui.darkModeToggleLabel"
+                  :title="$store.ui.darkModeToggleLabel"
+                  :aria-pressed="($store.ui.darkModeToggleLabel === 'Switch to light map').toString()"
+                  type="button"
+                >
+                  <span
+                    x-text="$store.ui.darkModeToggleLabel === 'Switch to light map' ? 'On' : 'Off'"
+                    >Off</span
+                  >
+                </button>
+              </div>
+
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-100">
+                    Vehicle icons
+                  </p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Choose between standard icons and directional triangles.
+                  </p>
+                </div>
+                <button
+                  id="toggle-vehicle-icons"
+                  class="app-setting-control"
+                  :aria-label="$store.ui.vehicleIconToggleLabel"
+                  :title="$store.ui.vehicleIconToggleLabel"
+                  type="button"
+                >
+                  <span
+                    x-text="$store.ui.vehicleIconToggleLabel === 'Use Vehicle Icons' ? 'Triangles' : 'Icons'"
+                    >Icons</span
+                  >
+                </button>
+              </div>
+
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-100">Clustering</p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Group nearby vehicles when the map is zoomed out.
+                  </p>
+                </div>
+                <button
+                  id="toggle-clustering"
+                  class="app-setting-control"
+                  :aria-label="$store.ui.clusteringToggleLabel"
+                  :title="$store.ui.clusteringToggleLabel"
+                  :aria-pressed="($store.ui.clusteringToggleLabel === 'Disable Clustering').toString()"
+                  type="button"
+                >
+                  <span
+                    x-text="$store.ui.clusteringToggleLabel === 'Disable Clustering' ? 'On' : 'Off'"
+                    >On</span
+                  >
+                </button>
+              </div>
+
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-100">
+                    Beta features
+                  </p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Enable experimental tracker features.
+                  </p>
+                </div>
+                <button
+                  id="toggle-beta"
+                  class="app-setting-control"
+                  :aria-label="$store.ui.betaToggleLabel"
+                  :title="$store.ui.betaToggleLabel"
+                  :aria-pressed="$store.ui.betaActive.toString()"
+                  type="button"
+                >
+                  <span x-text="$store.ui.betaActive ? 'On' : 'Off'">Off</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   </dialog>
@@ -757,110 +727,107 @@
     aria-labelledby="theme-modal-title"
   >
     <div role="document">
-      <div class="flex items-center justify-between gap-3">
-        <h2
-          id="theme-modal-title"
-          class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300"
-        >
-          Theme
-        </h2>
+      <div class="app-modal-header">
+        <div class="min-w-0">
+          <h2 id="theme-modal-title" class="app-modal-title">Theme</h2>
+          <p class="app-modal-description">
+            Choose an accent color for the tracker.
+          </p>
+        </div>
         <button
           id="theme-modal-close"
           data-dialog-close
-          class="app-chrome-button app-header-button"
+          class="app-chrome-button app-modal-close"
           aria-label="Close"
           type="button"
+          autofocus
         >
           <span class="material-symbols-rounded" aria-hidden="true">close</span>
-          <span class="sr-only">Close</span>
         </button>
       </div>
-
-      <div
-        class="mt-4 flex items-center gap-3 rounded-md border border-white/10 bg-white/5 p-3"
-      >
-        <span
-          class="h-8 w-8 shrink-0 rounded-full border-2"
-          :style="`background: ${$store.ui.appTheme.activeColors.length > 1 ? `linear-gradient(90deg, ${$store.ui.appTheme.activeColors.join(', ')})` : $store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
-          aria-hidden="true"
-        ></span>
-        <div class="min-w-0">
-          <p class="text-sm font-semibold text-slate-100">
-            <span x-text="$store.ui.appTheme.activeLabel">Commuter Rail</span>
-            <span class="text-slate-400" x-text="$store.ui.appTheme.activeColor"
-              >#7B388C</span
-            >
-          </p>
-        </div>
-      </div>
-
-      <template x-for="group in $store.ui.themePresetGroups" :key="group.label">
-        <fieldset class="mt-4">
-          <legend
-            class="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400"
-            x-text="group.label"
-          >
-            MBTA Colors
-          </legend>
-          <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <template x-for="preset in group.presets" :key="preset.key">
-              <label
-                class="app-theme-preset flex cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/5 p-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+      <div class="app-modal-body">
+        <div class="app-theme-active">
+          <span
+            class="h-8 w-8 shrink-0 rounded-full border-2"
+            :style="`background: ${$store.ui.appTheme.activeColors.length > 1 ? `linear-gradient(90deg, ${$store.ui.appTheme.activeColors.join(', ')})` : $store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
+            aria-hidden="true"
+          ></span>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-100">
+              <span x-text="$store.ui.appTheme.activeLabel">Commuter Rail</span>
+              <span
+                class="text-slate-400"
+                x-text="$store.ui.appTheme.activeColor"
+                >#7B388C</span
               >
-                <input
-                  class="sr-only"
-                  type="radio"
-                  name="app-theme-preset"
-                  :value="preset.key"
-                  :checked="$store.ui.appTheme.selectedValue === `preset:${preset.key}`"
-                />
-                <span
-                  class="h-4 w-4 rounded-full border border-white/40"
-                  :style="`background: ${preset.colors && preset.colors.length > 1 ? `linear-gradient(90deg, ${preset.colors.join(', ')})` : preset.color}`"
-                  aria-hidden="true"
-                ></span>
-                <span x-text="preset.label">Commuter Rail</span>
-              </label>
-            </template>
+            </p>
           </div>
-        </fieldset>
-      </template>
-
-      <div class="mt-4">
-        <label
-          for="theme-custom-color"
-          class="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400"
-          >Custom</label
-        >
-        <div class="mt-2 flex gap-2">
-          <input
-            id="theme-custom-color"
-            type="text"
-            inputmode="text"
-            spellcheck="false"
-            class="min-w-0 flex-1 rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm font-semibold uppercase text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-white/40 focus:ring-2 focus:ring-white/20"
-            :value="$store.ui.appTheme.customColor"
-            aria-describedby="theme-custom-error"
-            placeholder="#7B388C"
-          />
-          <button
-            id="theme-custom-apply"
-            type="button"
-            class="inline-flex shrink-0 items-center rounded-md border border-white/15 bg-white/5 px-3 py-2 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-          >
-            <span class="material-symbols-rounded" aria-hidden="true"
-              >check</span
-            >
-            <span class="sr-only">Apply</span>
-          </button>
         </div>
-        <p
-          id="theme-custom-error"
-          class="mt-2 text-xs text-red-300"
-          x-show="$store.ui.appTheme.customError"
-          x-text="$store.ui.appTheme.customError"
-          x-cloak
-        ></p>
+
+        <template
+          x-for="group in $store.ui.themePresetGroups"
+          :key="group.label"
+        >
+          <fieldset class="mt-4">
+            <legend class="app-modal-section-title" x-text="group.label">
+              MBTA Colors
+            </legend>
+            <div class="app-theme-grid">
+              <template x-for="preset in group.presets" :key="preset.key">
+                <label class="app-theme-preset">
+                  <input
+                    class="sr-only"
+                    type="radio"
+                    name="app-theme-preset"
+                    :value="preset.key"
+                    :checked="$store.ui.appTheme.selectedValue === `preset:${preset.key}`"
+                  />
+                  <span
+                    class="h-4 w-4 rounded-full border border-white/40"
+                    :style="`background: ${preset.colors && preset.colors.length > 1 ? `linear-gradient(90deg, ${preset.colors.join(', ')})` : preset.color}`"
+                    aria-hidden="true"
+                  ></span>
+                  <span x-text="preset.label">Commuter Rail</span>
+                </label>
+              </template>
+            </div>
+          </fieldset>
+        </template>
+
+        <div class="mt-4">
+          <label for="theme-custom-color" class="app-modal-section-title"
+            >Custom</label
+          >
+          <div class="mt-2 flex gap-2">
+            <input
+              id="theme-custom-color"
+              type="text"
+              inputmode="text"
+              spellcheck="false"
+              class="min-w-0 flex-1 rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm font-semibold uppercase text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-white/40 focus:ring-2 focus:ring-white/20"
+              :value="$store.ui.appTheme.customColor"
+              aria-describedby="theme-custom-error"
+              placeholder="#7B388C"
+            />
+            <button
+              id="theme-custom-apply"
+              type="button"
+              class="inline-flex shrink-0 items-center rounded-md border border-white/15 bg-white/5 px-3 py-2 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+            >
+              <span class="material-symbols-rounded" aria-hidden="true"
+                >check</span
+              >
+              <span class="sr-only">Apply</span>
+            </button>
+          </div>
+          <p
+            id="theme-custom-error"
+            class="mt-2 text-xs text-red-300"
+            x-show="$store.ui.appTheme.customError"
+            x-text="$store.ui.appTheme.customError"
+            x-cloak
+          ></p>
+        </div>
       </div>
     </div>
   </dialog>
@@ -872,196 +839,211 @@
     aria-labelledby="counts-modal-title"
   >
     <div role="document">
-      <div class="flex items-center justify-between gap-3">
-        <h2
-          id="counts-modal-title"
-          class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300"
-        >
-          Vehicle Counts
-        </h2>
+      <div class="app-modal-header">
+        <div class="min-w-0">
+          <h2 id="counts-modal-title" class="app-modal-title">
+            Vehicle counts
+          </h2>
+          <p class="app-modal-description">
+            Vehicles currently reporting by line and type.
+          </p>
+        </div>
         <button
           id="counts-modal-close"
           data-dialog-close
-          class="app-chrome-button app-header-button"
+          class="app-chrome-button app-modal-close"
           aria-label="Close"
           type="button"
+          autofocus
         >
           <span class="material-symbols-rounded" aria-hidden="true">close</span>
-          <span class="sr-only">Close</span>
         </button>
       </div>
-      <div class="mt-3 -mx-2 px-2 overflow-x-auto">
-        <table class="w-full text-xs">
-          <thead>
-            <tr class="border-b border-white/10">
-              <th class="pb-3 text-left font-semibold text-slate-300 w-24">
-                Type
-              </th>
-              <th class="pb-3 text-right font-semibold text-slate-300 w-12">
-                RL
-              </th>
-              <th class="pb-3 text-right font-semibold text-slate-300 w-12">
-                GL
-              </th>
-              <th class="pb-3 text-right font-semibold text-slate-300 w-12">
-                BL
-              </th>
-              <th class="pb-3 text-right font-semibold text-slate-300 w-12">
-                OL
-              </th>
-              <th class="pb-3 text-right font-semibold text-slate-300 w-12">
-                SL
-              </th>
-              <th class="pb-3 text-right font-semibold text-slate-300 w-12">
-                CR
-              </th>
-              <th
-                class="pb-3 pl-2 pr-2 text-right font-semibold text-slate-300 w-14"
-              >
-                Total
-              </th>
-            </tr>
-          </thead>
-          <tbody id="counts-table-body" class="divide-y divide-white/5">
-            <template x-for="row in $store.ui.counts.rows" :key="row.key">
-              <tr class="hover:bg-white/5">
+      <div class="app-modal-body">
+        <div
+          class="app-counts-table"
+          tabindex="0"
+          role="region"
+          aria-label="Vehicle counts by line"
+        >
+          <table class="w-full text-xs">
+            <caption class="sr-only">
+              Live vehicle counts by type and MBTA line
+            </caption>
+            <thead>
+              <tr class="border-b border-white/10">
+                <th class="pb-3 text-left font-semibold text-slate-300 w-24">
+                  Type
+                </th>
+                <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+                  RL
+                </th>
+                <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+                  GL
+                </th>
+                <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+                  BL
+                </th>
+                <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+                  OL
+                </th>
+                <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+                  SL
+                </th>
+                <th class="pb-3 text-right font-semibold text-slate-300 w-12">
+                  CR
+                </th>
+                <th
+                  class="pb-3 pl-2 pr-2 text-right font-semibold text-slate-300 w-14"
+                >
+                  Total
+                </th>
+              </tr>
+            </thead>
+            <tbody id="counts-table-body" class="divide-y divide-white/5">
+              <template x-for="row in $store.ui.counts.rows" :key="row.key">
+                <tr class="hover:bg-white/5">
+                  <td
+                    class="py-3 pl-2 text-left text-slate-300"
+                    x-text="row.label"
+                  ></td>
+                  <td
+                    class="py-3 pl-2 pr-2 text-right text-slate-200"
+                    x-text="row.RL"
+                  ></td>
+                  <td
+                    class="py-3 pl-2 pr-2 text-right text-slate-200"
+                    x-text="row.GL"
+                  ></td>
+                  <td
+                    class="py-3 pl-2 pr-2 text-right text-slate-200"
+                    x-text="row.BL"
+                  ></td>
+                  <td
+                    class="py-3 pl-2 pr-2 text-right text-slate-200"
+                    x-text="row.OL"
+                  ></td>
+                  <td
+                    class="py-3 pl-2 pr-2 text-right text-slate-200"
+                    x-text="row.SL"
+                  ></td>
+                  <td
+                    class="py-3 pl-2 pr-2 text-right text-slate-200"
+                    x-text="row.CR"
+                  ></td>
+                  <td
+                    class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+                    x-text="row.total"
+                  ></td>
+                </tr>
+              </template>
+              <tr x-show="$store.ui.counts.error">
+                <td colspan="8" class="py-4 text-center text-red-400">
+                  <span
+                    class="material-symbols-rounded align-[-0.2em]"
+                    aria-hidden="true"
+                    >error</span
+                  >
+                  <span x-text="$store.ui.counts.error"></span>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-white/20 bg-white/5">
+                <td class="py-3 pl-2 text-left font-semibold text-slate-300">
+                  Total
+                </td>
                 <td
-                  class="py-3 pl-2 text-left text-slate-300"
-                  x-text="row.label"
-                ></td>
-                <td
-                  class="py-3 pl-2 pr-2 text-right text-slate-200"
-                  x-text="row.RL"
-                ></td>
-                <td
-                  class="py-3 pl-2 pr-2 text-right text-slate-200"
-                  x-text="row.GL"
-                ></td>
-                <td
-                  class="py-3 pl-2 pr-2 text-right text-slate-200"
-                  x-text="row.BL"
-                ></td>
-                <td
-                  class="py-3 pl-2 pr-2 text-right text-slate-200"
-                  x-text="row.OL"
-                ></td>
-                <td
-                  class="py-3 pl-2 pr-2 text-right text-slate-200"
-                  x-text="row.SL"
-                ></td>
-                <td
-                  class="py-3 pl-2 pr-2 text-right text-slate-200"
-                  x-text="row.CR"
-                ></td>
-                <td
+                  id="total-rl"
                   class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
-                  x-text="row.total"
+                  x-text="$store.ui.counts.totalsByLine.RL"
+                ></td>
+                <td
+                  id="total-gl"
+                  class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+                  x-text="$store.ui.counts.totalsByLine.GL"
+                ></td>
+                <td
+                  id="total-bl"
+                  class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+                  x-text="$store.ui.counts.totalsByLine.BL"
+                ></td>
+                <td
+                  id="total-ol"
+                  class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+                  x-text="$store.ui.counts.totalsByLine.OL"
+                ></td>
+                <td
+                  id="total-sl"
+                  class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+                  x-text="$store.ui.counts.totalsByLine.SL"
+                ></td>
+                <td
+                  id="total-cr"
+                  class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
+                  x-text="$store.ui.counts.totalsByLine.CR"
+                ></td>
+                <td
+                  id="total-all"
+                  class="py-3 pl-2 pr-2 text-right font-semibold text-emerald-400"
+                  x-text="$store.ui.counts.totalsByLine.total"
                 ></td>
               </tr>
-            </template>
-            <tr x-show="$store.ui.counts.error">
-              <td colspan="8" class="py-4 text-center text-red-400">
-                <span
-                  class="material-symbols-rounded align-[-0.2em]"
-                  aria-hidden="true"
-                  >error</span
-                >
-                <span x-text="$store.ui.counts.error"></span>
-              </td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr class="border-t-2 border-white/20 bg-white/5">
-              <td class="py-3 pl-2 text-left font-semibold text-slate-300">
-                Total
-              </td>
-              <td
-                id="total-rl"
-                class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
-                x-text="$store.ui.counts.totalsByLine.RL"
-              ></td>
-              <td
-                id="total-gl"
-                class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
-                x-text="$store.ui.counts.totalsByLine.GL"
-              ></td>
-              <td
-                id="total-bl"
-                class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
-                x-text="$store.ui.counts.totalsByLine.BL"
-              ></td>
-              <td
-                id="total-ol"
-                class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
-                x-text="$store.ui.counts.totalsByLine.OL"
-              ></td>
-              <td
-                id="total-sl"
-                class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
-                x-text="$store.ui.counts.totalsByLine.SL"
-              ></td>
-              <td
-                id="total-cr"
-                class="py-3 pl-2 pr-2 text-right font-semibold text-slate-200"
-                x-text="$store.ui.counts.totalsByLine.CR"
-              ></td>
-              <td
-                id="total-all"
-                class="py-3 pl-2 pr-2 text-right font-semibold text-emerald-400"
-                x-text="$store.ui.counts.totalsByLine.total"
-              ></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <section
-        class="counts-pride-section mt-4"
-        x-show="$store.ui.counts.prideVehicles.length > 0"
-        x-cloak
-      >
-        <div class="flex items-center justify-between gap-3">
-          <h3
-            class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200"
-          >
-            MBTA Pride Train
-          </h3>
-          <span
-            class="counts-pride-badge"
-            x-text="$store.ui.counts.prideVehicles.length"
-          ></span>
+            </tfoot>
+          </table>
         </div>
-        <div class="mt-2 space-y-2">
-          <template
-            x-for="vehicle in $store.ui.counts.prideVehicles"
-            :key="vehicle.id"
-          >
-            <div class="counts-pride-card">
-              <div class="min-w-0">
-                <div class="truncate text-sm font-semibold text-slate-50">
-                  <span x-text="vehicle.route"></span>
-                  <span class="text-slate-400">to</span>
-                  <span x-text="vehicle.headsign"></span>
+        <p class="app-modal-description sm:hidden">
+          Scroll horizontally to see all lines.
+        </p>
+        <section
+          class="counts-pride-section mt-4"
+          x-show="$store.ui.counts.prideVehicles.length > 0"
+          x-cloak
+        >
+          <div class="flex items-center justify-between gap-3">
+            <h3
+              class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200"
+            >
+              MBTA Pride Train
+            </h3>
+            <span
+              class="counts-pride-badge"
+              x-text="$store.ui.counts.prideVehicles.length"
+            ></span>
+          </div>
+          <div class="mt-2 space-y-2">
+            <template
+              x-for="vehicle in $store.ui.counts.prideVehicles"
+              :key="vehicle.id"
+            >
+              <div class="counts-pride-card">
+                <div class="min-w-0">
+                  <div class="truncate text-sm font-semibold text-slate-50">
+                    <span x-text="vehicle.route"></span>
+                    <span class="text-slate-400">to</span>
+                    <span x-text="vehicle.headsign"></span>
+                  </div>
+                  <div
+                    class="mt-0.5 truncate text-[0.7rem] text-slate-300"
+                    x-text="vehicle.status"
+                  ></div>
                 </div>
-                <div
-                  class="mt-0.5 truncate text-[0.7rem] text-slate-300"
-                  x-text="vehicle.status"
-                ></div>
-              </div>
-              <button
-                class="counts-pride-button"
-                type="button"
-                :data-pride-vehicle-id="vehicle.id"
-                :aria-label="`Navigate to Pride train ${vehicle.route}`"
-              >
-                <span class="material-symbols-rounded" aria-hidden="true"
-                  >near_me</span
+                <button
+                  class="counts-pride-button"
+                  type="button"
+                  :data-pride-vehicle-id="vehicle.id"
+                  :aria-label="`Navigate to Pride train ${vehicle.route}`"
                 >
-                <span>Go</span>
-              </button>
-            </div>
-          </template>
-        </div>
-      </section>
+                  <span class="material-symbols-rounded" aria-hidden="true"
+                    >near_me</span
+                  >
+                  <span>Go</span>
+                </button>
+              </div>
+            </template>
+          </div>
+        </section>
+      </div>
     </div>
   </dialog>
 
@@ -1072,64 +1054,69 @@
     aria-labelledby="alerts-modal-title"
   >
     <div role="document">
-      <div class="flex items-center justify-between gap-3">
-        <h2
-          id="alerts-modal-title"
-          class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300"
-        >
-          Alerts
-        </h2>
+      <div class="app-modal-header">
+        <div class="min-w-0">
+          <h2 id="alerts-modal-title" class="app-modal-title">
+            Service alerts
+          </h2>
+          <p class="app-modal-description">
+            Current service notices across the MBTA network.
+          </p>
+        </div>
         <button
           id="alerts-modal-close"
           data-dialog-close
-          class="app-chrome-button app-header-button"
+          class="app-chrome-button app-modal-close"
           aria-label="Close"
           type="button"
+          autofocus
         >
           <span class="material-symbols-rounded" aria-hidden="true">close</span>
-          <span class="sr-only">Close</span>
         </button>
       </div>
-      <div id="alerts-list" class="app-alerts-list mt-3">
-        <p
-          class="app-alerts-message text-sm text-red-400"
-          x-show="$store.ui.alerts.error"
-        >
-          <span
-            class="material-symbols-rounded align-[-0.2em]"
-            aria-hidden="true"
-            >error</span
+      <div class="app-modal-body">
+        <div id="alerts-list" class="app-alerts-list">
+          <p
+            class="app-alerts-message text-sm text-red-400"
+            x-show="$store.ui.alerts.error"
           >
-          <span x-text="$store.ui.alerts.error"></span>
-        </p>
-        <p
-          class="app-alerts-message text-sm text-slate-400"
-          x-show="!$store.ui.alerts.error && $store.ui.alerts.items.length === 0"
-        >
-          <span
-            class="material-symbols-rounded align-[-0.2em]"
-            aria-hidden="true"
-            >check_circle</span
+            <span
+              class="material-symbols-rounded align-[-0.2em]"
+              aria-hidden="true"
+              >error</span
+            >
+            <span x-text="$store.ui.alerts.error"></span>
+          </p>
+          <p
+            class="app-alerts-message text-sm text-slate-400"
+            x-show="!$store.ui.alerts.error && $store.ui.alerts.items.length === 0"
           >
-          No active alerts
-        </p>
-        <template x-for="alert in $store.ui.alerts.items" :key="alert.id">
-          <div class="rounded-lg border p-3" :class="alert.severityStyles">
-            <div class="mb-1 flex items-center justify-between gap-2">
-              <div class="flex flex-col gap-0.5">
+            <span
+              class="material-symbols-rounded align-[-0.2em]"
+              aria-hidden="true"
+              >check_circle</span
+            >
+            No active alerts
+          </p>
+          <template x-for="alert in $store.ui.alerts.items" :key="alert.id">
+            <div class="app-alert-card" :class="alert.severityStyles">
+              <div class="app-alert-meta">
                 <span
-                  class="text-xs font-semibold text-slate-300"
-                  x-text="alert.header"
+                  class="app-alert-severity"
+                  x-text="alert.severityText"
                 ></span>
-                <span
-                  class="text-[10px] text-slate-500"
-                  x-show="alert.updatedAt"
-                  x-text="alert.updatedAt"
-                ></span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="app-alert-heading" x-text="alert.header"></span>
+                  <span
+                    class="app-alert-updated"
+                    x-show="alert.updatedAt"
+                    x-text="alert.updatedAt"
+                  ></span>
+                </div>
               </div>
             </div>
-          </div>
-        </template>
+          </template>
+        </div>
       </div>
     </div>
   </dialog>
@@ -1142,34 +1129,35 @@
     aria-describedby="resume-tracking-message"
   >
     <div role="document">
-      <div class="flex items-center justify-between gap-3">
-        <h2
-          id="resume-tracking-modal-title"
-          class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-200"
-        >
-          Resume Tracking
-        </h2>
+      <div class="app-modal-header">
+        <div class="min-w-0">
+          <h2 id="resume-tracking-modal-title" class="app-modal-title">
+            Resume tracking?
+          </h2>
+        </div>
       </div>
-      <p
-        id="resume-tracking-message"
-        class="mt-3 text-sm text-slate-200"
-        x-text="$store.ui.resumeTrackingMessage"
-      ></p>
-      <div class="mt-4 flex items-center justify-end gap-2">
-        <button
-          id="resume-tracking-continue"
-          class="inline-flex items-center rounded-full border border-sky-300/40 bg-sky-500/20 px-3 py-1 text-sky-100 transition hover:border-sky-200/60 hover:bg-sky-500/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-          type="button"
-        >
-          Yes
-        </button>
-        <button
-          id="resume-tracking-cancel"
-          class="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-          type="button"
-        >
-          No
-        </button>
+      <div class="app-modal-body">
+        <p
+          id="resume-tracking-message"
+          class="text-sm leading-6 text-slate-200"
+          x-text="$store.ui.resumeTrackingMessage"
+        ></p>
+        <div class="app-modal-actions">
+          <button
+            id="resume-tracking-continue"
+            class="app-modal-action app-modal-action--primary"
+            type="button"
+          >
+            Resume tracking
+          </button>
+          <button
+            id="resume-tracking-cancel"
+            class="app-modal-action"
+            type="button"
+          >
+            Stay on map
+          </button>
+        </div>
       </div>
     </div>
   </dialog>
@@ -1181,88 +1169,90 @@
     aria-labelledby="nearby-modal-title"
   >
     <div role="document">
-      <div class="flex items-center justify-between gap-3">
-        <h2
-          id="nearby-modal-title"
-          class="text-xs font-semibold tracking-[0.2em] text-slate-300"
-        >
-          Nearby Vehicles
-        </h2>
+      <div class="app-modal-header">
+        <div class="min-w-0">
+          <h2 id="nearby-modal-title" class="app-modal-title">
+            Nearby vehicles
+          </h2>
+          <p class="app-modal-description">
+            Select a vehicle to start tracking it.
+          </p>
+        </div>
         <button
           id="nearby-modal-close"
           data-dialog-close
-          class="app-chrome-button app-header-button"
+          class="app-chrome-button app-modal-close"
           aria-label="Close"
           type="button"
+          autofocus
         >
           <span class="material-symbols-rounded" aria-hidden="true">close</span>
-          <span class="sr-only">Close</span>
         </button>
       </div>
-      <div id="nearby-list" class="mt-3 space-y-1">
-        <p
-          class="text-sm text-slate-400"
-          x-show="$store.ui.nearbyVehicles.length === 0"
-        >
-          <span
-            class="material-symbols-rounded align-[-0.2em]"
-            aria-hidden="true"
-            >radar</span
-          >
-          No vehicles in range
-        </p>
-        <template x-for="v in $store.ui.nearbyVehicles" :key="v.id">
-          <button
-            type="button"
-            class="nearby-row w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition hover:border-white/15 hover:bg-white/5 active:scale-[0.98]"
-            :data-vehicle-id="v.id"
-            :data-lat="v.lat"
-            :data-lng="v.lng"
+      <div class="app-modal-body">
+        <div id="nearby-list" class="app-nearby-list">
+          <p
+            class="text-sm text-slate-400"
+            x-show="$store.ui.nearbyVehicles.length === 0"
           >
             <span
-              class="inline-block h-3 w-3 shrink-0 rounded-full"
-              :style="`background-color: ${v.markerColor}`"
-            ></span>
-            <span class="min-w-0 flex-1">
-              <span class="flex items-baseline gap-2">
-                <span
-                  class="truncate text-sm font-semibold text-slate-100"
-                  x-text="v.route"
-                ></span>
-                <span
-                  class="truncate text-slate-400"
-                  x-text="v.headsign"
-                ></span>
-              </span>
-              <span class="mt-0.5 flex items-center gap-2 text-[11px]">
-                <span x-show="v.stop" class="text-slate-400">
-                  <span x-show="v.status === 'STOPPED_AT'">Stopped at </span>
-                  <span x-show="v.status === 'INCOMING_AT'">Arriving at </span>
-                  <span x-show="v.status === 'IN_TRANSIT_TO'"
-                    >In transit to
-                  </span>
-                  <span class="text-slate-200" x-text="v.stop"></span>
+              class="material-symbols-rounded align-[-0.2em]"
+              aria-hidden="true"
+              >radar</span
+            >
+            No vehicles available yet
+          </p>
+          <template x-for="v in $store.ui.nearbyVehicles" :key="v.id">
+            <button
+              type="button"
+              class="nearby-row w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 flex cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition hover:border-white/15 hover:bg-white/5 active:scale-[0.98]"
+              :aria-label="`Track ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away`"
+              :data-vehicle-id="v.id"
+              :data-lat="v.lat"
+              :data-lng="v.lng"
+            >
+              <span
+                class="inline-block h-3 w-3 shrink-0 rounded-full"
+                :style="`background-color: ${v.markerColor}`"
+              ></span>
+              <span class="min-w-0 flex-1">
+                <span class="app-nearby-destination">
+                  <span
+                    class="truncate text-sm font-semibold text-slate-100"
+                    x-text="v.route"
+                  ></span>
+                  <span
+                    class="truncate text-slate-400"
+                    x-text="v.headsign"
+                  ></span>
                 </span>
+                <span class="app-nearby-stop">
+                  <span x-show="v.stop" class="text-slate-400">
+                    <span x-show="v.status === 'STOPPED_AT'">Stopped at </span>
+                    <span x-show="v.status === 'INCOMING_AT'"
+                      >Arriving at
+                    </span>
+                    <span x-show="v.status === 'IN_TRANSIT_TO'"
+                      >In transit to
+                    </span>
+                    <span class="text-slate-200" x-text="v.stop"></span>
+                  </span>
+                </span>
+              </span>
+              <span class="shrink-0 text-right">
                 <span
-                  x-show="v.stopEta"
-                  class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300"
-                  x-text="v.stopEta"
+                  class="block text-slate-300"
+                  x-text="v.distance.toFixed(1) + ' mi'"
+                ></span>
+                <span
+                  class="block text-[10px] text-slate-400"
+                  x-show="v.speed !== null && v.status !== 'STOPPED_AT'"
+                  x-text="v.speed + ' mph'"
                 ></span>
               </span>
-            </span>
-            <span class="shrink-0 text-right">
-              <span
-                class="block text-slate-300"
-                x-text="v.distance.toFixed(1) + ' mi'"
-              ></span>
-              <span
-                class="block text-[10px] text-slate-400"
-                x-show="v.speed !== null && v.status !== 'STOPPED_AT'"
-                x-text="v.speed + ' mph'"
-              ></span>
-            </span>
-          </button>
-        </template>
+            </button>
+          </template>
+        </div>
       </div>
     </div>
   </dialog>

@@ -1227,7 +1227,10 @@ if (useOutdoorButton) {
 
 const toggleDarkModeButton = getDomRefs().toggleDarkMode
 if (toggleDarkModeButton) {
-  setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
+  setDarkModeToggleLabel(
+    getUiStoreState(),
+    getEffectiveDarkMode() ? 'Switch to light map' : 'Switch to dark map'
+  )
   toggleDarkModeButton.addEventListener('click', () => {
     const current = getEffectiveDarkMode()
     manualDarkMode = !current
@@ -1251,7 +1254,10 @@ if (toggleDarkModeButton) {
         mapTilerLayer.setStyle(newStyle)
       }
     }
-    setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
+    setDarkModeToggleLabel(
+      getUiStoreState(),
+      getEffectiveDarkMode() ? 'Switch to light map' : 'Switch to dark map'
+    )
   })
 }
 
