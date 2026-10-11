@@ -84,7 +84,7 @@
   --app-theme-badge-bg-rgb: 255 255 255;
   --app-theme-badge-fg: #000000;
   --app-top-chrome-height: calc(
-    3.75rem + min(env(safe-area-inset-top, 0px), 4rem)
+    3.25rem + min(env(safe-area-inset-top, 0px), 4rem)
   );
 }
 
