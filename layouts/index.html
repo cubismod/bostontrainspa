@@ -1251,8 +1251,15 @@
                     x-text="v.headsign"
                   ></span>
                 </span>
-                <span class="app-nearby-stop" x-show="v.stop" :title="v.stop">
-                  <span x-show="v.stop" class="text-slate-400">
+                <span
+                  class="app-nearby-stop"
+                  x-show="v.stop || (v.stopEta && v.status !== 'STOPPED_AT')"
+                >
+                  <span
+                    x-show="v.stop"
+                    class="app-nearby-stop-name"
+                    :title="v.stop"
+                  >
                     <span x-show="v.status === 'STOPPED_AT'">Stopped at </span>
                     <span x-show="v.status === 'INCOMING_AT'"
                       >Arriving at
@@ -1260,6 +1267,11 @@
                     <span x-show="v.status === 'IN_TRANSIT_TO'">To </span>
                     <span class="text-slate-200" x-text="v.stop"></span>
                   </span>
+                  <span
+                    class="app-nearby-eta"
+                    x-show="v.stopEta && v.status !== 'STOPPED_AT'"
+                    x-text="`ETA ${v.stopEta}`"
+                  ></span>
                 </span>
               </span>
               <span class="app-nearby-measures">

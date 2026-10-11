@@ -1462,13 +1462,26 @@ body:has(dialog[open]) {
 }
 
 .app-nearby-stop {
-  display: block;
-  overflow: hidden;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
   margin-top: 0.125rem;
   font-size: 0.6875rem;
   line-height: 1.4;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.app-nearby-stop-name {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--app-chrome-muted);
+  text-overflow: ellipsis;
+}
+
+.app-nearby-eta {
+  flex: none;
+  color: var(--app-chrome-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .app-nearby-measures {
