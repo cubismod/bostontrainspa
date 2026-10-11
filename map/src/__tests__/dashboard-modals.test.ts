@@ -104,6 +104,29 @@ describe('dashboard modal helpers', () => {
     })
   })
 
+  it('builds deduplicated named route chips, with colors and neutral unknown routes', () => {
+    const alert = toAlertView({
+      id: 'routes',
+      attributes: {
+        informed_entity: [
+          { route: 'Red' },
+          { route: 'Red' },
+          { route: 'CR-Needham' },
+          { route: '39' },
+          { route: 'Unknown' },
+          { route_type: 2 }
+        ]
+      }
+    })
+    expect(alert.routes).toEqual([
+      { id: 'Red', label: 'Red Line', color: '#FA2D27' },
+      { id: 'CR-Needham', label: 'Needham Line', color: '#7B388C' },
+      { id: '39', label: 'Bus 39', color: '#FFFF00' },
+      { id: 'Unknown', label: 'Unknown', color: '#b5c0cf' }
+    ])
+    expect(toAlertView({}).routes).toEqual([])
+  })
+
   it('filters by informed routes, including shared and network notices', () => {
     const state = createUiStoreState()
     const alert = (

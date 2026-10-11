@@ -12,7 +12,7 @@ import {
 } from './ui-store'
 import { bindDialogTrigger, initDialogs } from './dialogs'
 import { isPrideVehicle } from './markers'
-import { getRouteDisplayName, niceStatus } from './utils'
+import { getRouteDisplayName, niceStatus, return_colors } from './utils'
 import type { VehicleFeature } from './types'
 import { getAlertRouteHighlight, type Alert } from './alerts'
 
@@ -137,6 +137,23 @@ export function toAlertView(alert: AlertEntity): AlertView {
     severityStyles: severityMeta.styles,
     updatedAt,
     informedEntities: alert.attributes?.informed_entity || [],
+    routes: Array.from(
+      new Set(
+        (alert.attributes?.informed_entity || []).flatMap((entity) =>
+          entity.route ? [entity.route] : []
+        )
+      ),
+      (id) => ({
+        id,
+        label: /^\d+$/.test(id) ? `Bus ${id}` : getRouteDisplayName(id),
+        color:
+          return_colors(id) !== '#3e2426'
+            ? return_colors(id)
+            : /^\d+$/.test(id)
+              ? '#FFFF00'
+              : '#b5c0cf'
+      })
+    ),
     routeHighlight: getAlertRouteHighlight(
       alert.attributes?.informed_entity || []
     )

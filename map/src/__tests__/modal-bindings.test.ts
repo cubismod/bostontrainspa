@@ -47,6 +47,13 @@ describe('app chrome bindings', () => {
           alert: {
             severityStyles: 'app-alert-card--warning',
             routeHighlight,
+            routes: [
+              {
+                id: 'CR-Worcester',
+                label: 'Framingham/Worcester Line',
+                color: '#7B388C'
+              }
+            ],
             severityText: 'Warning',
             header: 'Worcester Line delay',
             updatedAt: ''
@@ -62,6 +69,9 @@ describe('app chrome bindings', () => {
           Boolean(routeHighlight)
         )
         expect(card.className).not.toContain('[object Object]')
+        expect(card.querySelector('.app-alert-route-chip')?.textContent).toBe(
+          'Framingham/Worcester Line'
+        )
         expect(card.style.getPropertyValue('--app-alert-route-highlight')).toBe(
           routeHighlight
         )

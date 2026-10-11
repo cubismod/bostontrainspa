@@ -37,6 +37,7 @@ export interface AlertView {
   updatedAt: string
   informedEntities: Alert['attributes']['informed_entity']
   routeHighlight: string
+  routes: Array<{ id: string; label: string; color: string }>
 }
 
 export interface NearestVehicleView {
