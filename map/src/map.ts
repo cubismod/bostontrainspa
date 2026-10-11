@@ -1101,6 +1101,8 @@ function toggleLocationWatch(enabled: boolean): void {
   if (enabled) {
     locationWatchID = navigator.geolocation.watchPosition(
       (position) => {
+        if (locationWatchID === null) return
+
         const lat = position.coords.latitude
         const lng = position.coords.longitude
         const accuracy = position.coords.accuracy
@@ -1116,6 +1118,8 @@ function toggleLocationWatch(enabled: boolean): void {
         map.setView([lat, lng], Math.max(map.getZoom(), 15))
       },
       (error) => {
+        if (locationWatchID === null) return
+
         console.warn('Location watch error:', error.message)
         map.fire('locationerror', { message: error.message } as L.ErrorEvent)
       },
@@ -1129,6 +1133,10 @@ function toggleLocationWatch(enabled: boolean): void {
     if (locationWatchID !== null) {
       navigator.geolocation.clearWatch(locationWatchID)
       locationWatchID = null
+    }
+    if (userLocationCircle) {
+      map.removeLayer(userLocationCircle)
+      userLocationCircle = null
     }
   }
 }
