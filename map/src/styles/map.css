@@ -1138,8 +1138,21 @@ body:has(dialog[open]) {
 
 .app-alert-card {
   padding: 0.625rem 0.75rem;
-  border-width: 1px;
+  border: 1px solid var(--app-chrome-border);
   border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.02);
+}
+
+.app-alert-card--severe {
+  --app-alert-accent: #c8a4a4;
+}
+
+.app-alert-card--warning {
+  --app-alert-accent: #c4b493;
+}
+
+.app-alert-card--info {
+  --app-alert-accent: #9eafbc;
 }
 
 .app-alert-meta {
@@ -1157,8 +1170,10 @@ body:has(dialog[open]) {
 
 .app-alert-severity {
   padding: 0.125rem 0.5rem;
-  border: 1px solid currentColor;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
   border-radius: 999px;
+  background: color-mix(in srgb, var(--app-alert-accent) 5%, transparent);
+  color: var(--app-alert-accent);
   font-size: 0.6875rem;
   font-weight: 600;
 }

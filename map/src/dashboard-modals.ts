@@ -94,12 +94,12 @@ export function getSeverityMeta(severity: number): {
   text: string
 } {
   if (severity >= 7) {
-    return { styles: 'border-red-500 bg-red-500/10', text: 'Severe' }
+    return { styles: 'app-alert-card--severe', text: 'Severe' }
   }
   if (severity >= 4) {
-    return { styles: 'border-amber-500 bg-amber-500/10', text: 'Warning' }
+    return { styles: 'app-alert-card--warning', text: 'Warning' }
   }
-  return { styles: 'border-sky-500 bg-sky-500/10', text: 'Info' }
+  return { styles: 'app-alert-card--info', text: 'Info' }
 }
 
 function formatRelativeAlertTime(timestamp: string): string {

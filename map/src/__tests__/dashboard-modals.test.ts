@@ -88,15 +88,15 @@ describe('dashboard modal helpers', () => {
 
   it('returns severity display metadata', () => {
     expect(getSeverityMeta(7)).toEqual({
-      styles: 'border-red-500 bg-red-500/10',
+      styles: 'app-alert-card--severe',
       text: 'Severe'
     })
     expect(getSeverityMeta(4)).toEqual({
-      styles: 'border-amber-500 bg-amber-500/10',
+      styles: 'app-alert-card--warning',
       text: 'Warning'
     })
     expect(getSeverityMeta(1)).toEqual({
-      styles: 'border-sky-500 bg-sky-500/10',
+      styles: 'app-alert-card--info',
       text: 'Info'
     })
   })
