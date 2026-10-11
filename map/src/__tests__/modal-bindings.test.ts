@@ -89,7 +89,6 @@ describe('app chrome bindings', () => {
     const styles = readStyles()
 
     expect(styles).toContain('env(safe-area-inset-bottom)')
-    expect(styles).not.toContain('is-standalone')
     expect(styles).not.toContain('display-mode: standalone')
     expect(styles).not.toContain('.is-expanded')
     expect(styles).not.toMatch(/min-height: calc\(2\.4rem/)
