@@ -33,7 +33,8 @@ const vehicleTypeLabels: Record<string, string> = {
   light_rail: 'Light Rail',
   heavy_rail: 'Heavy Rail',
   regional_rail: 'Regional Rail',
-  bus: 'Bus'
+  bus: 'Bus',
+  ferry: 'Ferries'
 }
 
 export function buildCountsRows(countsByType: CountsByType): {
