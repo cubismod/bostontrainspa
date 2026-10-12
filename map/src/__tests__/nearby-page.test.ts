@@ -138,6 +138,13 @@ describe('standalone nearby page', () => {
         'train'
       ])
       expect(getUiStoreState().nearbyVehicles[1].lng).toBe(-71.052)
+      expect(getUiStoreState().nearbyVehicles[1].canTrackOnMap).toBe(true)
+      regularCallbacks.setLatestFeatures([])
+      regularCallbacks.onData()
+      expect(getUiStoreState().nearbyVehicles[1].canTrackOnMap).toBe(false)
+      regularCallbacks.setLatestFeatures([vehicle('train', -71.052)])
+      regularCallbacks.onData()
+      expect(getUiStoreState().nearbyVehicles[1].canTrackOnMap).toBe(true)
       cleanup()
       expect(busClient.stop).toHaveBeenCalledTimes(3)
       checkbox.click()

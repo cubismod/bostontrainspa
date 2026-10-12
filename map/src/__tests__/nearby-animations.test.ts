@@ -48,13 +48,13 @@ describe('Nearby refresh animations', () => {
     ] as unknown as DOMRectList)
     vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
       function (this: HTMLElement) {
-        const rows = [...document.querySelectorAll('[data-vehicle-id]')]
+        const rows = [...document.querySelectorAll('[data-vehicle-key]')]
         return rows.indexOf(this) * 50
       }
     )
     document.body.innerHTML = `<dialog open><div id="nearby-list">
-      <button data-vehicle-id="one"><span data-nearby-field="arrival" data-nearby-value="3 min"></span><span data-nearby-field="stop" data-nearby-value="To Park Street"></span></button>
-      <button data-vehicle-id="two"><span data-nearby-field="arrival" data-nearby-value="2 min"></span></button>
+      <button data-vehicle-key="one"><span data-nearby-field="arrival" data-nearby-value="3 min"></span><span data-nearby-field="stop" data-nearby-value="To Park Street"></span></button>
+      <button data-vehicle-key="two"><span data-nearby-field="arrival" data-nearby-value="2 min"></span></button>
     </div></dialog>`
     modal = document.querySelector('dialog')!
     controls = initNearbyAnimations(modal)
@@ -104,7 +104,7 @@ describe('Nearby refresh animations', () => {
 
   it('eases new vehicles into the list', async () => {
     const row = document.createElement('button')
-    row.dataset.vehicleId = 'three'
+    row.dataset.vehicleKey = 'three'
     modal.querySelector('#nearby-list')!.append(row)
     await flush()
     expect(played).toHaveLength(1)
@@ -142,7 +142,7 @@ describe('Nearby refresh animations', () => {
     const measures = document.createElement('span')
     measures.dataset.nearbyField = 'measures'
     measures.dataset.nearbyValue = '0.2|18'
-    modal.querySelector('[data-vehicle-id]')!.append(measures)
+    modal.querySelector('[data-vehicle-key]')!.append(measures)
     await flush()
     played = []
     measures.dataset.nearbyValue = '0.1|20'

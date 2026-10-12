@@ -529,9 +529,12 @@ function processVehicleData(
       buildPrideVehicleViews(featuresArray)
     )
 
+    // Tracking must be able to detach a marker, including on the first feed.
+    updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)
+
     const request = requestedVehicleTracking.resolve(featuresArray)
     if (request.id) {
-      startTracking(request.id)
+      startManualTracking(request.id)
       resumeTrackingPromptHandled = true
     }
     if (!request.pending && !resumeTrackingPromptHandled) {
@@ -562,8 +565,6 @@ function processVehicleData(
         resumeTrackingPromptHandled = true
       }
     }
-
-    updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)
 
     const pausePopupUpdates = shouldPausePopupUpdates({
       popupOpen,
