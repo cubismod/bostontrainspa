@@ -73,6 +73,10 @@ declare module 'leaflet.markercluster/dist/MarkerCluster.Default.css' {
 declare module 'alpinejs' {
   interface AlpineLike {
     start: () => void
+    initTree: (element: HTMLElement) => void
+    destroyTree: (element: HTMLElement) => void
+    nextTick: () => Promise<void>
+    $data: <T extends object>(element: HTMLElement) => T
     store: <T>(name: string, value?: T) => T
   }
 

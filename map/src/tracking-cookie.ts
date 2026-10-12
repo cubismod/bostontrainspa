@@ -79,3 +79,27 @@ export async function maybeResumeSavedTracking({
   onDecline()
   return true
 }
+
+/** Give a shared vehicle link three feed snapshots before falling back to saved tracking. */
+export function createRequestedVehicleTracking(id: string | null): {
+  resolve: (features: VehicleFeature[]) => {
+    id: string | null
+    pending: boolean
+  }
+} {
+  let requestedId = id
+  let remainingFeeds = 3
+  return {
+    resolve(features) {
+      if (!requestedId) return { id: null, pending: false }
+      const match = findActiveSavedTrackedVehicle(requestedId, features)
+      if (match) {
+        const id = requestedId
+        requestedId = null
+        return { id, pending: false }
+      }
+      if (--remainingFeeds === 0) requestedId = null
+      return { id: null, pending: Boolean(requestedId) }
+    }
+  }
+}

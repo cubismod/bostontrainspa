@@ -1,3 +1,5 @@
+import Alpine from 'alpinejs'
+
 type PopupActionHandlers = {
   moveToStop: (lat: number, lng: number) => void
   trackVehicle: (id: string) => void
@@ -22,6 +24,12 @@ export function initPopupActions(
       const lng = parseFloat(target.dataset.lng || '')
       if (!isNaN(lat) && !isNaN(lng)) {
         handlers.moveToStop(lat, lng)
+      }
+    } else if (action === 'toggle-alerts') {
+      const shell = target.closest<HTMLElement>('.popup-content-shell')
+      if (shell) {
+        const state = Alpine.$data<{ alertsVisible: boolean }>(shell)
+        state.alertsVisible = !state.alertsVisible
       }
     } else if (action === 'track-vehicle') {
       const id = target.dataset.vehicleId

@@ -171,7 +171,7 @@ describe('nearby modal', () => {
     const feature: VehicleFeature = {
       id: 'red-1',
       geometry: { type: 'Point', coordinates: [-71.05, 42.36] },
-      properties: { route: 'Red', stop_id: '70061', stop_eta: 'a minute' }
+      properties: { route: 'Red', stop_eta: 'a minute' }
     }
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)

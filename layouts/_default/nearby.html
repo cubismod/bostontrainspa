@@ -3,7 +3,12 @@
 {{ end }} {{ define "main" }}
 <div x-data>
   {{ partial "app-page-header.html" . }}
-  <main id="nearby-page" class="nearby-page" aria-labelledby="nearby-title">
+  <main
+    id="nearby-page"
+    data-map-url="{{ .Site.Home.RelPermalink }}"
+    class="nearby-page"
+    aria-labelledby="nearby-title"
+  >
     <header class="nearby-intro">
       <h1 id="nearby-title" class="app-modal-title">{{ .Title }}</h1>
       {{ partial "nearby-clock.html" . }}

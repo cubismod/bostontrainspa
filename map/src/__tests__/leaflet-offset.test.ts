@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { syncLeafletBottomOffset } from '../leaflet-offset'
+import {
+  getLeafletBottomOffset,
+  syncLeafletBottomOffset
+} from '../leaflet-offset'
 
 describe('syncLeafletBottomOffset', () => {
   it('uses bottom menu height for Leaflet offset', () => {
@@ -41,6 +44,7 @@ describe('syncLeafletBottomOffset', () => {
     expect(
       document.documentElement.style.getPropertyValue('--leaflet-bottom-offset')
     ).toBe('92px')
+    expect(getLeafletBottomOffset()).toBe(92)
   })
 
   it('falls back to default offset when bottom menu is missing', () => {

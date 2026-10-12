@@ -11,8 +11,6 @@ export interface VehicleFeature {
     route?: string
     status?: string
     stop?: string
-    stop_id?: string
-    parent_stop_id?: string
     update_time?: string
     speed?: number
     approximate_speed?: boolean

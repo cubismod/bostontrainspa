@@ -15,6 +15,15 @@ export interface Alert {
   }
 }
 
+// MBTA uses the GTFS route_type values for informed entities.
+export const ROUTE_TYPES = {
+  LIGHT_RAIL: 0,
+  HEAVY_RAIL: 1,
+  COMMUTER_RAIL: 2,
+  BUS: 3,
+  FERRY: 4
+} as const
+
 export function getAlertRouteHighlight(
   entities: Alert['attributes']['informed_entity']
 ): string {
@@ -27,10 +36,10 @@ export function getAlertRouteHighlight(
     } else {
       // Heavy rail alone does not identify a line color.
       const modeColors: Record<number, string> = {
-        0: return_colors('Green'),
-        2: return_colors('CR'),
-        3: '#FFFF00',
-        4: return_colors('Boat')
+        [ROUTE_TYPES.LIGHT_RAIL]: return_colors('Green'),
+        [ROUTE_TYPES.COMMUTER_RAIL]: return_colors('CR'),
+        [ROUTE_TYPES.BUS]: '#FFFF00',
+        [ROUTE_TYPES.FERRY]: return_colors('Boat')
       }
       const color = modeColors[entity.route_type ?? -1]
       if (color) colors.add(color)
@@ -52,22 +61,24 @@ export function alertAffectsRoute(
   if (!route) return true
   const routeType =
     route === 'Mattapan' || route.startsWith('Green')
-      ? 0
+      ? ROUTE_TYPES.LIGHT_RAIL
       : ['Red', 'Orange', 'Blue'].includes(route)
-        ? 1
-        : route.startsWith('CR-')
-          ? 2
+        ? ROUTE_TYPES.HEAVY_RAIL
+        : route === 'CR' || route.startsWith('CR-')
+          ? ROUTE_TYPES.COMMUTER_RAIL
           : route.startsWith('Boat-')
-            ? 4
+            ? ROUTE_TYPES.FERRY
             : /^\d+$/.test(route) || route.startsWith('SL')
-              ? 3
+              ? ROUTE_TYPES.BUS
               : undefined
   return entities.some((entity) => {
     if (entity.route) {
       return (
         entity.route === route ||
         (entity.route === 'Green' && route.startsWith('Green-')) ||
-        (route === 'Green' && entity.route.startsWith('Green-'))
+        (route === 'Green' && entity.route.startsWith('Green-')) ||
+        (entity.route === 'CR' && route.startsWith('CR-')) ||
+        (route === 'CR' && entity.route.startsWith('CR-'))
       )
     }
     return entity.route_type === undefined || entity.route_type === routeType
@@ -88,19 +99,9 @@ export async function fetchAlerts(baseUrl: string): Promise<Alert[]> {
 export function getAlertsForRoute(alerts: Alert[], route: string): Alert[] {
   if (!alerts.length || !route) return []
 
-  return alerts.filter((alert) => {
-    const entities = alert.attributes.informed_entity
-    return entities.some((entity) => {
-      if (!entity.route) return false
-      if (entity.route === route) return true
-      if (route.startsWith('CR-') && entity.route === route) return true
-      if (route.startsWith('Green') && entity.route === 'Green') return true
-      if (route.startsWith('Red') && entity.route === 'Red') return true
-      if (route.startsWith('Orange') && entity.route === 'Orange') return true
-      if (route.startsWith('Blue') && entity.route === 'Blue') return true
-      return entity.route === route
-    })
-  })
+  return alerts.filter((alert) =>
+    alertAffectsRoute(alert.attributes.informed_entity, route)
+  )
 }
 
 /**

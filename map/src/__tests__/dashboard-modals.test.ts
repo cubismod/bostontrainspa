@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
+import Alpine from 'alpinejs'
 
 import {
   buildCountsRows,
@@ -126,6 +127,8 @@ describe('dashboard modal helpers', () => {
       toAlertView({ id: 'missing-routes' })
     ])
     expect(state.alerts.filteredItems).toHaveLength(6)
+    expect(state.alerts.filteredItems).toBe(state.alerts.filteredItems)
+    expect(state.alerts.routeOptions).toBe(state.alerts.routeOptions)
     state.alerts.selectedRoute = 'Green-B'
     expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
       'branch',
@@ -191,4 +194,46 @@ describe('dashboard modal helpers', () => {
     ])
     expect(state.alerts.filteredItems).toEqual([])
   })
+})
+
+it('updates cached alert results through Alpine route selection and feed refreshes', async () => {
+  const state = createUiStoreState()
+  Alpine.store('feedback', state)
+  const root = document.createElement('div')
+  root.setAttribute('x-data', '')
+  root.innerHTML = `<select x-model="$store.feedback.alerts.selectedRoute">
+    <option value="">All</option><option value="Red">Red</option>
+    </select><span x-text="$store.feedback.alerts.filteredItems.length"></span>`
+  document.body.append(root)
+  const liveState = Alpine.store<typeof state>('feedback')
+  try {
+    Alpine.initTree(root)
+    setAlertsItems(liveState, [
+      toAlertView({
+        id: 'red',
+        attributes: { informed_entity: [{ route: 'Red' }] }
+      }),
+      toAlertView({
+        id: 'blue',
+        attributes: { informed_entity: [{ route: 'Blue' }] }
+      })
+    ])
+    await Alpine.nextTick()
+    expect(root.querySelector('span')!.textContent).toBe('2')
+    const select = root.querySelector('select')!
+    select.value = 'Red'
+    select.dispatchEvent(new Event('change'))
+    await Alpine.nextTick()
+    expect(liveState.alerts.selectedRoute).toBe('Red')
+    expect(root.querySelector('span')!.textContent).toBe('1')
+    setAlertsItems(liveState, [])
+    await Alpine.nextTick()
+    expect(root.querySelector('span')!.textContent).toBe('0')
+    expect(liveState.alerts.routeOptions).toEqual([
+      { id: 'Red', label: 'Red Line' }
+    ])
+  } finally {
+    Alpine.destroyTree(root)
+    root.remove()
+  }
 })

@@ -46,6 +46,32 @@ describe('standalone nearby page', () => {
     document.body.innerHTML = ''
   })
 
+  it('uses the Hugo map URL for vehicle links under a subpath', () => {
+    vi.stubGlobal('navigator', {})
+    const assign = vi.fn()
+    const originalWindow = window
+    vi.stubGlobal(
+      'window',
+      new Proxy(originalWindow, {
+        get(target, property) {
+          if (property === 'location') return { assign }
+          return Reflect.get(target, property)
+        }
+      })
+    )
+    const root = document.getElementById('nearby-page')!
+    root.dataset.mapUrl = '/tracker/'
+    root.innerHTML +=
+      '<button data-vehicle-id="bus / 39"><span>Select</span></button>'
+    cleanup = initNearbyPage()
+    root
+      .querySelector('button[data-vehicle-id] span')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    const url = new URL(assign.mock.calls[0][0])
+    expect(url.pathname).toBe('/tracker/')
+    expect(url.searchParams.get('vehicle')).toBe('bus / 39')
+  })
+
   it('uses Boston when location is unavailable and updates from the shared stream', () => {
     vi.stubGlobal('navigator', {})
     cleanup = initNearbyPage()

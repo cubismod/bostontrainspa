@@ -8,6 +8,7 @@ import {
   formatAlertForPopup
 } from './alerts'
 import { getConfig } from './config'
+import { getLeafletBottomOffset } from './leaflet-offset'
 import {
   getRouteAlignedBearing,
   getShapesFromLayerGroup
@@ -779,7 +780,7 @@ export function buildVehiclePopupContent(
     </div>
     <template x-if="alertsCount > 0">
       <div class="popup-alerts">
-        <button type="button" x-on:click.prevent="alertsVisible = !alertsVisible" :aria-expanded="alertsVisible" class="popup-alerts-toggle">
+        <button type="button" data-action="toggle-alerts" :aria-expanded="alertsVisible" class="popup-alerts-toggle">
           <span class="material-symbols-rounded" aria-hidden="true">warning</span>
           <span>Service alerts (<span x-text="alertsCount"></span>)</span>
           <span class="material-symbols-rounded popup-alerts-chevron" aria-hidden="true" x-text="alertsVisible ? 'expand_less' : 'expand_more'"></span>
@@ -817,12 +818,7 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
       const stopName = feature.properties.name || 'Unknown Stop'
       layer.bindPopup(() => buildStopPopupContent(stopName))
     } else {
-      const bottomOffset =
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--leaflet-bottom-offset'
-          )
-        ) || 56
+      const bottomOffset = getLeafletBottomOffset()
       const topOffset =
         document.querySelector('.app-top-chrome')?.getBoundingClientRect()
           .height || 60

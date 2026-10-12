@@ -33,6 +33,7 @@ describe('nearby arrival display from the vehicle feed', () => {
     ['89 seconds', '1 min'],
     ['90 seconds', '2 min'],
     ['1 minute and 30 seconds', '2 min'],
+    ['5 min, 30 sec', '6 min'],
     ['10 minutes', '10 min'],
     ['601 seconds', ''],
     ['-1 seconds', ''],

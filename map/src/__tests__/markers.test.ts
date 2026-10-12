@@ -414,6 +414,9 @@ describe('vehicle popup rendering', () => {
     }))
     const state = decodePopupState(buildVehiclePopupContent(feature, alerts))
 
+    const html = buildVehiclePopupContent(feature, alerts)
+    expect(html).toContain('data-action="toggle-alerts"')
+    expect(html).not.toContain('x-on:click')
     expect(state.alertsCount).toBe(2)
     expect(state.alertsHtml).toContain('High priority disruption')
     expect(state.alertsHtml).toContain('Severe disruption')

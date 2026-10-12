@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import {
   Alert,
+  alertAffectsRoute,
   getAlertRouteHighlight,
   fetchAlerts,
   getAlertsForRoute,
@@ -207,5 +208,55 @@ describe('alerts', () => {
       expect(alertSeverityToClass(0)).toBe('severity-default')
       expect(alertSeverityToClass(15)).toBe('severity-default')
     })
+  })
+})
+
+describe('shared alert route matching', () => {
+  it.each([
+    ['Green', 'Green-B', true],
+    ['Green-B', 'Green', true],
+    ['Green-B', 'Green-C', false],
+    ['CR', 'CR-Lowell', true],
+    ['CR-Lowell', 'CR', true],
+    ['CR-Lowell', 'CR-Needham', false],
+    ['Red', 'Blue', false]
+  ])(
+    'matches entity %s against route %s consistently',
+    (entityRoute, route, expected) => {
+      const entities = [{ route: entityRoute }]
+      expect(alertAffectsRoute(entities, route)).toBe(expected)
+      expect(
+        getAlertsForRoute(
+          [
+            {
+              ...mockAlerts[0],
+              attributes: {
+                ...mockAlerts[0].attributes,
+                informed_entity: entities
+              }
+            }
+          ],
+          route
+        )
+      ).toHaveLength(expected ? 1 : 0)
+    }
+  )
+  it('applies mode and network notices to popups as well as the modal', () => {
+    const alerts = [
+      {
+        ...mockAlerts[0],
+        attributes: {
+          ...mockAlerts[0].attributes,
+          informed_entity: [{ route_type: 2 }]
+        }
+      },
+      {
+        ...mockAlerts[1],
+        attributes: { ...mockAlerts[1].attributes, informed_entity: [{}] }
+      }
+    ]
+    expect(getAlertsForRoute(alerts, 'CR-Lowell')).toHaveLength(2)
+    expect(getAlertsForRoute(alerts, 'Red')).toHaveLength(1)
+    expect(getAlertsForRoute(alerts, '')).toEqual([])
   })
 })

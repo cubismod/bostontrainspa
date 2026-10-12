@@ -124,8 +124,8 @@ export interface UiStoreState {
     items: AlertView[]
     error: string
     selectedRoute: string
-    readonly routeOptions: Array<{ id: string; label: string }>
-    readonly filteredItems: AlertView[]
+    routeOptions: Array<{ id: string; label: string }>
+    filteredItems: AlertView[]
   }
   nearbyVehicles: NearestVehicleView[]
   banner: {
@@ -177,6 +177,48 @@ const defaultTotals: CountsTotals = {
   total: 0
 }
 
+function updateAlertViews(alerts: UiStoreState['alerts']): void {
+  const routes = new Set(
+    alerts.items.flatMap((alert) =>
+      alert.informedEntities.flatMap((entity) =>
+        entity.route ? [entity.route] : []
+      )
+    )
+  )
+  if (routes.has('Green')) {
+    for (const branch of ['Green-B', 'Green-C', 'Green-D', 'Green-E']) {
+      routes.add(branch)
+    }
+  }
+  if (alerts.selectedRoute) routes.add(alerts.selectedRoute)
+  alerts.routeOptions = Array.from(routes, (id) => ({
+    id,
+    label: /^\d+$/.test(id) ? `Bus ${id}` : getRouteDisplayName(id)
+  })).sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { numeric: true })
+  )
+  alerts.filteredItems = alerts.items.filter((alert) =>
+    alertAffectsRoute(alert.informedEntities, alerts.selectedRoute)
+  )
+}
+
+function createAlertsState(): UiStoreState['alerts'] {
+  let selectedRoute = ''
+  return {
+    items: [],
+    error: '',
+    routeOptions: [],
+    filteredItems: [],
+    get selectedRoute() {
+      return selectedRoute
+    },
+    set selectedRoute(route: string) {
+      selectedRoute = route
+      updateAlertViews(this)
+    }
+  }
+}
+
 export function createUiStoreState(): UiStoreState {
   return {
     modals: {
@@ -223,37 +265,7 @@ export function createUiStoreState(): UiStoreState {
       error: '',
       prideVehicles: []
     },
-    alerts: {
-      items: [],
-      error: '',
-      selectedRoute: '',
-      get routeOptions() {
-        const routes = new Set(
-          this.items.flatMap((alert) =>
-            alert.informedEntities.flatMap((entity) =>
-              entity.route ? [entity.route] : []
-            )
-          )
-        )
-        if (routes.has('Green')) {
-          for (const branch of ['Green-B', 'Green-C', 'Green-D', 'Green-E']) {
-            routes.add(branch)
-          }
-        }
-        if (this.selectedRoute) routes.add(this.selectedRoute)
-        return Array.from(routes, (id) => ({
-          id,
-          label: /^\d+$/.test(id) ? `Bus ${id}` : getRouteDisplayName(id)
-        })).sort((a, b) =>
-          a.label.localeCompare(b.label, undefined, { numeric: true })
-        )
-      },
-      get filteredItems() {
-        return this.items.filter((alert) =>
-          alertAffectsRoute(alert.informedEntities, this.selectedRoute)
-        )
-      }
-    },
+    alerts: createAlertsState(),
     nearbyVehicles: [],
     banner: {
       messages: [],
@@ -476,11 +488,13 @@ export function setCountsPrideVehicles(
 export function setAlertsItems(state: UiStoreState, items: AlertView[]): void {
   state.alerts.items = items
   state.alerts.error = ''
+  updateAlertViews(state.alerts)
 }
 
 export function setAlertsError(state: UiStoreState, message: string): void {
   state.alerts.items = []
   state.alerts.error = message
+  updateAlertViews(state.alerts)
 }
 
 export function setNearestVehicles(

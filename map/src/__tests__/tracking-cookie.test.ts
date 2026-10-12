@@ -4,6 +4,7 @@ import type { VehicleFeature } from '../types'
 import {
   buildResumeTrackingPrompt,
   clearSavedTrackedVehicleId,
+  createRequestedVehicleTracking,
   findActiveSavedTrackedVehicle,
   getSavedTrackedVehicleId,
   maybeResumeSavedTracking,
@@ -170,5 +171,29 @@ describe('tracking cookie persistence', () => {
     expect(handled).toBe(false)
     expect(resumed).toEqual([])
     expect(declinedCalled).toBe(false)
+  })
+})
+
+describe('shared vehicle link tracking', () => {
+  it('releases an unavailable request after three feeds so saved tracking can resume', () => {
+    const request = createRequestedVehicleTracking('missing')
+    expect(request.resolve([])).toEqual({ id: null, pending: true })
+    expect(request.resolve([])).toEqual({ id: null, pending: true })
+    expect(request.resolve([])).toEqual({ id: null, pending: false })
+    expect(request.resolve([])).toEqual({ id: null, pending: false })
+  })
+  it('tracks an available shared vehicle once, including on the final attempt', () => {
+    const request = createRequestedVehicleTracking('123')
+    request.resolve([])
+    request.resolve([])
+    expect(request.resolve([{ id: 123 } as VehicleFeature])).toEqual({
+      id: '123',
+      pending: false
+    })
+    expect(request.resolve([{ id: 123 } as VehicleFeature])).toEqual({
+      id: null,
+      pending: false
+    })
+    expect(createRequestedVehicleTracking(null).resolve([]).pending).toBe(false)
   })
 })

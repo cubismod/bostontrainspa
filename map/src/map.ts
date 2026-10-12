@@ -23,6 +23,7 @@ import { getConfig } from './config'
 import { buildPrideVehicleViews, initDashboardModals } from './dashboard-modals'
 import { initNearbyModal } from './nearby-modal'
 import { getDomRefs } from './dom-refs'
+import { syncMapStyleControls } from './map-style-controls'
 import {
   checkAllVehicleLayersHidden,
   createOverlayMaps,
@@ -40,6 +41,7 @@ import {
 } from './layer-groups'
 import { createLoadingSequence } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
+import { createLocationWatch } from './location-watch'
 import {
   getSavedClustering,
   getSavedAppTheme,
@@ -81,6 +83,7 @@ import { getFeaturesArray, getFreshVehicleFeatures } from './vehicle-features'
 import { initBanner } from './banner'
 import {
   clearSavedTrackedVehicleId,
+  createRequestedVehicleTracking,
   findActiveSavedTrackedVehicle,
   getSavedTrackedVehicleId,
   maybeResumeSavedTracking,
@@ -183,8 +186,8 @@ let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 let resumeTrackingPromptHandled = false
-let requestedVehicleId = new URLSearchParams(window.location.search).get(
-  'vehicle'
+const requestedVehicleTracking = createRequestedVehicleTracking(
+  new URLSearchParams(window.location.search).get('vehicle')
 )
 let clusteringAllowed = getSavedClustering() !== 'disabled'
 let randomTrackingEnabled = false
@@ -526,15 +529,12 @@ function processVehicleData(
       buildPrideVehicleViews(featuresArray)
     )
 
-    if (
-      requestedVehicleId &&
-      featuresArray.some((feature) => String(feature.id) === requestedVehicleId)
-    ) {
-      startTracking(requestedVehicleId)
-      requestedVehicleId = null
+    const request = requestedVehicleTracking.resolve(featuresArray)
+    if (request.id) {
+      startTracking(request.id)
       resumeTrackingPromptHandled = true
     }
-    if (!requestedVehicleId && !resumeTrackingPromptHandled) {
+    if (!request.pending && !resumeTrackingPromptHandled) {
       const savedTrackedVehicleId = getSavedTrackedVehicleId()
       const activeSavedVehicle = savedTrackedVehicleId
         ? findActiveSavedTrackedVehicle(savedTrackedVehicleId, featuresArray)
@@ -824,22 +824,7 @@ function updateMapStyleControls(): void {
   const refs = getDomRefs()
   const nextLabel = useStreets ? 'Switch to Basic' : 'Switch to Streets'
   setMapStyleToggleLabel(getUiStoreState(), nextLabel)
-  refs.toggleMapStyle?.setAttribute(
-    'aria-pressed',
-    String(selectedMapStyle !== 'openstreetmap')
-  )
-  refs.useOpenStreetMap?.setAttribute(
-    'aria-pressed',
-    String(selectedMapStyle === 'openstreetmap')
-  )
-  refs.useHybrid?.setAttribute(
-    'aria-pressed',
-    String(selectedMapStyle === 'hybrid')
-  )
-  refs.useOutdoor?.setAttribute(
-    'aria-pressed',
-    String(selectedMapStyle === 'outdoor')
-  )
+  syncMapStyleControls(selectedMapStyle, refs)
 }
 
 async function applyBaseMapStyle(
@@ -927,7 +912,6 @@ if (randomTrackingButton) {
 
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null
-let locationWatchID: number | null = null
 
 // Handle successful geolocation
 map.on('locationfound', (e: L.LocationEvent) => {
@@ -1076,6 +1060,22 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   }
 })
 
+const locationWatch = createLocationWatch(
+  (position) => {
+    const { latitude: lat, longitude: lng, accuracy } = position.coords
+    map.fire('locationfound', {
+      latlng: L.latLng(lat, lng),
+      accuracy,
+      timestamp: position.timestamp
+    } as L.LocationEvent)
+    map.setView([lat, lng], Math.max(map.getZoom(), 15))
+  },
+  (error) => {
+    console.warn('Location watch error:', error.message)
+    map.fire('locationerror', { message: error.message } as L.ErrorEvent)
+  }
+)
+
 /**
  * Starts or stops high-accuracy geolocation watch mode and forwards updates
  * into existing Leaflet `locationfound`/`locationerror` event flows.
@@ -1084,41 +1084,9 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
  */
 function toggleLocationWatch(enabled: boolean): void {
   if (enabled) {
-    locationWatchID = navigator.geolocation.watchPosition(
-      (position) => {
-        if (locationWatchID === null) return
-
-        const lat = position.coords.latitude
-        const lng = position.coords.longitude
-        const accuracy = position.coords.accuracy
-
-        // Simulate a locationfound event
-        map.fire('locationfound', {
-          latlng: L.latLng(lat, lng),
-          accuracy: accuracy,
-          timestamp: position.timestamp
-        } as L.LocationEvent)
-
-        // Keep the map centered on the user's location when watching
-        map.setView([lat, lng], Math.max(map.getZoom(), 15))
-      },
-      (error) => {
-        if (locationWatchID === null) return
-
-        console.warn('Location watch error:', error.message)
-        map.fire('locationerror', { message: error.message } as L.ErrorEvent)
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 10000,
-        timeout: 60000
-      }
-    )
+    locationWatch.start()
   } else {
-    if (locationWatchID !== null) {
-      navigator.geolocation.clearWatch(locationWatchID)
-      locationWatchID = null
-    }
+    locationWatch.stop()
     if (userLocationCircle) {
       map.removeLayer(userLocationCircle)
       userLocationCircle = null

@@ -92,7 +92,11 @@ export function initNearbyPage(): () => void {
       '[data-vehicle-id]'
     )
     const id = row?.dataset.vehicleId
-    if (id) window.location.assign(`/?vehicle=${encodeURIComponent(id)}`)
+    if (id) {
+      const url = new URL(root.dataset.mapUrl || '../', document.baseURI)
+      url.searchParams.set('vehicle', id)
+      window.location.assign(url.href)
+    }
   }
   const visibilityChanged = (): void => {
     stream.handleVisibilityChange()

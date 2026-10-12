@@ -7,7 +7,6 @@ const popupSanitizeConfig = {
     'x-html',
     'x-show',
     'x-if',
-    'x-on:click.prevent',
     ':aria-expanded',
     ':data-vehicle-id',
     'data-action',
