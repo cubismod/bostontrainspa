@@ -1,3 +1,4 @@
+import Alpine from 'alpinejs'
 import { getConfig } from './config'
 import { createNearbyView } from './nearby-view'
 import { createVehicleSSE } from './sse'
@@ -22,6 +23,7 @@ export function initNearbyPage(): () => void {
   const mapVehicleIds = new Set<string>()
   let center = { lat: 42.36565, lng: -71.05236 }
   let disposed = false
+  let observationPending = false
   let locationRequest = 0
   const more = document.getElementById(
     'nearby-load-more'
@@ -39,6 +41,16 @@ export function initNearbyPage(): () => void {
     },
     (hasMore) => {
       if (more) more.hidden = !hasMore
+      if (!hasMore || !more || observationPending) return
+      observationPending = true
+      // Added rows can leave the button inside the observer's margin, so no
+      // new intersection event fires. Recheck after Alpine renders the rows.
+      void Alpine.nextTick().then(() => {
+        observationPending = false
+        if (disposed || document.hidden || more.hidden) return
+        observer?.unobserve(more)
+        observer?.observe(more)
+      })
     },
     (feature) => mapVehicleIds.has(String(feature.id))
   )
@@ -47,7 +59,13 @@ export function initNearbyPage(): () => void {
     more && typeof IntersectionObserver !== 'undefined'
       ? new IntersectionObserver(
           (entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) loadMore()
+            if (
+              !disposed &&
+              !document.hidden &&
+              entries.some((entry) => entry.isIntersecting)
+            ) {
+              loadMore()
+            }
           },
           { rootMargin: '200px' }
         )

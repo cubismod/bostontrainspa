@@ -309,6 +309,7 @@ describe('standalone nearby page', () => {
           intersect = callback
         }
         observe = observe
+        unobserve = vi.fn()
         disconnect = disconnect
       }
     )
@@ -342,6 +343,49 @@ describe('standalone nearby page', () => {
     expect(getUiStoreState().nearbyVehicles).toHaveLength(30)
     cleanup()
     expect(disconnect).toHaveBeenCalled()
+  })
+
+  it('keeps loading when new rows leave the button inside the scroll margin', async () => {
+    let intersect: IntersectionObserverCallback
+    const unobserve = vi.fn()
+    const observe = vi.fn(() => {
+      queueMicrotask(() => {
+        intersect(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        )
+      })
+    })
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          intersect = callback
+        }
+        observe = observe
+        unobserve = unobserve
+        disconnect = vi.fn()
+      }
+    )
+    vi.stubGlobal('navigator', {})
+    cleanup = initNearbyPage()
+    client.callbacks!.setLatestFeatures(
+      Array.from({ length: 40 }, (_, index) => vehicle(String(index), -71.05))
+    )
+    client.callbacks!.onData()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(getUiStoreState().nearbyVehicles).toHaveLength(40)
+    expect(document.getElementById('nearby-load-more')!.hidden).toBe(true)
+    expect(unobserve).toHaveBeenCalled()
+
+    client.callbacks!.setLatestFeatures(
+      Array.from({ length: 60 }, (_, index) => vehicle(String(index), -71.05))
+    )
+    client.callbacks!.onData()
+    cleanup()
+    observe.mockClear()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(observe).not.toHaveBeenCalled()
   })
 
   it('lets users load more when IntersectionObserver is unavailable', () => {
