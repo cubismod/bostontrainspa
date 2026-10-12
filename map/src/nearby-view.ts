@@ -52,7 +52,10 @@ function toVehicleView(
     headsign: feature.properties?.headsign || '',
     stop: formatStopName(feature.properties?.stop || ''),
     stopEta: nearbyArrival(feature),
-    platformCode: feature.properties?.platform_code || undefined,
+    platformCode:
+      feature.properties?.status === 'STOPPED_AT'
+        ? feature.properties.platform_code || undefined
+        : undefined,
     stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
     lastStop: formatStopName(vehicleLastStop(feature)),
     lat,

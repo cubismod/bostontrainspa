@@ -727,7 +727,10 @@ export function buildVehiclePopupContent(
     speed,
     occupancy,
     platform: platform_prediction,
-    platformCode: sanitizePopupText(feature.properties.platform_code || ''),
+    platformCode:
+      feature.properties.status === 'STOPPED_AT'
+        ? sanitizePopupText(feature.properties.platform_code || '')
+        : '',
     updatedTimestamp: update_time.toISOString(),
     formattedUpdatedTime: '',
     alertsHtml,
