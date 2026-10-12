@@ -44,6 +44,7 @@ describe('standalone nearby page', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.clearAllMocks()
+    document.cookie = ''
     document.body.innerHTML = `
       <main id="nearby-page"><div id="nearby-list"></div><button id="nearby-load-more" hidden>Load more vehicles</button></main>
       <button id="nearby-locate"></button>
@@ -58,6 +59,47 @@ describe('standalone nearby page', () => {
     vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
+
+  it('remembers enabling and disabling frequent buses across page visits', () => {
+    vi.stubGlobal('navigator', {})
+    cleanup = initNearbyPage()
+    const checkbox = document.getElementById(
+      'nearby-frequent-buses'
+    ) as HTMLInputElement
+    checkbox.click()
+    expect(document.cookie).toContain('nearby-frequent-buses=true')
+    expect(document.cookie).toContain('expires=')
+    expect(document.cookie).toContain('path=/')
+    cleanup()
+
+    checkbox.checked = false
+    vi.clearAllMocks()
+    cleanup = initNearbyPage()
+    expect(checkbox.checked).toBe(true)
+    expect(busClient.start).toHaveBeenCalledOnce()
+    checkbox.click()
+    expect(document.cookie).toContain('nearby-frequent-buses=false')
+    cleanup()
+
+    vi.clearAllMocks()
+    cleanup = initNearbyPage()
+    expect(checkbox.checked).toBe(false)
+    expect(busClient.start).not.toHaveBeenCalled()
+  })
+
+  it.each(['', 'nearby-frequent-buses=invalid'])(
+    'keeps frequent buses disabled without a valid saved preference (%s)',
+    (cookie) => {
+      vi.stubGlobal('navigator', {})
+      document.cookie = cookie
+      cleanup = initNearbyPage()
+      expect(
+        (document.getElementById('nearby-frequent-buses') as HTMLInputElement)
+          .checked
+      ).toBe(false)
+      expect(busClient.start).not.toHaveBeenCalled()
+    }
+  )
 
   it.each([false, true])(
     'adds frequent buses alongside the regular stream (compression: %s)',

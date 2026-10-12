@@ -4,6 +4,9 @@ import { createVehicleSSE } from './sse'
 import { getFeaturesArray, getFreshVehicleFeatures } from './vehicle-features'
 import type { VehicleFeature } from './types'
 import { getUiStoreState, setSseState } from './ui-store'
+import { getCookie, setCookie } from './utils'
+
+const FREQUENT_BUSES_COOKIE = 'nearby-frequent-buses'
 
 /** Connect the standalone page to the same nearby view and stream as the map. */
 export function initNearbyPage(): () => void {
@@ -57,6 +60,13 @@ export function initNearbyPage(): () => void {
   const frequentBuses = document.getElementById(
     'nearby-frequent-buses'
   ) as HTMLInputElement | null
+  const savedFrequentBuses = getCookie(FREQUENT_BUSES_COOKIE)
+  if (
+    frequentBuses &&
+    (savedFrequentBuses === 'true' || savedFrequentBuses === 'false')
+  ) {
+    frequentBuses.checked = savedFrequentBuses === 'true'
+  }
   const createStream = (
     includeFrequentBuses: boolean
   ): ReturnType<typeof createVehicleSSE> => {
@@ -87,6 +97,9 @@ export function initNearbyPage(): () => void {
   const stream = createStream(false)
   let busStream: ReturnType<typeof createVehicleSSE> | null = null
   const changeFrequentBuses = (): void => {
+    if (frequentBuses) {
+      setCookie(FREQUENT_BUSES_COOKIE, String(frequentBuses.checked))
+    }
     busStream?.stop()
     busStream = null
     busFeatures = []
