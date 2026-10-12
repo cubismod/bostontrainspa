@@ -16,6 +16,7 @@ export function initNearbyPage(): () => void {
 
   let features: VehicleFeature[] = []
   let busFeatures: VehicleFeature[] = []
+  const frequentBusIds = new Set<string>()
   let center = { lat: 42.36565, lng: -71.05236 }
   let disposed = false
   let locationRequest = 0
@@ -35,7 +36,8 @@ export function initNearbyPage(): () => void {
     },
     (hasMore) => {
       if (more) more.hidden = !hasMore
-    }
+    },
+    (feature) => !frequentBusIds.has(String(feature.id))
   )
   const loadMore = (): void => nearby.loadMore()
   const observer =
@@ -67,8 +69,12 @@ export function initNearbyPage(): () => void {
       setLatestFeatures: (latest) => {
         if (disposed) return
         if (includeFrequentBuses) {
-          if (frequentBuses?.checked)
+          if (frequentBuses?.checked) {
             busFeatures = getFreshVehicleFeatures(latest)
+            frequentBusIds.clear()
+            for (const feature of busFeatures)
+              frequentBusIds.add(String(feature.id))
+          }
         } else features = getFreshVehicleFeatures(latest)
       },
       onData: () => nearby.refresh(),
@@ -83,6 +89,7 @@ export function initNearbyPage(): () => void {
     busStream?.stop()
     busStream = null
     busFeatures = []
+    frequentBusIds.clear()
     if (frequentBuses?.checked) {
       busStream = createStream(true)
       busStream.start()

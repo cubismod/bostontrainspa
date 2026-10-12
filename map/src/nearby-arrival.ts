@@ -1,4 +1,5 @@
 import type { VehicleFeature } from './types'
+import { isBusRoute } from './route-classification'
 
 /** Parse the proxy's human-readable ETA without inventing missing precision. */
 function etaSeconds(eta: string): number | null {
@@ -36,7 +37,7 @@ export function nearbyArrival(feature: VehicleFeature): string {
   const subway =
     ['Red', 'Orange', 'Blue', 'Mattapan'].includes(route) ||
     route.startsWith('Green')
-  const bus = /^\d+$/.test(route) || route.startsWith('SL')
+  const bus = isBusRoute(route)
   const commuterRail = route.startsWith('CR-')
 
   // Retain the nearby view's ten-minute limit. Unknown estimates remain absent.

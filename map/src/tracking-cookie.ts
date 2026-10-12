@@ -80,7 +80,11 @@ export async function maybeResumeSavedTracking({
   return true
 }
 
-/** Give a shared vehicle link three feed snapshots before falling back to saved tracking. */
+/**
+ * Give a shared vehicle link three freshness-filtered feed snapshots before
+ * falling back to saved tracking. A live but stale-filtered vehicle can use
+ * that same three-snapshot budget without matching.
+ */
 export function createRequestedVehicleTracking(id: string | null): {
   resolve: (features: VehicleFeature[]) => {
     id: string | null

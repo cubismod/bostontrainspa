@@ -1,7 +1,7 @@
 import Alpine from 'alpinejs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { initPopupActions } from '../popup-actions'
-import { sanitizePopupHtml } from '../popup-sanitizer'
+import { sanitizePopupTemplate } from '../popup-sanitizer'
 
 afterEach(() => {
   Alpine.destroyTree(document.body)
@@ -10,7 +10,7 @@ afterEach(() => {
 
 it('strips event directives and toggles alerts through the delegated handler', async () => {
   const map = document.createElement('div')
-  map.innerHTML = sanitizePopupHtml(`
+  map.innerHTML = sanitizePopupTemplate(`
     <div class="popup-content-shell" x-data="{ alertsVisible: false }">
       <button data-action="toggle-alerts" :aria-expanded="alertsVisible" x-on:click.prevent="alert(1)"><span>Alerts</span></button>
       <div x-show="alertsVisible" class="popup-alerts-content">Disruption</div>

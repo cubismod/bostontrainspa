@@ -19,7 +19,11 @@ import {
   getShapesFromLayerGroup
 } from './geometry-utils'
 import { getShapesLayerGroupForRoute } from './layer-groups'
-import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
+import {
+  sanitizePopupFragmentHtml,
+  sanitizePopupTemplate,
+  sanitizePopupText
+} from './popup-sanitizer'
 import { VehicleFeature } from './types'
 import {
   getRouteBadgeHtml,
@@ -38,6 +42,8 @@ let alertsLoaded = false
 let vehicleIconMode: 'vehicle' | 'triangle' = 'vehicle'
 
 const iconCache = new Map<string, L.Icon | L.DivIcon>()
+// Extra room for the popup tip and visual gap above the bottom dock.
+const POPUP_BOTTOM_PADDING_PX = 32
 
 type PopupColorClasses = {
   headingText: string
@@ -604,7 +610,7 @@ function buildStopPopupContent(stopName: string): string {
     })
     vehicleInfo += '</div>'
   }
-  return sanitizePopupHtml(
+  return sanitizePopupFragmentHtml(
     `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${sanitizePopupText(formatStopName(stopName))} Stop</div>${vehicleInfo}</div>`
   )
 }
@@ -688,10 +694,16 @@ export function buildVehiclePopupContent(
     }
   }
 
+  // MBTA severity 7+ represents high-priority disruptions shown in popups.
   const routeAlerts = getAlertsForRoute(
     alerts,
     feature.properties.route || ''
-  ).filter((alert) => alert.attributes.severity >= 7)
+  ).filter(
+    (alert) =>
+      typeof alert.attributes.severity === 'number' &&
+      Number.isFinite(alert.attributes.severity) &&
+      alert.attributes.severity >= 7
+  )
   const alertsHtml =
     routeAlerts.length > 0
       ? routeAlerts.map((a) => formatAlertForPopup(a)).join('')
@@ -742,14 +754,14 @@ export function buildVehiclePopupContent(
   }
   const sanitizedPopupState: PopupVehicleState = {
     ...popupState,
-    stopHtml: sanitizePopupHtml(popupState.stopHtml),
-    alertsHtml: sanitizePopupHtml(popupState.alertsHtml)
+    stopHtml: sanitizePopupFragmentHtml(popupState.stopHtml),
+    alertsHtml: sanitizePopupFragmentHtml(popupState.alertsHtml)
   }
   const encodedState = encodeURIComponent(
     JSON.stringify(sanitizedPopupState)
   ).replace(/'/g, '%27')
 
-  return sanitizePopupHtml(`<div class="${popupShellClass}" x-data="window.__popupState('${encodedState}')">
+  return sanitizePopupTemplate(`<div class="${popupShellClass}" x-data="window.__popupState('${encodedState}')">
     <div class="popup-heading">
       <span class="popup-route" x-html="routeBadge"></span>
       <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
@@ -825,7 +837,7 @@ export function buildVehiclePopupContent(
 export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
   if (feature.geometry.type === 'LineString' && feature.properties.route) {
     layer.bindPopup(
-      sanitizePopupHtml(
+      sanitizePopupFragmentHtml(
         `<b>${sanitizePopupText(getRouteDisplayName(feature.properties.route))}</b>`
       )
     )
@@ -835,7 +847,6 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
       const stopName = feature.properties.name || 'Unknown Stop'
       layer.bindPopup(() => buildStopPopupContent(stopName))
     } else {
-      const bottomOffset = getLeafletBottomOffset()
       const topOffset =
         document.querySelector('.app-top-chrome')?.getBoundingClientRect()
           .height || 60
@@ -843,10 +854,20 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
         autoPan: true,
         closeOnEscapeKey: true,
         autoPanPaddingTopLeft: L.point(16, topOffset + 16),
-        autoPanPaddingBottomRight: L.point(16, bottomOffset + 32)
+        autoPanPaddingBottomRight: L.point(
+          16,
+          getLeafletBottomOffset() + POPUP_BOTTOM_PADDING_PX
+        )
       })
       popup.setContent(buildVehiclePopupContent(feature, cachedAlerts))
       layer.bindPopup(popup)
+      layer.on('popupopen', (event: L.PopupEvent) => {
+        event.popup.options.autoPanPaddingBottomRight = L.point(
+          16,
+          getLeafletBottomOffset() + POPUP_BOTTOM_PADDING_PX
+        )
+        event.popup.update()
+      })
     }
   }
 }

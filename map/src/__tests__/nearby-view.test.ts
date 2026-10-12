@@ -14,12 +14,16 @@ describe('nearby live clock', () => {
   it('renders frequent buses without map selection while keeping Silver Line selectable', async () => {
     const root = document.createElement('main')
     document.body.append(root)
-    const view = createNearbyView(root, () =>
-      ['39', 'SL1', 'Red'].map((route) => ({
-        id: route,
-        geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
-        properties: { route, headsign: 'Destination' }
-      }))
+    const view = createNearbyView(
+      root,
+      () =>
+        ['39', 'SL1', 'Red'].map((route) => ({
+          id: route,
+          geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
+          properties: { route, headsign: 'Destination' }
+        })),
+      undefined,
+      (feature) => feature.properties.route !== '39'
     )
     view.start({ lat: 42.36, lng: -71.06 })
     view.stop()

@@ -13,6 +13,7 @@
       type="button"
       class="nearby-row"
       :disabled="v.canTrackOnMap === false"
+      :data-vehicle-key="v.id"
       :aria-label="`${v.canTrackOnMap === false ? 'Bus' : 'Track'} ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}${v.canTrackOnMap === false ? ', unavailable on the map' : ''}`"
       :data-vehicle-id="v.canTrackOnMap === false ? null : v.id"
       :data-lat="v.lat"

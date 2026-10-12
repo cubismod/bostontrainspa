@@ -1,5 +1,6 @@
-import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
+import { sanitizePopupFragmentHtml, sanitizePopupText } from './popup-sanitizer'
 import { return_colors } from './utils'
+import { isBusRoute } from './route-classification'
 
 export interface Alert {
   id: string
@@ -32,7 +33,7 @@ export function getAlertRouteHighlight(
     if (entity.route) {
       const color = return_colors(entity.route)
       if (color !== '#3e2426') colors.add(color)
-      else if (/^\d+$/.test(entity.route)) colors.add('#FFFF00')
+      else if (isBusRoute(entity.route)) colors.add('#FFFF00')
     } else {
       // Heavy rail alone does not identify a line color.
       const modeColors: Record<number, string> = {
@@ -68,7 +69,7 @@ export function alertAffectsRoute(
           ? ROUTE_TYPES.COMMUTER_RAIL
           : route.startsWith('Boat-')
             ? ROUTE_TYPES.FERRY
-            : /^\d+$/.test(route) || route.startsWith('SL')
+            : isBusRoute(route)
               ? ROUTE_TYPES.BUS
               : undefined
   return entities.some((entity) => {
@@ -156,7 +157,7 @@ export function formatAlertForPopup(alert: Alert): string {
   const bg = bgColors[severityClass] || 'bg-slate-200'
   const border = borderColors[severityClass] || 'border-slate-400'
   const text = textColors[severityClass] || 'text-slate-900'
-  return sanitizePopupHtml(
+  return sanitizePopupFragmentHtml(
     `<div class="alert-item ${bg} ${border} border-l-4 p-2 my-1 text-sm ${text}">${safeHeader}</div>`
   )
 }

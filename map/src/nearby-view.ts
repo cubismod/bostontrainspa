@@ -33,7 +33,8 @@ const currentClock = new Intl.DateTimeFormat('en-US', {
 
 function toVehicleView(
   feature: VehicleFeature,
-  center: Pick<LatLng, 'lat' | 'lng'>
+  center: Pick<LatLng, 'lat' | 'lng'>,
+  canTrackOnMap: boolean
 ): NearestVehicleView | null {
   const coords = feature.geometry?.coordinates
   if (!coords || coords.length < 2) return null
@@ -45,8 +46,7 @@ function toVehicleView(
 
   return {
     id: String(feature.id),
-    // Frequent MBTA buses use numeric route IDs; Silver Line IDs use SL.
-    canTrackOnMap: !/^\d+$/.test(feature.properties?.route || ''),
+    canTrackOnMap,
     route: getRouteDisplayName(feature.properties?.route || ''),
     markerColor: feature.properties?.['marker-color'] || '#888',
     headsign: feature.properties?.headsign || '',
@@ -70,7 +70,9 @@ function toVehicleView(
 export function createNearbyView(
   root: HTMLElement,
   getFeatures: () => VehicleFeature[],
-  onResults?: (hasMore: boolean) => void
+  onResults?: (hasMore: boolean) => void,
+  /** Mark entries unavailable to select on the map, based on their source. */
+  canTrackFeature: (feature: VehicleFeature) => boolean = () => true
 ): {
   start: (center: Pick<LatLng, 'lat' | 'lng'>) => void
   refresh: () => void
@@ -121,7 +123,7 @@ export function createNearbyView(
     for (const feature of features) {
       const route = feature.properties?.route || ''
       if (AMTRAK_ROUTES.has(route)) continue
-      const view = toVehicleView(feature, center)
+      const view = toVehicleView(feature, center, canTrackFeature(feature))
       if (view) vehicles.push(view)
     }
 

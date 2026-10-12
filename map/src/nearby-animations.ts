@@ -47,9 +47,9 @@ export function initNearbyAnimations(root: HTMLElement): {
       }
     }
     const next = new Map<string, RowSnapshot>()
-    const rows = list?.querySelectorAll<HTMLElement>('[data-vehicle-id]') || []
+    const rows = list?.querySelectorAll<HTMLElement>('[data-vehicle-key]') || []
     for (const row of rows) {
-      const id = row.dataset.vehicleId || ''
+      const id = row.dataset.vehicleKey || ''
       const top = row.offsetTop
       const old = previous.get(id)
       const values = new Map<string, string>()
