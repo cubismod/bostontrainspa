@@ -1,3 +1,8 @@
+import {
+  formatStopName,
+  vehicleLastStop,
+  vehicleStopPrefix
+} from './vehicle-stop'
 import * as L from 'leaflet'
 import { formatDistanceToNow } from 'date-fns'
 
@@ -413,7 +418,7 @@ export function pointToLayer(
     feature.properties['marker-symbol'] !== 'building'
   ) {
     status = feature.properties.status || ''
-    station = feature.properties.stop || ''
+    station = formatStopName(feature.properties.stop || '')
   }
 
   const leafletIcon =
@@ -514,12 +519,14 @@ type PopupVehicleState = {
   prideDescription: string
   stopHtml: string
   stopLabel: string
+  lastStop: string
   destination: string
   status: string
   vehicleId: string
   speed: string
   occupancy: string
   platform: string
+  platformCode: string
   updatedTimestamp: string
   formattedUpdatedTime: string
   alertsHtml: string
@@ -585,7 +592,7 @@ function buildStopPopupContent(stopName: string): string {
       const eta = sanitizePopupText(vehicle.properties.stop_eta || 'Unknown')
       const headsign = sanitizePopupText(
         vehicle.properties.headsign ||
-          vehicle.properties.stop ||
+          formatStopName(vehicle.properties.stop || '') ||
           'Unknown destination'
       )
       const vehicleCoords = vehicle.geometry.coordinates
@@ -598,7 +605,7 @@ function buildStopPopupContent(stopName: string): string {
     vehicleInfo += '</div>'
   }
   return sanitizePopupHtml(
-    `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${sanitizePopupText(stopName)} Stop</div>${vehicleInfo}</div>`
+    `<div class="${popupLayoutClasses.shell}"><div class="font-semibold ${popupColorClasses.headingText}">${sanitizePopupText(formatStopName(stopName))} Stop</div>${vehicleInfo}</div>`
   )
 }
 
@@ -670,7 +677,9 @@ export function buildVehiclePopupContent(
     )
   }
 
-  const stopText = sanitizePopupText(feature.properties.stop || '')
+  const stopText = sanitizePopupText(
+    formatStopName(feature.properties.stop || '')
+  )
   let stopDisplay = stopText
   if (feature.properties.stop && feature.properties['stop-coordinates']) {
     const coords = feature.properties['stop-coordinates']
@@ -707,18 +716,18 @@ export function buildVehiclePopupContent(
     prideVehicle,
     prideDescription: sanitizePopupText(PRIDE_VEHICLE_POPUP_DESCRIPTION),
     stopHtml: stopDisplay,
-    stopLabel:
-      feature.properties.status === 'STOPPED_AT'
-        ? 'Stopped at'
-        : 'Next stop is',
+    stopLabel: vehicleStopPrefix(feature.properties.status || ''),
+    lastStop: sanitizePopupText(formatStopName(vehicleLastStop(feature))),
     destination: sanitizePopupText(
-      feature.properties.headsign || feature.properties.stop || ''
+      feature.properties.headsign ||
+        formatStopName(feature.properties.stop || '')
     ),
     status: niceStatus(feature.properties.status || ''),
     vehicleId: feature?.id ? sanitizePopupText(String(feature.id)) : '',
     speed,
     occupancy,
     platform: platform_prediction,
+    platformCode: sanitizePopupText(feature.properties.platform_code || ''),
     updatedTimestamp: update_time.toISOString(),
     formattedUpdatedTime: '',
     alertsHtml,
@@ -754,6 +763,7 @@ export function buildVehiclePopupContent(
       <div x-show="stopHtml" class="popup-stop-details">
         <div class="popup-caption" x-text="stopLabel"></div>
         <div class="popup-stop-name" x-html="stopHtml"></div>
+        <div class="popup-caption" x-show="lastStop">From <span x-text="lastStop"></span></div>
       </div>
       <span class="popup-status ${statusChipClass}">
         <span class="popup-status-dot" aria-hidden="true"></span>
@@ -772,6 +782,10 @@ export function buildVehiclePopupContent(
       <div x-show="platform" class="popup-metric">
         <div class="popup-metric-label"><span class="material-symbols-rounded" aria-hidden="true">signpost</span>Platform</div>
         <div class="popup-metric-value" x-text="platform"></div>
+      </div>
+      <div x-show="platformCode" class="popup-metric">
+        <div class="popup-metric-label"><span class="material-symbols-rounded" aria-hidden="true">signpost</span>Platform</div>
+        <div class="popup-metric-value" x-text="platformCode"></div>
       </div>
       <div x-show="vehicleId" class="popup-metric">
         <div class="popup-metric-label"><span class="material-symbols-rounded" aria-hidden="true">tag</span>Vehicle</div>

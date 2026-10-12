@@ -26,6 +26,24 @@ body:has(.nearby-page) {
   margin-top: 0.5rem;
 }
 
+.nearby-bus-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.nearby-panel .nearby-row:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.nearby-panel .nearby-row:disabled:hover {
+  background: transparent;
+}
+
 .nearby-location-status {
   display: inline-flex;
   align-items: center;

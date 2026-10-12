@@ -13,7 +13,8 @@
       <h1 id="nearby-title" class="app-modal-title">{{ .Title }}</h1>
       {{ partial "nearby-clock.html" . }}
       <p class="app-modal-description nearby-help">
-        Select a vehicle to track it on the map.
+        Select a vehicle to track it on the map. Frequent buses are shown here
+        only and cannot be selected.
       </p>
       <div class="nearby-toolbar">
         <button id="nearby-locate" class="app-chrome-button" type="button">
@@ -22,6 +23,10 @@
           >
           Use my location
         </button>
+        <label class="nearby-bus-option">
+          <input id="nearby-frequent-buses" type="checkbox" />
+          Include frequent buses
+        </label>
         <span
           id="nearby-location-status"
           class="nearby-location-status"

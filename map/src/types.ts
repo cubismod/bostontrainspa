@@ -11,6 +11,7 @@ export interface VehicleFeature {
     route?: string
     status?: string
     stop?: string
+    last_stop?: string
     update_time?: string
     speed?: number
     approximate_speed?: boolean
@@ -21,6 +22,7 @@ export interface VehicleFeature {
     name?: string
     headsign?: string
     platform_prediction?: string
+    platform_code?: string
     direction?: number
     bearing?: number
   }

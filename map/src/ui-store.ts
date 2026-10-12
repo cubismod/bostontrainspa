@@ -40,11 +40,15 @@ export interface AlertView {
 
 export interface NearestVehicleView {
   id: string
+  canTrackOnMap?: boolean
   route: string
   markerColor: string
   headsign: string
   stop: string
   stopEta: string
+  platformCode?: string
+  stopPrefix?: string
+  lastStop?: string
   lat: number
   lng: number
   distance: number

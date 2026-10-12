@@ -14,6 +14,7 @@ import { bindDialogTrigger, initDialogs } from './dialogs'
 import { isPrideVehicle } from './markers'
 import { getRouteDisplayName, niceStatus, return_colors } from './utils'
 import type { VehicleFeature } from './types'
+import { formatStopName } from './vehicle-stop'
 import { getAlertRouteHighlight, type Alert } from './alerts'
 
 type CountsByType = Record<string, Record<string, number>>
@@ -68,7 +69,7 @@ export function buildPrideVehicleViews(
       route: getRouteDisplayName(feature.properties.route || 'Unknown route'),
       headsign:
         feature.properties.headsign ||
-        feature.properties.stop ||
+        formatStopName(feature.properties.stop || '') ||
         'Unknown destination',
       status: niceStatus(feature.properties.status || '')
     }))

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initNearbyPage } from '../nearby-page'
+import * as config from '../config'
+import { createVehicleSSE } from '../sse'
 import { getUiStoreState } from '../ui-store'
 import type { VehicleFeature } from '../types'
 
@@ -13,10 +15,19 @@ const client = vi.hoisted(() => ({
     onStatusChange: (state: 'streaming' | 'connecting' | 'offline') => void
   }
 }))
+const busClient = vi.hoisted(() => ({
+  start: vi.fn(() => true),
+  stop: vi.fn(),
+  handleVisibilityChange: vi.fn(),
+  callbacks: null as typeof client.callbacks
+}))
 vi.mock('../sse', () => ({
-  createVehicleSSE: vi.fn((_url, callbacks) => {
-    client.callbacks = callbacks
-    return client
+  createVehicleSSE: vi.fn((url, callbacks) => {
+    const target = new URL(url).searchParams.has('frequent_buses')
+      ? busClient
+      : client
+    target.callbacks = callbacks
+    return target
   })
 }))
 
@@ -36,6 +47,7 @@ describe('standalone nearby page', () => {
     document.body.innerHTML = `
       <main id="nearby-page"><div id="nearby-list"></div><button id="nearby-load-more" hidden>Load more vehicles</button></main>
       <button id="nearby-locate"></button>
+      <input id="nearby-frequent-buses" type="checkbox" />
       <p id="nearby-location-status"></p>`
     getUiStoreState().nearbyVehicles = []
   })
@@ -43,8 +55,95 @@ describe('standalone nearby page', () => {
     cleanup?.()
     vi.useRealTimers()
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
+
+  it.each([false, true])(
+    'adds frequent buses alongside the regular stream (compression: %s)',
+    (compressionEnabled) => {
+      vi.stubGlobal('navigator', {})
+      vi.spyOn(config, 'getConfig').mockReturnValue({
+        ...config.getConfig(),
+        compressionEnabled
+      })
+      cleanup = initNearbyPage()
+      const checkbox = document.getElementById(
+        'nearby-frequent-buses'
+      ) as HTMLInputElement
+      const regularCallbacks = client.callbacks!
+      regularCallbacks.setLatestFeatures([
+        vehicle('silver', -71.06, 'SL1'),
+        vehicle('train', -71.07)
+      ])
+      regularCallbacks.onData()
+      checkbox.click()
+      expect(client.stop).not.toHaveBeenCalled()
+      expect(client.start).toHaveBeenCalledOnce()
+      expect(busClient.start).toHaveBeenCalledOnce()
+      const busUrl = new URL(vi.mocked(createVehicleSSE).mock.lastCall![0])
+      expect(busUrl.searchParams.get('frequent_buses')).toBe('true')
+      expect(busUrl.searchParams.get('compress')).toBe(
+        compressionEnabled ? 'true' : null
+      )
+      expect(getUiStoreState().nearbyVehicles.map((v) => v.id)).toEqual([
+        'silver',
+        'train'
+      ])
+      busClient.callbacks!.setLatestFeatures([vehicle('bus', -71.05236, '39')])
+      busClient.callbacks!.onData()
+      expect(getUiStoreState().nearbyVehicles.map((v) => v.id)).toEqual([
+        'bus',
+        'silver',
+        'train'
+      ])
+      expect(
+        getUiStoreState().nearbyVehicles.map((v) => v.canTrackOnMap)
+      ).toEqual([false, true, true])
+      // Each feed continues updating independently, without clearing the other.
+      regularCallbacks.setLatestFeatures([vehicle('train', -71.052)])
+      regularCallbacks.onData()
+      expect(getUiStoreState().nearbyVehicles.map((v) => v.id)).toEqual([
+        'bus',
+        'train'
+      ])
+      busClient.callbacks!.setLatestFeatures([])
+      busClient.callbacks!.onData()
+      expect(getUiStoreState().nearbyVehicles.map((v) => v.id)).toEqual([
+        'train'
+      ])
+      busClient.callbacks!.setLatestFeatures([vehicle('bus', -71.05236, '39')])
+      busClient.callbacks!.onData()
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(busClient.handleVisibilityChange).toHaveBeenCalledOnce()
+      window.dispatchEvent(new Event('pagehide'))
+      expect(busClient.stop).toHaveBeenCalledOnce()
+      window.dispatchEvent(new Event('pageshow'))
+      expect(busClient.start).toHaveBeenCalledTimes(2)
+      checkbox.click()
+      expect(busClient.stop).toHaveBeenCalledTimes(2)
+      expect(client.stop).toHaveBeenCalledOnce()
+      expect(getUiStoreState().nearbyVehicles.map((v) => v.id)).toEqual([
+        'train'
+      ])
+      checkbox.click()
+      // If the supplemental feed includes a regular vehicle, show it only once.
+      busClient.callbacks!.setLatestFeatures([
+        vehicle('bus', -71.05236, '39'),
+        vehicle('train', -71.1)
+      ])
+      busClient.callbacks!.onData()
+      expect(getUiStoreState().nearbyVehicles.map((v) => v.id)).toEqual([
+        'bus',
+        'train'
+      ])
+      expect(getUiStoreState().nearbyVehicles[1].lng).toBe(-71.052)
+      cleanup()
+      expect(busClient.stop).toHaveBeenCalledTimes(3)
+      checkbox.click()
+      expect(createVehicleSSE).toHaveBeenCalledTimes(3)
+    }
+  )
 
   it('uses the Hugo map URL for vehicle links under a subpath', () => {
     vi.stubGlobal('navigator', {})

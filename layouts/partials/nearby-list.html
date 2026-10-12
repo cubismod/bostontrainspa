@@ -12,8 +12,9 @@
     <button
       type="button"
       class="nearby-row"
-      :aria-label="`Track ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}`"
-      :data-vehicle-id="v.id"
+      :disabled="v.canTrackOnMap === false"
+      :aria-label="`${v.canTrackOnMap === false ? 'Bus' : 'Track'} ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}${v.canTrackOnMap === false ? ', unavailable on the map' : ''}`"
+      :data-vehicle-id="v.canTrackOnMap === false ? null : v.id"
       :data-lat="v.lat"
       :data-lng="v.lng"
     >
@@ -35,18 +36,26 @@
             x-text="v.headsign"
           ></span>
         </span>
-        <span class="app-nearby-stop" x-show="v.stop || v.stopEta">
+        <span
+          class="app-nearby-stop"
+          x-show="v.stop || v.stopEta || v.platformCode"
+        >
+          <span
+            x-show="v.platformCode"
+            x-text="`Platform ${v.platformCode}`"
+          ></span>
           <span
             x-show="v.stop"
             class="app-nearby-stop-name"
             data-nearby-field="stop"
-            :data-nearby-value="`${v.status}|${v.stop}`"
-            :title="v.stop"
+            :data-nearby-value="`${v.status}|${v.stop}|${v.lastStop || ''}`"
+            :title="`${v.stopPrefix} ${v.stop}${v.lastStop ? ' from ' + v.lastStop : ''}`"
           >
-            <span x-show="v.status === 'STOPPED_AT'">Stopped at </span>
-            <span x-show="v.status === 'INCOMING_AT'">Arriving at </span>
-            <span x-show="v.status === 'IN_TRANSIT_TO'">In Transit To </span>
+            <span x-text="v.stopPrefix + ' '"></span>
             <span class="text-slate-200" x-text="v.stop"></span>
+            <span x-show="v.lastStop">
+              from <span class="text-slate-200" x-text="v.lastStop"></span
+            ></span>
           </span>
           <span
             class="app-nearby-eta"

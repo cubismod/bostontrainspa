@@ -15,6 +15,7 @@ export function initNearbyPage(): () => void {
   if (!root || !locate || !status) return () => {}
 
   let features: VehicleFeature[] = []
+  let busFeatures: VehicleFeature[] = []
   let center = { lat: 42.36565, lng: -71.05236 }
   let disposed = false
   let locationRequest = 0
@@ -23,7 +24,15 @@ export function initNearbyPage(): () => void {
   ) as HTMLButtonElement | null
   const nearby = createNearbyView(
     root,
-    () => features,
+    () => {
+      const combined = new Map(
+        [...busFeatures, ...features].map((feature) => [
+          String(feature.id),
+          feature
+        ])
+      )
+      return Array.from(combined.values())
+    },
     (hasMore) => {
       if (more) more.hidden = !hasMore
     }
@@ -43,17 +52,44 @@ export function initNearbyPage(): () => void {
     observer?.observe(more)
   }
   const config = getConfig()
-  const stream = createVehicleSSE(
-    `${config.vehiclesUrl}/vehicles/stream${config.compressionEnabled ? '?compress=true' : ''}`,
-    {
+  const frequentBuses = document.getElementById(
+    'nearby-frequent-buses'
+  ) as HTMLInputElement | null
+  const createStream = (
+    includeFrequentBuses: boolean
+  ): ReturnType<typeof createVehicleSSE> => {
+    const params = new URLSearchParams()
+    if (config.compressionEnabled) params.set('compress', 'true')
+    if (includeFrequentBuses) params.set('frequent_buses', 'true')
+    const query = params.size ? `?${params}` : ''
+    return createVehicleSSE(`${config.vehiclesUrl}/vehicles/stream${query}`, {
       getFeaturesArray,
       setLatestFeatures: (latest) => {
-        features = getFreshVehicleFeatures(latest)
+        if (disposed) return
+        if (includeFrequentBuses) {
+          if (frequentBuses?.checked)
+            busFeatures = getFreshVehicleFeatures(latest)
+        } else features = getFreshVehicleFeatures(latest)
       },
       onData: () => nearby.refresh(),
-      onStatusChange: (state) => setSseState(getUiStoreState(), state)
+      onStatusChange: (state) => {
+        if (!includeFrequentBuses) setSseState(getUiStoreState(), state)
+      }
+    })
+  }
+  const stream = createStream(false)
+  let busStream: ReturnType<typeof createVehicleSSE> | null = null
+  const changeFrequentBuses = (): void => {
+    busStream?.stop()
+    busStream = null
+    busFeatures = []
+    if (frequentBuses?.checked) {
+      busStream = createStream(true)
+      busStream.start()
     }
-  )
+    nearby.refresh()
+  }
+  frequentBuses?.addEventListener('change', changeFrequentBuses)
 
   const findLocation = (): void => {
     const request = ++locationRequest
@@ -92,7 +128,7 @@ export function initNearbyPage(): () => void {
       '[data-vehicle-id]'
     )
     const id = row?.dataset.vehicleId
-    if (id) {
+    if (id && !row?.matches(':disabled')) {
       const url = new URL(root.dataset.mapUrl || '../', document.baseURI)
       url.searchParams.set('vehicle', id)
       window.location.assign(url.href)
@@ -100,16 +136,19 @@ export function initNearbyPage(): () => void {
   }
   const visibilityChanged = (): void => {
     stream.handleVisibilityChange()
+    busStream?.handleVisibilityChange()
     if (document.hidden) nearby.stop()
     else nearby.start(center)
   }
   const pause = (): void => {
     nearby.stop()
     stream.stop()
+    busStream?.stop()
   }
   const resume = (): void => {
     nearby.start(center)
     stream.start()
+    busStream?.start()
   }
   locate.addEventListener('click', findLocation)
   root.addEventListener('click', selectVehicle)
@@ -117,6 +156,7 @@ export function initNearbyPage(): () => void {
   window.addEventListener('pagehide', pause)
   window.addEventListener('pageshow', resume)
   resume()
+  if (frequentBuses?.checked) changeFrequentBuses()
   findLocation()
 
   return () => {
@@ -124,6 +164,7 @@ export function initNearbyPage(): () => void {
     pause()
     observer?.disconnect()
     more?.removeEventListener('click', loadMore)
+    frequentBuses?.removeEventListener('change', changeFrequentBuses)
     locate.removeEventListener('click', findLocation)
     root.removeEventListener('click', selectVehicle)
     document.removeEventListener('visibilitychange', visibilityChanged)

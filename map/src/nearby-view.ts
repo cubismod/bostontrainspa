@@ -10,6 +10,11 @@ import {
 import { getRouteDisplayName } from './utils'
 import { initNearbyAnimations } from './nearby-animations'
 import { nearbyArrival } from './nearby-arrival'
+import {
+  formatStopName,
+  vehicleLastStop,
+  vehicleStopPrefix
+} from './vehicle-stop'
 
 const AMTRAK_ROUTES = new Set([
   'Amtrak',
@@ -40,11 +45,16 @@ function toVehicleView(
 
   return {
     id: String(feature.id),
+    // Frequent MBTA buses use numeric route IDs; Silver Line IDs use SL.
+    canTrackOnMap: !/^\d+$/.test(feature.properties?.route || ''),
     route: getRouteDisplayName(feature.properties?.route || ''),
     markerColor: feature.properties?.['marker-color'] || '#888',
     headsign: feature.properties?.headsign || '',
-    stop: feature.properties?.stop || '',
+    stop: formatStopName(feature.properties?.stop || ''),
     stopEta: nearbyArrival(feature),
+    platformCode: feature.properties?.platform_code || undefined,
+    stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
+    lastStop: formatStopName(vehicleLastStop(feature)),
     lat,
     lng,
     distance: dist,

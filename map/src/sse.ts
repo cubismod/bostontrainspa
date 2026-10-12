@@ -1,5 +1,6 @@
 import type { VehicleFeature } from './types'
 import { applyDelta, isDeltaResponse } from './vehicle-delta'
+import { retainLastStop } from './vehicle-stop'
 
 type SnapshotPayload = {
   type?: string
@@ -71,6 +72,18 @@ export function createVehicleSSE(
       if (isDeltaResponse(data)) {
         applyDelta(vehicleStateMap, data)
         return { isDelta: true }
+      }
+      if (data?.features) {
+        const features = callbacks
+          .getFeaturesArray(data.features)
+          .map((feature) =>
+            retainLastStop(feature, vehicleStateMap.get(String(feature.id)))
+          )
+        vehicleStateMap.clear()
+        for (const feature of features) {
+          vehicleStateMap.set(String(feature.id), feature)
+        }
+        return { isDelta: false, data: { ...data, features } }
       }
       return { isDelta: false, data }
     } catch {
