@@ -79,8 +79,8 @@ describe('app chrome bindings', () => {
     }
   )
 
-  it('defines a global x-cloak style', () => {
-    expect(readTemplate()).toContain('[x-cloak]')
+  it('defines a global x-cloak style in the shared stylesheet', () => {
+    expect(readStyles()).toContain('[x-cloak]')
   })
 
   it('renders every modal as a native dialog', () => {
