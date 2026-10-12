@@ -147,7 +147,7 @@ describe('nearby modal', () => {
     vi.advanceTimersByTime(3000)
     expect(getFeatures).toHaveBeenCalledTimes(2)
     expect(getUiStoreState().nearbyVehicles[0]).toMatchObject({
-      stopEta: '',
+      stopEta: '2 min',
       speed: 18,
       lng: -71.06
     })
@@ -165,37 +165,15 @@ describe('nearby modal', () => {
     expect(getFeatures).toHaveBeenCalledTimes(5)
   })
 
-  it('refreshes raw predictions, counts down locally and aborts requests on close', async () => {
+  it('uses vehicle feed ETAs without prediction requests', () => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-10-11T18:00:00Z'))
     setupDom()
     const feature: VehicleFeature = {
       id: 'red-1',
       geometry: { type: 'Point', coordinates: [-71.05, 42.36] },
       properties: { route: 'Red', stop_id: '70061', stop_eta: 'a minute' }
     }
-    const response = {
-      data: [
-        {
-          id: 'prediction-1',
-          type: 'prediction',
-          attributes: {
-            arrival_time: '2026-10-11T18:01:32Z',
-            departure_time: '2026-10-11T18:02:00Z'
-          },
-          relationships: {
-            vehicle: { data: { id: 'red-1' } },
-            stop: { data: { id: '70061' } },
-            route: { data: { id: 'Red' } }
-          }
-        }
-      ],
-      included: [{ id: 'Red', type: 'route', attributes: { type: 1 } }]
-    }
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => response })
-      .mockImplementation(() => new Promise(() => {}))
+    const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     vi.stubGlobal('navigator', {
       geolocation: {
@@ -208,25 +186,19 @@ describe('nearby modal', () => {
     })
     initNearbyModal(makeMap() as unknown as L.Map, () => [feature], vi.fn())
     document.getElementById('nearby-button')!.click()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('2 min')
-    await vi.advanceTimersByTimeAsync(3000)
     expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('1 min')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    feature.properties.stop_eta = 'Arriving'
+    vi.advanceTimersByTime(3000)
+    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('Arriving')
     feature.properties.status = 'STOPPED_AT'
-    await vi.advanceTimersByTimeAsync(3000)
+    vi.advanceTimersByTime(3000)
     expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('')
     feature.properties.status = 'IN_TRANSIT_TO'
-    await vi.advanceTimersByTimeAsync(3000)
-    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('1 min')
-    await vi.advanceTimersByTimeAsync(6000)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    const signal = fetchMock.mock.calls[1][1].signal as AbortSignal
-    expect(signal.aborted).toBe(false)
+    feature.properties.stop_eta = undefined
+    vi.advanceTimersByTime(3000)
+    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('')
     ;(document.getElementById('nearby-modal') as HTMLDialogElement).close()
-    expect(signal.aborted).toBe(true)
-    await vi.advanceTimersByTimeAsync(30000)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(30000)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

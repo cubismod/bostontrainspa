@@ -9,11 +9,7 @@ import {
 } from './ui-store'
 import { getRouteDisplayName } from './utils'
 import { initNearbyAnimations } from './nearby-animations'
-import {
-  fetchNearbyPredictions,
-  nearbyArrival,
-  type PredictionResponse
-} from './nearby-predictions'
+import { nearbyArrival } from './nearby-arrival'
 
 const AMTRAK_ROUTES = new Set([
   'Amtrak',
@@ -23,8 +19,6 @@ const AMTRAK_ROUTES = new Set([
 ])
 const PAGE_SIZE = 12
 const REFRESH_INTERVAL_MS = 3000
-const PREDICTION_REFRESH_MS = 15000
-const PREDICTION_MAX_AGE_MS = 45000
 const currentClock = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York',
   hour: 'numeric',
@@ -50,7 +44,7 @@ function toVehicleView(
     markerColor: feature.properties?.['marker-color'] || '#888',
     headsign: feature.properties?.headsign || '',
     stop: feature.properties?.stop || '',
-    stopEta: '',
+    stopEta: nearbyArrival(feature),
     lat,
     lng,
     distance: dist,
@@ -59,7 +53,7 @@ function toVehicleView(
   }
 }
 
-/** Shared live nearby ranking, arrival predictions and animations. */
+/** Shared live nearby ranking, vehicle ETAs and animations. */
 export function createNearbyView(
   root: HTMLElement,
   getFeatures: () => VehicleFeature[],
@@ -78,10 +72,6 @@ export function createNearbyView(
   let center: Pick<LatLng, 'lat' | 'lng'> = { lat: 0, lng: 0 }
   let refreshTimer: ReturnType<typeof setInterval> | undefined
   let clockTimer: ReturnType<typeof setInterval> | undefined
-  let predictionRequest: AbortController | undefined
-  let predictions: PredictionResponse = { data: [] }
-  let predictionsReceivedAt = 0
-  let predictionsRequestedAt = -Infinity
   const stopRefreshing = (): void => {
     active = false
     nearbyAnimations.stop()
@@ -89,8 +79,6 @@ export function createNearbyView(
     refreshTimer = undefined
     if (clockTimer !== undefined) clearInterval(clockTimer)
     clockTimer = undefined
-    predictionRequest?.abort()
-    predictionRequest = undefined
   }
   function start(nextCenter: Pick<LatLng, 'lat' | 'lng'>): void {
     stopRefreshing()
@@ -98,9 +86,6 @@ export function createNearbyView(
     active = true
     updateClock()
     if (clock) clockTimer = setInterval(updateClock, 1000)
-    predictions = { data: [] }
-    predictionsReceivedAt = 0
-    predictionsRequestedAt = -Infinity
     refresh()
     nearbyAnimations.start()
     refreshTimer = setInterval(() => {
@@ -132,50 +117,7 @@ export function createNearbyView(
     const top = vehicles.slice(0, resultLimit)
     onResults?.(totalResults > resultLimit)
 
-    const nearbyFeatures = features.filter((feature) =>
-      top.some((vehicle) => vehicle.id === String(feature.id))
-    )
-    if (Date.now() - predictionsReceivedAt < PREDICTION_MAX_AGE_MS) {
-      for (const vehicle of top) {
-        const feature = nearbyFeatures.find(
-          (feature) => String(feature.id) === vehicle.id
-        )
-        if (feature) vehicle.stopEta = nearbyArrival(feature, predictions)
-      }
-    }
-
     setNearestVehicles(getUiStoreState(), top)
-    const stopIds = [
-      ...new Set(
-        nearbyFeatures
-          .map((feature) => feature.properties.stop_id)
-          .filter((id): id is string => !!id)
-      )
-    ]
-    if (
-      stopIds.length &&
-      !predictionRequest &&
-      Date.now() - predictionsRequestedAt >= PREDICTION_REFRESH_MS
-    ) {
-      predictionsRequestedAt = Date.now()
-      const request = new AbortController()
-      predictionRequest = request
-      const timeout = setTimeout(() => request.abort(), 10000)
-      void fetchNearbyPredictions(stopIds, request.signal)
-        .then((response) => {
-          if (request.signal.aborted || !active) return
-          predictions = response
-          predictionsReceivedAt = Date.now()
-          refresh()
-        })
-        .catch(() => {
-          // Keep recent predictions briefly during transient network failures.
-        })
-        .finally(() => {
-          clearTimeout(timeout)
-          if (predictionRequest === request) predictionRequest = undefined
-        })
-    }
   }
 
   function loadMore(): void {
