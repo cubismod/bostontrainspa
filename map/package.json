@@ -45,7 +45,8 @@
   "sideEffects": [
     "*.css",
     "src/map.ts",
-    "src/main.ts"
+    "src/main.ts",
+    "src/standalone-page.ts"
   ],
   "packageManager": "pnpm@12.10.1",
   "scripts": {

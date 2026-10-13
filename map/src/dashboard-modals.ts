@@ -12,8 +12,10 @@ import {
 } from './ui-store'
 import { bindDialogTrigger, initDialogs } from './dialogs'
 import { isPrideVehicle } from './markers'
-import { getRouteDisplayName, niceStatus } from './utils'
+import { getRouteDisplayName, niceStatus, return_colors } from './utils'
 import type { VehicleFeature } from './types'
+import { formatStopName } from './vehicle-stop'
+import { getAlertRouteHighlight, type Alert } from './alerts'
 
 type CountsByType = Record<string, Record<string, number>>
 
@@ -24,6 +26,7 @@ type AlertEntity = {
     header?: string
     effect?: string
     updated_at?: string
+    informed_entity?: Alert['attributes']['informed_entity']
   }
 }
 
@@ -31,7 +34,8 @@ const vehicleTypeLabels: Record<string, string> = {
   light_rail: 'Light Rail',
   heavy_rail: 'Heavy Rail',
   regional_rail: 'Regional Rail',
-  bus: 'Bus'
+  bus: 'Bus',
+  ferry: 'Ferries'
 }
 
 export function buildCountsRows(countsByType: CountsByType): {
@@ -65,7 +69,7 @@ export function buildPrideVehicleViews(
       route: getRouteDisplayName(feature.properties.route || 'Unknown route'),
       headsign:
         feature.properties.headsign ||
-        feature.properties.stop ||
+        formatStopName(feature.properties.stop || '') ||
         'Unknown destination',
       status: niceStatus(feature.properties.status || '')
     }))
@@ -89,19 +93,6 @@ export function normalizeAlertsResponse(data: unknown): AlertEntity[] {
   return []
 }
 
-export function getSeverityMeta(severity: number): {
-  styles: string
-  text: string
-} {
-  if (severity >= 7) {
-    return { styles: 'border-red-500 bg-red-500/10', text: 'Severe' }
-  }
-  if (severity >= 4) {
-    return { styles: 'border-amber-500 bg-amber-500/10', text: 'Warning' }
-  }
-  return { styles: 'border-sky-500 bg-sky-500/10', text: 'Info' }
-}
-
 function formatRelativeAlertTime(timestamp: string): string {
   const parsed = Date.parse(timestamp)
   if (Number.isNaN(parsed)) return ''
@@ -121,9 +112,7 @@ function toCountsTotals(data: unknown): CountsTotals {
   }
 }
 
-function toAlertView(alert: AlertEntity): AlertView {
-  const severity = alert.attributes?.severity || 0
-  const severityMeta = getSeverityMeta(severity)
+export function toAlertView(alert: AlertEntity): AlertView {
   const updatedAt = alert.attributes?.updated_at
     ? formatRelativeAlertTime(alert.attributes.updated_at)
     : ''
@@ -131,9 +120,28 @@ function toAlertView(alert: AlertEntity): AlertView {
     id: alert.id || `${alert.attributes?.header || 'alert'}-${updatedAt}`,
     header: alert.attributes?.header || 'Alert',
     effect: alert.attributes?.effect || '',
-    severityText: severityMeta.text,
-    severityStyles: severityMeta.styles,
-    updatedAt
+    updatedAt,
+    informedEntities: alert.attributes?.informed_entity || [],
+    routes: Array.from(
+      new Set(
+        (alert.attributes?.informed_entity || []).flatMap((entity) =>
+          entity.route ? [entity.route] : []
+        )
+      ),
+      (id) => ({
+        id,
+        label: /^\d+$/.test(id) ? `Bus ${id}` : getRouteDisplayName(id),
+        color:
+          return_colors(id) !== '#3e2426'
+            ? return_colors(id)
+            : /^\d+$/.test(id)
+              ? '#FFFF00'
+              : '#b5c0cf'
+      })
+    ),
+    routeHighlight: getAlertRouteHighlight(
+      alert.attributes?.informed_entity || []
+    )
   }
 }
 

@@ -384,6 +384,50 @@ describe('vehicle popup rendering', () => {
     expect(html).toContain('x-html="routeBadge"')
     expect(html).toContain('data-action="track-vehicle"')
     expect(html).toContain(':data-vehicle-id="id"')
+    expect(shell?.querySelector('[data-action="track-vehicle"]')?.tagName).toBe(
+      'BUTTON'
+    )
+    expect(html).not.toContain('ETA')
+    expect(html).not.toContain('x-text="eta"')
+    expect(decodePopupState(html)).not.toHaveProperty('eta')
+  })
+
+  it('only includes high-priority alerts for the vehicle route', () => {
+    const feature: VehicleFeature = {
+      id: '1234',
+      geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
+      properties: { route: 'Red' }
+    }
+    const alerts = [
+      { severity: 6, route: 'Red', header: 'Medium priority notice' },
+      { severity: 7, route: 'Red', header: 'High priority disruption' },
+      { severity: 9, route: 'Red', header: 'Severe disruption' },
+      { severity: 9, route: 'Blue', header: 'Other route disruption' }
+    ].map(({ severity, route, header }, index) => ({
+      id: String(index),
+      attributes: {
+        header,
+        effect: 'SERVICE_CHANGE',
+        severity,
+        informed_entity: [{ route }]
+      }
+    }))
+    const state = decodePopupState(buildVehiclePopupContent(feature, alerts))
+
+    const html = buildVehiclePopupContent(feature, alerts)
+    expect(html).toContain('data-action="toggle-alerts"')
+    expect(html).not.toContain('x-on:click')
+    expect(state.alertsCount).toBe(2)
+    expect(state.alertsHtml).toContain('High priority disruption')
+    expect(state.alertsHtml).toContain('Severe disruption')
+    expect(state.alertsHtml).not.toContain('Medium priority notice')
+    expect(state.alertsHtml).not.toContain('Other route disruption')
+
+    const lowPriorityState = decodePopupState(
+      buildVehiclePopupContent(feature, [alerts[0]])
+    )
+    expect(lowPriorityState.alertsCount).toBe(0)
+    expect(lowPriorityState.alertsHtml).toBe('')
   })
 
   it('escapes apostrophes in encoded popup state', () => {

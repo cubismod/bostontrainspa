@@ -6,6 +6,7 @@ import {
   reattachMarkerToCluster
 } from './marker-manager'
 import type { VehicleFeature } from './types'
+import { formatStopName } from './vehicle-stop'
 import { getRouteDisplayName, return_colors } from './utils'
 
 type GetFeaturesFn = () => VehicleFeature[]
@@ -125,8 +126,9 @@ export function buildTrackedVehicleDisplay(
 
   const route = getRouteDisplayName(feature.properties?.route || '')
   const headsign =
-    feature.properties?.headsign || feature.properties?.stop || ''
-  const stop = feature.properties?.stop?.trim() || ''
+    feature.properties?.headsign ||
+    formatStopName(feature.properties?.stop || '')
+  const stop = formatStopName(feature.properties?.stop?.trim() || '')
   const rawSpeed = feature.properties?.speed
   const speedValue = Number(rawSpeed)
   const hasSpeed =

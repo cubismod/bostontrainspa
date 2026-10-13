@@ -1,6 +1,8 @@
 import Alpine from 'alpinejs'
 
 import { APP_THEME_PRESET_GROUPS } from './app-theme'
+import { alertAffectsRoute, type Alert } from './alerts'
+import { getRouteDisplayName } from './utils'
 
 export type SseState = 'streaming' | 'connecting' | 'offline'
 
@@ -30,18 +32,23 @@ export interface AlertView {
   id: string
   header: string
   effect: string
-  severityText: string
-  severityStyles: string
   updatedAt: string
+  informedEntities: Alert['attributes']['informed_entity']
+  routeHighlight: string
+  routes: Array<{ id: string; label: string; color: string }>
 }
 
 export interface NearestVehicleView {
   id: string
+  canTrackOnMap?: boolean
   route: string
   markerColor: string
   headsign: string
   stop: string
   stopEta: string
+  platformCode?: string
+  stopPrefix?: string
+  lastStop?: string
   lat: number
   lng: number
   distance: number
@@ -102,7 +109,6 @@ export interface UiStoreState {
   mapLoadingOverlayVisible: boolean
   mapLoadingLabel: string
   mapStyleToggleLabel: string
-  darkModeToggleLabel: string
   vehicleIconToggleLabel: string
   clusteringToggleLabel: string
   betaActive: boolean
@@ -121,6 +127,9 @@ export interface UiStoreState {
   alerts: {
     items: AlertView[]
     error: string
+    selectedRoute: string
+    routeOptions: Array<{ id: string; label: string }>
+    filteredItems: AlertView[]
   }
   nearbyVehicles: NearestVehicleView[]
   banner: {
@@ -172,6 +181,48 @@ const defaultTotals: CountsTotals = {
   total: 0
 }
 
+function updateAlertViews(alerts: UiStoreState['alerts']): void {
+  const routes = new Set(
+    alerts.items.flatMap((alert) =>
+      alert.informedEntities.flatMap((entity) =>
+        entity.route ? [entity.route] : []
+      )
+    )
+  )
+  if (routes.has('Green')) {
+    for (const branch of ['Green-B', 'Green-C', 'Green-D', 'Green-E']) {
+      routes.add(branch)
+    }
+  }
+  if (alerts.selectedRoute) routes.add(alerts.selectedRoute)
+  alerts.routeOptions = Array.from(routes, (id) => ({
+    id,
+    label: /^\d+$/.test(id) ? `Bus ${id}` : getRouteDisplayName(id)
+  })).sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { numeric: true })
+  )
+  alerts.filteredItems = alerts.items.filter((alert) =>
+    alertAffectsRoute(alert.informedEntities, alerts.selectedRoute)
+  )
+}
+
+function createAlertsState(): UiStoreState['alerts'] {
+  let selectedRoute = ''
+  return {
+    items: [],
+    error: '',
+    routeOptions: [],
+    filteredItems: [],
+    get selectedRoute() {
+      return selectedRoute
+    },
+    set selectedRoute(route: string) {
+      selectedRoute = route
+      updateAlertViews(this)
+    }
+  }
+}
+
 export function createUiStoreState(): UiStoreState {
   return {
     modals: {
@@ -195,8 +246,7 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingOverlayVisible: true,
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
-    darkModeToggleLabel: 'Toggle Dark Mode',
-    vehicleIconToggleLabel: 'Use Direction Triangles',
+    vehicleIconToggleLabel: 'Use Direction Arrows',
     clusteringToggleLabel: 'Disable Clustering',
     betaActive: false,
     betaToggleLabel: 'Enable Beta',
@@ -219,10 +269,7 @@ export function createUiStoreState(): UiStoreState {
       error: '',
       prideVehicles: []
     },
-    alerts: {
-      items: [],
-      error: ''
-    },
+    alerts: createAlertsState(),
     nearbyVehicles: [],
     banner: {
       messages: [],
@@ -367,15 +414,6 @@ export function setMapStyleToggleLabel(
   return true
 }
 
-export function setDarkModeToggleLabel(
-  state: UiStoreState,
-  label: string
-): boolean {
-  if (state.darkModeToggleLabel === label) return false
-  state.darkModeToggleLabel = label
-  return true
-}
-
 export function setVehicleIconToggleLabel(
   state: UiStoreState,
   label: string
@@ -454,11 +492,13 @@ export function setCountsPrideVehicles(
 export function setAlertsItems(state: UiStoreState, items: AlertView[]): void {
   state.alerts.items = items
   state.alerts.error = ''
+  updateAlertViews(state.alerts)
 }
 
 export function setAlertsError(state: UiStoreState, message: string): void {
   state.alerts.items = []
   state.alerts.error = message
+  updateAlertViews(state.alerts)
 }
 
 export function setNearestVehicles(

@@ -34,3 +34,6 @@ Thumbs.db
 hugo.local.toml
 .playwright-mcp/
 static/stats.js
+
+static/nearby.js
+static/page.js

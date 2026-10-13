@@ -23,6 +23,7 @@ import { getConfig } from './config'
 import { buildPrideVehicleViews, initDashboardModals } from './dashboard-modals'
 import { initNearbyModal } from './nearby-modal'
 import { getDomRefs } from './dom-refs'
+import { syncMapStyleControls } from './map-style-controls'
 import {
   checkAllVehicleLayersHidden,
   createOverlayMaps,
@@ -40,6 +41,7 @@ import {
 } from './layer-groups'
 import { createLoadingSequence } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
+import { createLocationWatch } from './location-watch'
 import {
   getSavedClustering,
   getSavedAppTheme,
@@ -51,7 +53,6 @@ import {
   saveAppTheme,
   saveBeta,
   saveClustering,
-  saveColorMode,
   saveCustomAppThemeColor,
   saveMapStyle,
   saveVehicleIconMode,
@@ -78,9 +79,11 @@ import { shouldPausePopupUpdates } from './popup-update-policy'
 import { initStandalonePwaClass } from './pwa'
 import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
+import { getFeaturesArray, getFreshVehicleFeatures } from './vehicle-features'
 import { initBanner } from './banner'
 import {
   clearSavedTrackedVehicleId,
+  createRequestedVehicleTracking,
   findActiveSavedTrackedVehicle,
   getSavedTrackedVehicleId,
   maybeResumeSavedTracking,
@@ -110,7 +113,6 @@ import {
   setBetaActive,
   setBetaToggleLabel,
   setClusteringToggleLabel,
-  setDarkModeToggleLabel,
   setMapStyleToggleLabel,
   setModeConflictText,
   setCountsPrideVehicles,
@@ -179,29 +181,14 @@ const {
   compressionEnabled
 } = getConfig()
 
-/**
- * Normalizes vehicle collections from array or id-keyed object payloads into
- * a flat array for downstream rendering.
- *
- * @param features - Vehicle collection in snapshot or map form.
- * @returns Normalized feature array.
- */
-function getFeaturesArray(
-  features: VehicleFeature[] | Record<string, VehicleFeature> | null | undefined
-): VehicleFeature[] {
-  if (Array.isArray(features)) {
-    return features
-  } else if (features && typeof features === 'object') {
-    return Object.values(features)
-  }
-  return []
-}
-
 let baseLayerLoaded: boolean = false
 let buildingMarkers: L.GeoJSON | null = null
 let latestFeatures: VehicleFeature[] = []
 let shapesLoadInFlight: Promise<void> | null = null
 let resumeTrackingPromptHandled = false
+const requestedVehicleTracking = createRequestedVehicleTracking(
+  new URLSearchParams(window.location.search).get('vehicle')
+)
 let clusteringAllowed = getSavedClustering() !== 'disabled'
 let randomTrackingEnabled = false
 let randomTrackingInterval: number | null = null
@@ -534,16 +521,7 @@ function processVehicleData(
       )
       return
     }
-    const staleCutoff = Date.now() - 20 * 60 * 1000
-    const commuterCutoff = Date.now() - 60 * 60 * 1000
-    featuresArray = featuresArray.filter((feature) => {
-      const updateTime = feature.properties.update_time
-      if (!updateTime) return true
-      const parsed = new Date(updateTime).getTime()
-      if (isNaN(parsed)) return true
-      const isCommuterRail = feature.properties.route?.startsWith('CR')
-      return parsed >= (isCommuterRail ? commuterCutoff : staleCutoff)
-    })
+    featuresArray = getFreshVehicleFeatures(featuresArray)
     updateVehicleFeatures(featuresArray)
     latestFeatures = featuresArray
     setCountsPrideVehicles(
@@ -551,7 +529,15 @@ function processVehicleData(
       buildPrideVehicleViews(featuresArray)
     )
 
-    if (!resumeTrackingPromptHandled) {
+    // Tracking must be able to detach a marker, including on the first feed.
+    updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)
+
+    const request = requestedVehicleTracking.resolve(featuresArray)
+    if (request.id) {
+      startManualTracking(request.id)
+      resumeTrackingPromptHandled = true
+    }
+    if (!request.pending && !resumeTrackingPromptHandled) {
       const savedTrackedVehicleId = getSavedTrackedVehicleId()
       const activeSavedVehicle = savedTrackedVehicleId
         ? findActiveSavedTrackedVehicle(savedTrackedVehicleId, featuresArray)
@@ -579,8 +565,6 @@ function processVehicleData(
         resumeTrackingPromptHandled = true
       }
     }
-
-    updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)
 
     const pausePopupUpdates = shouldPausePopupUpdates({
       popupOpen,
@@ -770,9 +754,9 @@ const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
 const hasMapTilerKey = mtKey && mtKey.trim() !== ''
 const canUseMapTiler = hasMapTilerKey && !slowConnection
 
-let isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
 const savedColorMode = getSavedColorMode()
-let manualDarkMode: boolean | null =
+const manualDarkMode: boolean | null =
   savedColorMode === 'dark' ? true : savedColorMode === 'light' ? false : null
 const getEffectiveDarkMode = () => manualDarkMode ?? isDarkMode
 const savedMapStyle = getSavedMapStyle()
@@ -841,22 +825,7 @@ function updateMapStyleControls(): void {
   const refs = getDomRefs()
   const nextLabel = useStreets ? 'Switch to Basic' : 'Switch to Streets'
   setMapStyleToggleLabel(getUiStoreState(), nextLabel)
-  refs.toggleMapStyle?.setAttribute(
-    'aria-pressed',
-    String(selectedMapStyle !== 'openstreetmap')
-  )
-  refs.useOpenStreetMap?.setAttribute(
-    'aria-pressed',
-    String(selectedMapStyle === 'openstreetmap')
-  )
-  refs.useHybrid?.setAttribute(
-    'aria-pressed',
-    String(selectedMapStyle === 'hybrid')
-  )
-  refs.useOutdoor?.setAttribute(
-    'aria-pressed',
-    String(selectedMapStyle === 'outdoor')
-  )
+  syncMapStyleControls(selectedMapStyle, refs)
 }
 
 async function applyBaseMapStyle(
@@ -944,7 +913,6 @@ if (randomTrackingButton) {
 
 // Variables to store the user location circle and watch state
 let userLocationCircle: L.Circle | null = null
-let locationWatchID: number | null = null
 
 // Handle successful geolocation
 map.on('locationfound', (e: L.LocationEvent) => {
@@ -1093,6 +1061,22 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   }
 })
 
+const locationWatch = createLocationWatch(
+  (position) => {
+    const { latitude: lat, longitude: lng, accuracy } = position.coords
+    map.fire('locationfound', {
+      latlng: L.latLng(lat, lng),
+      accuracy,
+      timestamp: position.timestamp
+    } as L.LocationEvent)
+    map.setView([lat, lng], Math.max(map.getZoom(), 15))
+  },
+  (error) => {
+    console.warn('Location watch error:', error.message)
+    map.fire('locationerror', { message: error.message } as L.ErrorEvent)
+  }
+)
+
 /**
  * Starts or stops high-accuracy geolocation watch mode and forwards updates
  * into existing Leaflet `locationfound`/`locationerror` event flows.
@@ -1101,36 +1085,12 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
  */
 function toggleLocationWatch(enabled: boolean): void {
   if (enabled) {
-    locationWatchID = navigator.geolocation.watchPosition(
-      (position) => {
-        const lat = position.coords.latitude
-        const lng = position.coords.longitude
-        const accuracy = position.coords.accuracy
-
-        // Simulate a locationfound event
-        map.fire('locationfound', {
-          latlng: L.latLng(lat, lng),
-          accuracy: accuracy,
-          timestamp: position.timestamp
-        } as L.LocationEvent)
-
-        // Keep the map centered on the user's location when watching
-        map.setView([lat, lng], Math.max(map.getZoom(), 15))
-      },
-      (error) => {
-        console.warn('Location watch error:', error.message)
-        map.fire('locationerror', { message: error.message } as L.ErrorEvent)
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 10000,
-        timeout: 60000
-      }
-    )
+    locationWatch.start()
   } else {
-    if (locationWatchID !== null) {
-      navigator.geolocation.clearWatch(locationWatchID)
-      locationWatchID = null
+    locationWatch.stop()
+    if (userLocationCircle) {
+      map.removeLayer(userLocationCircle)
+      userLocationCircle = null
     }
   }
 }
@@ -1225,41 +1185,11 @@ if (useOutdoorButton) {
   })
 }
 
-const toggleDarkModeButton = getDomRefs().toggleDarkMode
-if (toggleDarkModeButton) {
-  setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
-  toggleDarkModeButton.addEventListener('click', () => {
-    const current = getEffectiveDarkMode()
-    manualDarkMode = !current
-    const dark = !current
-    saveColorMode(dark ? 'dark' : 'light')
-
-    if (mapTilerLayer) {
-      if (selectedMapStyle === 'hybrid') {
-        mapTilerLayer.setStyle('hybrid-v4')
-      } else if (selectedMapStyle === 'outdoor') {
-        mapTilerLayer.setStyle('outdoor-v4')
-      } else {
-        const newStyle =
-          selectedMapStyle === 'streets'
-            ? dark
-              ? 'streets-v2-dark'
-              : 'streets-v2'
-            : dark
-              ? 'basic-v2-dark'
-              : 'basic-v2'
-        mapTilerLayer.setStyle(newStyle)
-      }
-    }
-    setDarkModeToggleLabel(getUiStoreState(), 'Toggle Dark Mode')
-  })
-}
-
 const toggleVehicleIconsButton = getDomRefs().toggleVehicleIcons
 if (toggleVehicleIconsButton) {
   const getVehicleIconToggleLabel = () =>
     getVehicleIconMode() === 'vehicle'
-      ? 'Use Direction Triangles'
+      ? 'Use Direction Arrows'
       : 'Use Vehicle Icons'
 
   setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())

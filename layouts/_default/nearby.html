@@ -1,0 +1,55 @@
+{{ define "head" }} {{ partial "app-styles.html" . }}
+<link rel="stylesheet" href="/nearby.css" />
+{{ end }} {{ define "main" }}
+<div x-data>
+  {{ partial "app-page-header.html" . }}
+  <main
+    id="nearby-page"
+    data-map-url="{{ .Site.Home.RelPermalink }}"
+    class="nearby-page"
+    aria-labelledby="nearby-title"
+  >
+    <header class="nearby-intro">
+      <h1 id="nearby-title" class="app-modal-title">{{ .Title }}</h1>
+      {{ partial "nearby-clock.html" . }}
+      <div class="nearby-toolbar">
+        <button id="nearby-locate" class="app-chrome-button" type="button">
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >my_location</span
+          >
+          Use my location
+        </button>
+        <label class="nearby-bus-option">
+          <input id="nearby-frequent-buses" type="checkbox" />
+          Include frequent buses
+        </label>
+        <span
+          id="nearby-location-status"
+          class="nearby-location-status"
+          role="status"
+        >
+          Finding your location…
+        </span>
+      </div>
+    </header>
+    <section class="nearby-panel" aria-label="Closest vehicles" x-cloak>
+      <div class="nearby-column-headings" aria-hidden="true">
+        <span></span><span>Route</span><span>Destination</span
+        ><span>Status</span> <span>Arrival</span><span>Distance</span
+        ><span>Speed</span>
+      </div>
+      {{ partial "nearby-list.html" . }}
+      <button
+        id="nearby-load-more"
+        class="app-chrome-button nearby-load-more"
+        type="button"
+        hidden
+      >
+        Load more vehicles
+      </button>
+    </section>
+    <noscript><p>Enable JavaScript to view nearby vehicles.</p></noscript>
+  </main>
+</div>
+<script type="module" src="/nearby.js"></script>
+{{ end }}

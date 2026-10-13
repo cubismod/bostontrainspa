@@ -1,174 +1,166 @@
-{{ define "head" }}
-<link rel="stylesheet" href="/app.css" />
-<style>
-  html,
-  body {
-    min-height: 100%;
-    overflow: auto;
-  }
-  button[data-range][aria-pressed="true"] {
-    background-color: rgb(14 165 233 / 0.25);
-    border-color: rgb(125 211 252 / 0.7);
-    color: #fff;
-    font-weight: 600;
-  }
-</style>
-{{ end }} {{ define "main" }}
-<main class="min-h-screen bg-slate-950 px-5 py-10 text-slate-100 sm:px-6">
+{{ define "head" }} {{ partial "app-styles.html" . }}
+<link rel="stylesheet" href="/stats.css" />
+{{ end }} {{ define "main" }} {{ partial "app-page-header.html" . }}
+<main class="stats-page" aria-labelledby="stats-title">
   <article class="mx-auto max-w-5xl">
-    <a
-      class="inline-flex items-center text-sm font-medium text-sky-300 transition hover:text-sky-200"
-      href="/"
-      >Back to map</a
-    >
-    <header class="mt-8 border-b border-white/10 pb-6">
-      <h1 class="text-3xl font-semibold tracking-normal text-white">
-        {{ .Title }}
-      </h1>
+    <header class="stats-intro">
+      <a class="stats-back-link" href="/">
+        <span class="material-symbols-rounded" aria-hidden="true"
+          >arrow_back</span
+        >
+        Back to map
+      </a>
+      <h1 id="stats-title">{{ .Title }}</h1>
       {{ with .Description }}
-      <p class="mt-3 text-base leading-7 text-slate-300">{{ . }}</p>
+      <p class="stats-description">{{ . }}</p>
       {{ end }}
+    </header>
+    <div class="stats-toolbar-panel">
       <div
-        class="sticky top-0 z-10 mt-4 flex flex-wrap items-center gap-2 bg-slate-950/90 py-2 backdrop-blur"
+        class="stats-toolbar"
         role="toolbar"
         aria-label="Chart time range and zoom"
       >
         <button
           data-range="3h"
           aria-pressed="false"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
         >
           3h
         </button>
         <button
           data-range="6h"
           aria-pressed="false"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
         >
           6h
         </button>
         <button
           data-range="12h"
           aria-pressed="false"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
         >
           12h
         </button>
         <button
           data-range="24h"
           aria-pressed="false"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
         >
           24h
         </button>
         <button
           data-range="3d"
           aria-pressed="false"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
         >
           3d
         </button>
         <button
           data-range="5d"
           aria-pressed="false"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
         >
           5d
         </button>
         <button
           data-range="all"
           aria-pressed="true"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
         >
           All
         </button>
-        <span class="mx-1 h-4 w-px bg-white/10"></span>
+        <span class="stats-toolbar-divider" aria-hidden="true"></span>
         <button
           id="stats-zoom-in"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
           aria-label="Zoom in"
         >
           +
         </button>
         <button
           id="stats-zoom-out"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
           aria-label="Zoom out"
         >
           −
         </button>
         <button
           id="stats-reset"
-          class="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-200"
+          class="app-chrome-button stats-control"
+          type="button"
         >
           Reset
         </button>
       </div>
-      <p class="mt-1 hidden text-xs text-slate-500 sm:block">
+      <p class="stats-help hidden sm:block">
         Drag to zoom, Ctrl-drag to pan, double-click to reset.
       </p>
-      <p class="mt-1 text-xs text-slate-500 sm:hidden">
+      <p class="stats-help sm:hidden">
         Pinch to zoom, drag sideways to pan, tap Reset to reset.
       </p>
-    </header>
-    <section class="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <p class="mt-2 text-sm leading-6 text-slate-300">
+    </div>
+    <aside class="stats-note" aria-label="About speed data">
+      <p class="stats-description">
         Speed data is based on approximate data. A better source for performance
         data is TransitMatters at
         <a
-          class="font-medium text-sky-300 underline decoration-sky-300/40 underline-offset-2 transition hover:text-sky-200"
+          class="stats-text-link"
           href="https://dashboard.transitmatters.org/"
           target="_blank"
           rel="noopener noreferrer"
-          >https://dashboard.transitmatters.org/</a
+          >TransitMatters dashboard</a
         >.
       </p>
-    </section>
-    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <h2 class="text-lg font-semibold text-white">Counts by line</h2>
-      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
+    </aside>
+    <section class="stats-chart-card">
+      <h2 class="stats-chart-title">Counts by line</h2>
+      <div class="stats-chart">
         <canvas
           id="stats-lines"
           aria-label="Vehicle counts by line over time"
         ></canvas>
       </div>
     </section>
-    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <h2 class="text-lg font-semibold text-white">Counts by vehicle type</h2>
-      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
+    <section class="stats-chart-card">
+      <h2 class="stats-chart-title">Counts by vehicle type</h2>
+      <div class="stats-chart">
         <canvas
           id="stats-types"
           aria-label="Vehicle counts by type over time"
         ></canvas>
       </div>
     </section>
-    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <h2 class="text-lg font-semibold text-white">
-        Average speed by line (mph)
-      </h2>
-      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
+    <section class="stats-chart-card">
+      <h2 class="stats-chart-title">Average speed by line (mph)</h2>
+      <div class="stats-chart">
         <canvas
           id="stats-speed-avg"
           aria-label="Average vehicle speed by line over time in mph"
         ></canvas>
       </div>
     </section>
-    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <h2 class="text-lg font-semibold text-white">
-        Minimum speed by line (mph)
-      </h2>
-      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
+    <section class="stats-chart-card">
+      <h2 class="stats-chart-title">Minimum speed by line (mph)</h2>
+      <div class="stats-chart">
         <canvas
           id="stats-speed-min"
           aria-label="Minimum vehicle speed by line over time in mph"
         ></canvas>
       </div>
     </section>
-    <section class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-      <h2 class="text-lg font-semibold text-white">
-        Maximum speed by line (mph)
-      </h2>
-      <div class="relative mt-4 h-72 sm:h-80" style="touch-action: pan-y">
+    <section class="stats-chart-card">
+      <h2 class="stats-chart-title">Maximum speed by line (mph)</h2>
+      <div class="stats-chart">
         <canvas
           id="stats-speed-max"
           aria-label="Maximum vehicle speed by line over time in mph"

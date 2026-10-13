@@ -49,12 +49,36 @@ function buildSliderHtml(events: ShutdownEvent[]): string {
       const text = escapeHtml(event.message)
       if (event.link) {
         const href = escapeHtml(event.link)
-        return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-xs font-medium leading-[2.25rem] whitespace-nowrap"><a class="app-banner-link" href="${href}" target="_blank" rel="noopener">${text}</a></span>`
+        return `<span class="app-banner-msg"><a class="app-banner-link" href="${href}" target="_blank" rel="noopener">${text}</a></span>`
       }
-      return `<span class="app-banner-msg inline-flex shrink-0 items-center px-4 text-xs font-medium leading-[2.25rem] whitespace-nowrap">${text}</span>`
+      return `<span class="app-banner-msg">${text}</span>`
     })
     .join('')
-  return `<div class="app-banner-slider" id="banner-slider">${items}${items}</div>`
+  return `<div class="app-banner-slider" id="banner-slider"><div class="app-banner-items">${items}</div></div>`
+}
+
+function configureTicker(track: HTMLElement): void {
+  const slider = track.querySelector<HTMLElement>('.app-banner-slider')!
+  const items = slider.querySelector<HTMLElement>('.app-banner-items')!
+  const repeat = items.cloneNode(true) as HTMLElement
+  repeat.classList.add('app-banner-repeat')
+  repeat.setAttribute('aria-hidden', 'true')
+  repeat.setAttribute('inert', '')
+  slider.appendChild(repeat)
+
+  const update = (): void => {
+    const padding = parseFloat(getComputedStyle(items).paddingRight) || 0
+    const scrolling = items.scrollWidth - padding > track.clientWidth
+    track.classList.toggle('is-scrolling', scrolling)
+    slider.style.setProperty(
+      '--banner-duration',
+      `${Math.max(20, items.scrollWidth / 35)}s`
+    )
+  }
+  const observer = new ResizeObserver(update)
+  observer.observe(track)
+  observer.observe(items)
+  update()
 }
 
 export async function initBanner(): Promise<void> {
@@ -80,6 +104,10 @@ export async function initBanner(): Promise<void> {
   const track = document.getElementById('banner-track')
   if (track) {
     track.innerHTML = buildSliderHtml(active)
+    track.tabIndex = 0
+    track.setAttribute('role', 'region')
+    track.setAttribute('aria-label', 'Service alerts')
+    configureTicker(track)
   }
 
   const dismissed = getCookie(DISMISS_COOKIE)

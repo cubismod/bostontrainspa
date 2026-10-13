@@ -1,4 +1,6 @@
-import { sanitizePopupHtml, sanitizePopupText } from './popup-sanitizer'
+import { sanitizePopupFragmentHtml, sanitizePopupText } from './popup-sanitizer'
+import { return_colors } from './utils'
+import { isBusRoute } from './route-classification'
 
 export interface Alert {
   id: string
@@ -12,6 +14,76 @@ export interface Alert {
       activities?: string[]
     }>
   }
+}
+
+// MBTA uses the GTFS route_type values for informed entities.
+export const ROUTE_TYPES = {
+  LIGHT_RAIL: 0,
+  HEAVY_RAIL: 1,
+  COMMUTER_RAIL: 2,
+  BUS: 3,
+  FERRY: 4
+} as const
+
+export function getAlertRouteHighlight(
+  entities: Alert['attributes']['informed_entity']
+): string {
+  const colors = new Set<string>()
+  for (const entity of entities) {
+    if (entity.route) {
+      const color = return_colors(entity.route)
+      if (color !== '#3e2426') colors.add(color)
+      else if (isBusRoute(entity.route)) colors.add('#FFFF00')
+    } else {
+      // Heavy rail alone does not identify a line color.
+      const modeColors: Record<number, string> = {
+        [ROUTE_TYPES.LIGHT_RAIL]: return_colors('Green'),
+        [ROUTE_TYPES.COMMUTER_RAIL]: return_colors('CR'),
+        [ROUTE_TYPES.BUS]: '#FFFF00',
+        [ROUTE_TYPES.FERRY]: return_colors('Boat')
+      }
+      const color = modeColors[entity.route_type ?? -1]
+      if (color) colors.add(color)
+    }
+  }
+  const unique = Array.from(colors)
+  if (unique.length === 0) return ''
+  const stops = unique.map(
+    (color, index) =>
+      `${color} ${(index / unique.length) * 100}% ${((index + 1) / unique.length) * 100}%`
+  )
+  return `linear-gradient(180deg, ${stops.join(', ')})`
+}
+
+export function alertAffectsRoute(
+  entities: Alert['attributes']['informed_entity'],
+  route: string
+): boolean {
+  if (!route) return true
+  const routeType =
+    route === 'Mattapan' || route.startsWith('Green')
+      ? ROUTE_TYPES.LIGHT_RAIL
+      : ['Red', 'Orange', 'Blue'].includes(route)
+        ? ROUTE_TYPES.HEAVY_RAIL
+        : route === 'CR' || route.startsWith('CR-')
+          ? ROUTE_TYPES.COMMUTER_RAIL
+          : route.startsWith('Boat-')
+            ? ROUTE_TYPES.FERRY
+            : isBusRoute(route)
+              ? ROUTE_TYPES.BUS
+              : undefined
+  return entities.some((entity) => {
+    if (entity.route) {
+      return (
+        entity.route === route ||
+        (entity.route === 'Green' && route.startsWith('Green-')) ||
+        (route === 'Green' && entity.route.startsWith('Green-')) ||
+        (entity.route === 'CR' && route.startsWith('CR-')) ||
+        (route === 'CR' && entity.route.startsWith('CR-'))
+      )
+    }
+    return entity.route_type === undefined || entity.route_type === routeType
+  })
 }
 
 export async function fetchAlerts(baseUrl: string): Promise<Alert[]> {
@@ -28,19 +100,9 @@ export async function fetchAlerts(baseUrl: string): Promise<Alert[]> {
 export function getAlertsForRoute(alerts: Alert[], route: string): Alert[] {
   if (!alerts.length || !route) return []
 
-  return alerts.filter((alert) => {
-    const entities = alert.attributes.informed_entity
-    return entities.some((entity) => {
-      if (!entity.route) return false
-      if (entity.route === route) return true
-      if (route.startsWith('CR-') && entity.route === route) return true
-      if (route.startsWith('Green') && entity.route === 'Green') return true
-      if (route.startsWith('Red') && entity.route === 'Red') return true
-      if (route.startsWith('Orange') && entity.route === 'Orange') return true
-      if (route.startsWith('Blue') && entity.route === 'Blue') return true
-      return entity.route === route
-    })
-  })
+  return alerts.filter((alert) =>
+    alertAffectsRoute(alert.attributes.informed_entity, route)
+  )
 }
 
 /**
@@ -95,7 +157,7 @@ export function formatAlertForPopup(alert: Alert): string {
   const bg = bgColors[severityClass] || 'bg-slate-200'
   const border = borderColors[severityClass] || 'border-slate-400'
   const text = textColors[severityClass] || 'text-slate-900'
-  return sanitizePopupHtml(
+  return sanitizePopupFragmentHtml(
     `<div class="alert-item ${bg} ${border} border-l-4 p-2 my-1 text-sm ${text}">${safeHeader}</div>`
   )
 }

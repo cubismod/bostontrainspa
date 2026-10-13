@@ -31,6 +31,21 @@ describe('marker popup refresh', () => {
     currentMarkers.clear()
   })
 
+  it('refreshes an existing popup when its previous stop changes', () => {
+    updateMarkers([
+      feature({ stop: 'Park Street', last_stop: 'Downtown Crossing' })
+    ])
+    const marker = currentMarkers.get('veh-1')!
+    handleMarkerPopupOpen(marker)
+    updateMarkers([feature({ stop: 'Park Street', last_stop: 'Charles/MGH' })])
+    handleMarkerPopupOpen(marker)
+    const popup = decodeURIComponent(
+      String(marker.getPopup()?.getContent() || '')
+    )
+    expect(popup).toContain('Charles/MGH')
+    expect(popup).not.toContain('Downtown Crossing')
+  })
+
   it('refreshes popup content for a newly created marker', () => {
     updateMarkers([feature()])
 

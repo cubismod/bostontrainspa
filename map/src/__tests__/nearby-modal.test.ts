@@ -28,6 +28,11 @@ function makeMap(): {
 
 describe('nearby modal', () => {
   afterEach(() => {
+    const modal = document.getElementById(
+      'nearby-modal'
+    ) as HTMLDialogElement | null
+    if (modal?.open) modal.close()
+    vi.useRealTimers()
     document.body.innerHTML = ''
     vi.unstubAllGlobals()
     getUiStoreState().modals.nearbyOpen = false
@@ -101,5 +106,99 @@ describe('nearby modal', () => {
     const vehicles = getUiStoreState().nearbyVehicles
     expect(vehicles).toHaveLength(1)
     expect(vehicles[0].route).toBe('Hingham/Hull Ferry')
+  })
+
+  it('refreshes positions and arrival times every three seconds until closed', () => {
+    vi.useFakeTimers()
+    setupDom()
+    const map = makeMap()
+    const feature: VehicleFeature = {
+      id: 'red-1',
+      geometry: { type: 'Point', coordinates: [-71.05, 42.36] },
+      properties: {
+        route: 'Red',
+        stop: 'Park Street',
+        stop_eta: '3 min',
+        speed: 12
+      }
+    }
+    let features = [feature]
+    const getFeatures = vi.fn(() => features)
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: vi.fn((success: PositionCallback) =>
+          success({
+            coords: { latitude: 42.36, longitude: -71.05 }
+          } as GeolocationPosition)
+        )
+      }
+    })
+    initNearbyModal(map as unknown as L.Map, getFeatures, vi.fn())
+    document.getElementById('nearby-button')!.click()
+    expect(getFeatures).toHaveBeenCalledTimes(1)
+    const modal = document.getElementById('nearby-modal') as HTMLDialogElement
+    features = [
+      {
+        ...feature,
+        geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
+        properties: { ...feature.properties, stop_eta: '2 min', speed: 18 }
+      }
+    ]
+    vi.advanceTimersByTime(3000)
+    expect(getFeatures).toHaveBeenCalledTimes(2)
+    expect(getUiStoreState().nearbyVehicles[0]).toMatchObject({
+      stopEta: '2 min',
+      speed: 18,
+      lng: -71.06
+    })
+    expect(getUiStoreState().nearbyVehicles[0].distance).toBeGreaterThan(0)
+    expect(map.setView).toHaveBeenCalledTimes(1)
+    features = []
+    vi.advanceTimersByTime(3000)
+    expect(getUiStoreState().nearbyVehicles).toEqual([])
+    modal.close()
+    vi.advanceTimersByTime(6000)
+    expect(getFeatures).toHaveBeenCalledTimes(3)
+    expect(modal.open).toBe(false)
+    document.getElementById('nearby-button')!.click()
+    vi.advanceTimersByTime(3000)
+    expect(getFeatures).toHaveBeenCalledTimes(5)
+  })
+
+  it('uses vehicle feed ETAs without prediction requests', () => {
+    vi.useFakeTimers()
+    setupDom()
+    const feature: VehicleFeature = {
+      id: 'red-1',
+      geometry: { type: 'Point', coordinates: [-71.05, 42.36] },
+      properties: { route: 'Red', stop_eta: 'a minute' }
+    }
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: vi.fn((success: PositionCallback) =>
+          success({
+            coords: { latitude: 42.36, longitude: -71.05 }
+          } as GeolocationPosition)
+        )
+      }
+    })
+    initNearbyModal(makeMap() as unknown as L.Map, () => [feature], vi.fn())
+    document.getElementById('nearby-button')!.click()
+    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('1 min')
+    feature.properties.stop_eta = 'Arriving'
+    vi.advanceTimersByTime(3000)
+    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('Arriving')
+    feature.properties.status = 'STOPPED_AT'
+    vi.advanceTimersByTime(3000)
+    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('')
+    feature.properties.status = 'IN_TRANSIT_TO'
+    feature.properties.stop_eta = undefined
+    vi.advanceTimersByTime(3000)
+    expect(getUiStoreState().nearbyVehicles[0].stopEta).toBe('')
+    ;(document.getElementById('nearby-modal') as HTMLDialogElement).close()
+    vi.advanceTimersByTime(30000)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,18 @@
 const LEAFLET_BOTTOM_OFFSET_VAR = '--leaflet-bottom-offset'
 const DEFAULT_LEAFLET_BOTTOM_OFFSET_PX = 56
 
+/** Read the shared CSS offset, including the measured dock override. */
+export function getLeafletBottomOffset(): number {
+  const offset = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue(
+      LEAFLET_BOTTOM_OFFSET_VAR
+    )
+  )
+  return Number.isFinite(offset) && offset >= 0
+    ? offset
+    : DEFAULT_LEAFLET_BOTTOM_OFFSET_PX
+}
+
 function getBottomMenuHeight(): number {
   const bottomMenu = document.getElementById('bottom-menu')
   if (!bottomMenu) return DEFAULT_LEAFLET_BOTTOM_OFFSET_PX

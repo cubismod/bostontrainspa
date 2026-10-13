@@ -1,4 +1,5 @@
 import type { DiffApiResponse, VehicleFeature } from './types'
+import { retainLastStop } from './vehicle-stop'
 
 export function isDeltaResponse(data: unknown): data is DiffApiResponse {
   return (
@@ -22,7 +23,7 @@ export function applyDelta(
   delta: DiffApiResponse
 ): VehicleFeature[] {
   for (const [id, feature] of Object.entries(delta.updated)) {
-    state.set(id, feature)
+    state.set(id, retainLastStop(feature, state.get(id)))
   }
   for (const id of delta.removed) {
     state.delete(id)

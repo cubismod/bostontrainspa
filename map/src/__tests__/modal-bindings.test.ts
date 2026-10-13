@@ -2,12 +2,19 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+import Alpine from 'alpinejs'
 
 const templatePath = resolve(process.cwd(), '../layouts/index.html')
 const stylesPath = resolve(process.cwd(), 'src/styles/map.css')
 
 const readTemplate = (): string => readFileSync(templatePath, 'utf8')
 const readStyles = (): string => readFileSync(stylesPath, 'utf8')
+
+const alpineRenderer = Alpine as typeof Alpine & {
+  initTree(element: HTMLElement): void
+  destroyTree(element: HTMLElement): void
+  nextTick(): Promise<void>
+}
 
 const DIALOG_KEYS = [
   'infoOpen',
@@ -20,8 +27,60 @@ const DIALOG_KEYS = [
 ]
 
 describe('app chrome bindings', () => {
-  it('defines a global x-cloak style', () => {
-    expect(readTemplate()).toContain('[x-cloak]')
+  it.each(['linear-gradient(180deg, #7B388C 0% 100%)', ''])(
+    'renders alert route accent classes with Alpine (%s)',
+    async (routeHighlight) => {
+      const parsed = new DOMParser().parseFromString(
+        readTemplate(),
+        'text/html'
+      )
+      const template = parsed.querySelector<HTMLTemplateElement>(
+        '#alerts-list template[x-for="alert in $store.ui.alerts.filteredItems"]'
+      )!
+      const card = document.importNode(
+        template.content.querySelector<HTMLElement>('.app-alert-card')!,
+        true
+      )
+      card.setAttribute(
+        'x-data',
+        JSON.stringify({
+          alert: {
+            routeHighlight,
+            routes: [
+              {
+                id: 'CR-Worcester',
+                label: 'Framingham/Worcester Line',
+                color: '#7B388C'
+              }
+            ],
+            header: 'Worcester Line delay',
+            updatedAt: ''
+          }
+        })
+      )
+      document.body.appendChild(card)
+      try {
+        alpineRenderer.initTree(card)
+        await alpineRenderer.nextTick()
+        expect(card.classList.contains('app-alert-card--route')).toBe(
+          Boolean(routeHighlight)
+        )
+        expect(card.className).not.toContain('[object Object]')
+        expect(card.querySelector('.app-alert-route-chip')?.textContent).toBe(
+          'Framingham/Worcester Line'
+        )
+        expect(card.style.getPropertyValue('--app-alert-route-highlight')).toBe(
+          routeHighlight
+        )
+      } finally {
+        alpineRenderer.destroyTree(card)
+        card.remove()
+      }
+    }
+  )
+
+  it('defines a global x-cloak style in the shared stylesheet', () => {
+    expect(readStyles()).toContain('[x-cloak]')
   })
 
   it('renders every modal as a native dialog', () => {
@@ -35,6 +94,22 @@ describe('app chrome bindings', () => {
     expect(html).not.toContain('is-open')
     expect(html).not.toContain('z-[4000]')
     expect(html).not.toContain('z-[4100]')
+  })
+
+  it('gives every dialog an accessible heading', () => {
+    const document = new DOMParser().parseFromString(
+      readTemplate(),
+      'text/html'
+    )
+
+    for (const dialog of document.querySelectorAll('dialog')) {
+      const titleId = dialog.getAttribute('aria-labelledby')
+      const heading = titleId ? document.getElementById(titleId) : null
+
+      expect(heading?.tagName).toBe('H2')
+      expect(heading?.textContent?.trim()).toBeTruthy()
+      expect(dialog.contains(heading)).toBe(true)
+    }
   })
 
   it('dims via a non-top-layer scrim that extends into the iOS safe area', () => {
@@ -73,7 +148,6 @@ describe('app chrome bindings', () => {
     const styles = readStyles()
 
     expect(styles).toContain('env(safe-area-inset-bottom)')
-    expect(styles).not.toContain('is-standalone')
     expect(styles).not.toContain('display-mode: standalone')
     expect(styles).not.toContain('.is-expanded')
     expect(styles).not.toMatch(/min-height: calc\(2\.4rem/)

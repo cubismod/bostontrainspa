@@ -1,49 +1,7 @@
-import distance from '@turf/distance'
 import * as L from 'leaflet'
-
 import type { VehicleFeature } from './types'
-import {
-  getUiStoreState,
-  setNearestVehicles,
-  type NearestVehicleView
-} from './ui-store'
 import { closeDialog, openDialog } from './dialogs'
-import { getRouteDisplayName } from './utils'
-
-const AMTRAK_ROUTES = new Set([
-  'Amtrak',
-  'Acela',
-  'Northeast Regional',
-  'Downeaster'
-])
-const MAX_RESULTS = 12
-
-function toVehicleView(
-  feature: VehicleFeature,
-  center: L.LatLng
-): NearestVehicleView | null {
-  const coords = feature.geometry?.coordinates
-  if (!coords || coords.length < 2) return null
-
-  const [lng, lat] = coords
-  const dist = distance([center.lng, center.lat], [lng, lat], {
-    units: 'miles'
-  })
-
-  return {
-    id: String(feature.id),
-    route: getRouteDisplayName(feature.properties?.route || ''),
-    markerColor: feature.properties?.['marker-color'] || '#888',
-    headsign: feature.properties?.headsign || '',
-    stop: feature.properties?.stop || '',
-    stopEta: feature.properties?.stop_eta || '',
-    lat,
-    lng,
-    distance: dist,
-    speed: feature.properties?.speed ?? null,
-    status: feature.properties?.status || ''
-  }
-}
+import { createNearbyView } from './nearby-view'
 
 export function initNearbyModal(
   map: L.Map,
@@ -53,39 +11,29 @@ export function initNearbyModal(
   const button = document.getElementById(
     'nearby-button'
   ) as HTMLButtonElement | null
-  const modal = document.getElementById('nearby-modal') as HTMLElement | null
+  const modal = document.getElementById(
+    'nearby-modal'
+  ) as HTMLDialogElement | null
   if (!button || !modal) return
-
+  const nearby = createNearbyView(modal, getFeatures)
+  modal.addEventListener('close', nearby.stop)
   button.addEventListener('click', () => {
+    const show = (center: L.LatLng): void => {
+      map.setView([center.lat, center.lng], Math.max(map.getZoom(), 15))
+      openDialog('nearbyOpen')
+      nearby.start(center)
+    }
+    if (!navigator.geolocation) {
+      show(map.getCenter())
+      return
+    }
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude
-        const lng = position.coords.longitude
-        map.setView([lat, lng], Math.max(map.getZoom(), 15))
-        showNearbyVehicles(L.latLng(lat, lng))
-      },
-      () => showNearbyVehicles(map.getCenter()),
+      (position) =>
+        show(L.latLng(position.coords.latitude, position.coords.longitude)),
+      () => show(map.getCenter()),
       { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 }
     )
   })
-
-  function showNearbyVehicles(center: L.LatLng): void {
-    const features = getFeatures()
-
-    const vehicles: NearestVehicleView[] = []
-    for (const feature of features) {
-      const route = feature.properties?.route || ''
-      if (AMTRAK_ROUTES.has(route)) continue
-      const view = toVehicleView(feature, center)
-      if (view) vehicles.push(view)
-    }
-
-    vehicles.sort((a, b) => a.distance - b.distance)
-    const top = vehicles.slice(0, MAX_RESULTS)
-
-    setNearestVehicles(getUiStoreState(), top)
-    openDialog('nearbyOpen')
-  }
 
   modal.addEventListener('click', (e: MouseEvent) => {
     const target = e.target as HTMLElement | null

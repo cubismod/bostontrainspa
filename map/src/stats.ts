@@ -15,8 +15,19 @@ import {
   type HistoricalSpeedSnapshot
 } from './stats/speeds'
 import { lineLabel } from './stats/labels'
+import { initStandalonePage } from './standalone-page'
+import './styles/stats.css'
+
+initStandalonePage()
 
 Chart.register(...registerables, zoomPlugin)
+
+const chromeStyles = getComputedStyle(document.documentElement)
+Chart.defaults.font.family = chromeStyles.getPropertyValue('--app-font-sans')
+Chart.defaults.color = chromeStyles.getPropertyValue('--app-chrome-muted')
+Chart.defaults.borderColor = chromeStyles.getPropertyValue(
+  '--app-chrome-border'
+)
 
 const LINE_COLORS: Record<string, string> = {
   RL: '#DA291C',

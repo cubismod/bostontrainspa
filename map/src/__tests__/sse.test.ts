@@ -80,6 +80,41 @@ describe('createVehicleSSE throttle coalescing', () => {
     uninstallFakeEventSource()
   })
 
+  it('retains stop history across full snapshots and subsequent deltas', () => {
+    const instances = installFakeEventSource()
+    const setLatestFeatures = vi.fn()
+    const onData = vi.fn()
+    const sse = createVehicleSSE('https://dev.example/vehicles/stream', {
+      onData,
+      onStatusChange: () => {},
+      getFeaturesArray: (f) =>
+        Array.isArray(f) ? f : f ? Object.values(f) : [],
+      setLatestFeatures
+    })
+    sse.start()
+    const first = makeFeature('1', 1)
+    first.properties.stop = 'Downtown Crossing'
+    instances[0].dispatch(makeSnapshot([first]))
+    vi.advanceTimersByTime(251)
+    const next = makeFeature('1', 2)
+    next.properties.stop = 'Park Street'
+    instances[0].dispatch(makeSnapshot([next]))
+    vi.advanceTimersByTime(251)
+    expect(setLatestFeatures.mock.lastCall?.[0][0].properties.last_stop).toBe(
+      'Downtown Crossing'
+    )
+    expect(onData.mock.lastCall?.[0].features[0].properties.last_stop).toBe(
+      'Downtown Crossing'
+    )
+    next.properties.status = 'INCOMING_AT'
+    instances[0].dispatch(makeDelta({ '1': next }))
+    vi.advanceTimersByTime(251)
+    expect(setLatestFeatures.mock.lastCall?.[0][0].properties.last_stop).toBe(
+      'Downtown Crossing'
+    )
+    sse.stop()
+  })
+
   it('coalesces multiple delta payloads into a single onData call per throttle window', () => {
     const onData = vi.fn()
     const setLatestFeatures = vi.fn()

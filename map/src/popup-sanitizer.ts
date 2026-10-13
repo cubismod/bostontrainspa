@@ -1,11 +1,13 @@
 import DOMPurify from 'dompurify'
 
-const popupSanitizeConfig = {
+const popupTemplateSanitizeConfig = {
   ADD_ATTR: [
     'x-data',
     'x-text',
     'x-html',
     'x-show',
+    'x-if',
+    ':aria-expanded',
     ':data-vehicle-id',
     'data-action',
     'data-lat',
@@ -14,8 +16,14 @@ const popupSanitizeConfig = {
   ]
 }
 
-export function sanitizePopupHtml(html: string): string {
-  return DOMPurify.sanitize(html, popupSanitizeConfig)
+/** Allow Alpine directives only on the app-authored popup template shell. */
+export function sanitizePopupTemplate(html: string): string {
+  return DOMPurify.sanitize(html, popupTemplateSanitizeConfig)
+}
+
+/** Sanitize feed-derived HTML without allowing Alpine expressions. */
+export function sanitizePopupFragmentHtml(html: string): string {
+  return DOMPurify.sanitize(html)
 }
 
 export function sanitizePopupText(text: string): string {
