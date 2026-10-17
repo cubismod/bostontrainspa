@@ -246,11 +246,11 @@ importers:
         specifier: 30.1.2
         version: 30.1.2
       prettier:
-        specifier: 3.8.5
-        version: 3.8.5
+        specifier: 3.9.10
+        version: 3.9.10
       prettier-config-standard:
         specifier: 7.0.0
-        version: 7.0.0(prettier@3.8.5)
+        version: 7.0.0(prettier@3.9.10)
       tailwindcss:
         specifier: 4.3.3
         version: 4.3.3
@@ -2295,8 +2295,8 @@ packages:
     peerDependencies:
       prettier: ^2.6.0 || ^3.0.0
 
-  prettier@3.8.5:
-    resolution: {integrity: sha512-zxcTTCedNGJM4R8sj/Cq/F0W/c4iE0afWBcBwMTRtw4WHYP9TWkYjdiH3npPRUYsXQCPR0hTU9yjovOu+E6EQA==}
+  prettier@3.9.10:
+    resolution: {integrity: sha512-skGHTH1Yb9QvaTC4hWnRTzEYtCpApF0UMBPz+t/0ZPzP8ihefo/btKd+QA7pUE0fEwA1SbS/NmhyEcstdXOIdA==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -4695,11 +4695,11 @@ snapshots:
 
   prelude-ls@1.2.1: {}
 
-  prettier-config-standard@7.0.0(prettier@3.8.5):
+  prettier-config-standard@7.0.0(prettier@3.9.10):
     dependencies:
-      prettier: 3.8.5
+      prettier: 3.9.10
 
-  prettier@3.8.5: {}
+  prettier@3.9.10: {}
 
   protocol-buffers-schema@3.6.1: {}
 
