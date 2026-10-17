@@ -6,18 +6,13 @@ import {
 } from './app-theme'
 
 export type MapStylePreference =
-  | 'basic'
-  | 'streets'
-  | 'hybrid'
-  | 'outdoor'
-  | 'openstreetmap'
+  'basic' | 'streets' | 'hybrid' | 'outdoor' | 'openstreetmap'
 type ColorModePreference = 'light' | 'dark'
 type VehicleIconPreference = 'vehicle' | 'triangle'
 type ClusteringPreference = 'enabled' | 'disabled'
 type BetaPreference = 'true' | 'false'
 type AppThemePreference =
-  | { mode: 'preset'; preset: AppThemePresetKey }
-  | { mode: 'custom' }
+  { mode: 'preset'; preset: AppThemePresetKey } | { mode: 'custom' }
 
 const MAP_STYLE_COOKIE = 'map-style'
 const COLOR_MODE_COOKIE = 'map-color-mode'

@@ -17,10 +17,7 @@ interface SSECallbacks {
   onStatusChange: (state: 'streaming' | 'connecting' | 'offline') => void
   getFeaturesArray: (
     features:
-      | VehicleFeature[]
-      | Record<string, VehicleFeature>
-      | null
-      | undefined
+      VehicleFeature[] | Record<string, VehicleFeature> | null | undefined
   ) => VehicleFeature[]
   setLatestFeatures: (features: VehicleFeature[]) => void
 }
