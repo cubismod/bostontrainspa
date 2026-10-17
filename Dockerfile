@@ -20,5 +20,5 @@ COPY --from=node /build .
 
 RUN hugo build --config hugo_docker.toml --cleanDestinationDir --minify --gc
 
-FROM registry.access.redhat.com/hi/caddy:latest@sha256:cf5dd97f6116c7b6e548d9522376e066e4fe76b1d1fd606fd6e2baf73fdc5b80
+FROM registry.access.redhat.com/hi/caddy:latest@sha256:e7349895c9855475e72cc5a1067c4aee98c7b4e6633fa4c75f9326c4b2f36691
 COPY --from=builder /build/public /usr/share/caddy
