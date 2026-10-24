@@ -100,8 +100,22 @@
     },
     {
       "id": "franklin-foxboro-walpole-nov6",
-      "message": "Franklin/Foxboro Line: Trains replaced by free shuttle buses between Foxboro and Walpole Nov 6, 9, and 13.",
+      "message": "Franklin/Foxboro Line: Trains replaced by free shuttle buses between Foxboro and Walpole on Nov 6.",
       "start": "2026-11-06T00:00:00-05:00",
+      "end": "2026-11-07T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "franklin-foxboro-walpole-nov9",
+      "message": "Franklin/Foxboro Line: Trains replaced by free shuttle buses between Foxboro and Walpole on Nov 9.",
+      "start": "2026-11-09T00:00:00-05:00",
+      "end": "2026-11-10T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "franklin-foxboro-walpole-nov13",
+      "message": "Franklin/Foxboro Line: Trains replaced by free shuttle buses between Foxboro and Walpole on Nov 13.",
+      "start": "2026-11-13T00:00:00-05:00",
       "end": "2026-11-14T03:00:00-05:00",
       "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
     },
@@ -128,29 +142,78 @@
     },
     {
       "id": "needham-line-forest-hills-nov6",
-      "message": "Needham Line: No service between Forest Hills and South Station Nov 6, 9, and 13. Use the Orange Line.",
+      "message": "Needham Line: No service between Forest Hills and South Station on Nov 6. Use the Orange Line.",
       "start": "2026-11-06T00:00:00-05:00",
+      "end": "2026-11-07T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "needham-line-forest-hills-nov9",
+      "message": "Needham Line: No service between Forest Hills and South Station on Nov 9. Use the Orange Line.",
+      "start": "2026-11-09T00:00:00-05:00",
+      "end": "2026-11-10T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "needham-line-forest-hills-nov13",
+      "message": "Needham Line: No service between Forest Hills and South Station on Nov 13. Use the Orange Line.",
+      "start": "2026-11-13T00:00:00-05:00",
       "end": "2026-11-14T03:00:00-05:00",
       "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
     },
     {
       "id": "greenbush-kingston-braintree-nov6",
-      "message": "Greenbush & Kingston Lines: No service between South Station and Braintree Nov 6, 9, and 13. Use the Red Line.",
+      "message": "Greenbush & Kingston Lines: No service between South Station and Braintree on Nov 6. Use the Red Line.",
       "start": "2026-11-06T00:00:00-05:00",
+      "end": "2026-11-07T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "greenbush-kingston-braintree-nov9",
+      "message": "Greenbush & Kingston Lines: No service between South Station and Braintree on Nov 9. Use the Red Line.",
+      "start": "2026-11-09T00:00:00-05:00",
+      "end": "2026-11-10T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "greenbush-kingston-braintree-nov13",
+      "message": "Greenbush & Kingston Lines: No service between South Station and Braintree on Nov 13. Use the Red Line.",
+      "start": "2026-11-13T00:00:00-05:00",
       "end": "2026-11-14T03:00:00-05:00",
       "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
     },
     {
       "id": "stoughton-canton-junction-nov6",
-      "message": "Stoughton Line: No service between Canton Junction and South Station Nov 6, 9, and 13. Shuttle train to Canton Junction; change for Providence Line.",
+      "message": "Stoughton Line: No service between Canton Junction and South Station on Nov 6. Shuttle train to Canton Junction; change for Providence Line.",
       "start": "2026-11-06T00:00:00-05:00",
+      "end": "2026-11-07T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "stoughton-canton-junction-nov9",
+      "message": "Stoughton Line: No service between Canton Junction and South Station on Nov 9. Shuttle train to Canton Junction; change for Providence Line.",
+      "start": "2026-11-09T00:00:00-05:00",
+      "end": "2026-11-10T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "stoughton-canton-junction-nov13",
+      "message": "Stoughton Line: No service between Canton Junction and South Station on Nov 13. Shuttle train to Canton Junction; change for Providence Line.",
+      "start": "2026-11-13T00:00:00-05:00",
       "end": "2026-11-14T03:00:00-05:00",
       "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
     },
     {
       "id": "haverhill-line-nov7",
-      "message": "Haverhill Line: No service between North Wilmington and North Station Nov 7-8 and 14-15. Shuttle buses via Reading and Oak Grove.",
+      "message": "Haverhill Line: No service between North Wilmington and North Station Nov 7-8. Shuttle buses via Reading and Oak Grove.",
       "start": "2026-11-07T00:00:00-05:00",
+      "end": "2026-11-09T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "haverhill-line-nov14",
+      "message": "Haverhill Line: No service between North Wilmington and North Station Nov 14-15. Shuttle buses via Reading and Oak Grove.",
+      "start": "2026-11-14T00:00:00-05:00",
       "end": "2026-11-16T03:00:00-05:00",
       "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
     }
