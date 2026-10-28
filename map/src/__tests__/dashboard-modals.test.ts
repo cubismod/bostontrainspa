@@ -130,9 +130,11 @@ describe('dashboard modal helpers', () => {
     expect(state.alerts.filteredItems).toBe(state.alerts.filteredItems)
     expect(state.alerts.routeOptions).toBe(state.alerts.routeOptions)
     state.alerts.selectedRoute = 'Green-B'
+    expect(state.alerts.selectedRoute).toBe('Green')
     expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
       'branch',
       'green',
+      'shared',
       'light-rail',
       'network'
     ])
@@ -148,6 +150,30 @@ describe('dashboard modal helpers', () => {
       'shared',
       'light-rail',
       'network'
+    ])
+  })
+
+  it('groups all Green Line branches under one alert filter option', () => {
+    const state = createUiStoreState()
+    const alert = (id: string, route: string) =>
+      toAlertView({ id, attributes: { informed_entity: [{ route }] } })
+    setAlertsItems(state, [
+      alert('branch-b', 'Green-B'),
+      alert('branch-c', 'Green-C'),
+      alert('branch-d', 'Green-D'),
+      alert('branch-e', 'Green-E'),
+      alert('red', 'Red')
+    ])
+
+    expect(
+      state.alerts.routeOptions.filter((route) => route.id.startsWith('Green'))
+    ).toEqual([{ id: 'Green', label: 'Green Line' }])
+    state.alerts.selectedRoute = 'Green'
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'branch-b',
+      'branch-c',
+      'branch-d',
+      'branch-e'
     ])
   })
 
@@ -183,8 +209,8 @@ describe('dashboard modal helpers', () => {
       state.alerts.routeOptions.filter((route) => route.id === 'Green')
     ).toHaveLength(1)
     expect(state.alerts.routeOptions).toContainEqual({
-      id: 'Green-E',
-      label: 'Green Line E'
+      id: 'Green',
+      label: 'Green Line'
     })
     state.alerts.selectedRoute = 'CR-Needham'
     setAlertsItems(state, [])
