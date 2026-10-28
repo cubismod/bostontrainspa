@@ -181,6 +181,8 @@ const defaultTotals: CountsTotals = {
   total: 0
 }
 
+const GREEN_LINE_BRANCHES = ['Green-B', 'Green-C', 'Green-D', 'Green-E']
+
 function updateAlertViews(alerts: UiStoreState['alerts']): void {
   const routes = new Set(
     alerts.items.flatMap((alert) =>
@@ -189,10 +191,12 @@ function updateAlertViews(alerts: UiStoreState['alerts']): void {
       )
     )
   )
-  if (routes.has('Green')) {
-    for (const branch of ['Green-B', 'Green-C', 'Green-D', 'Green-E']) {
-      routes.add(branch)
-    }
+  if (
+    routes.has('Green') ||
+    GREEN_LINE_BRANCHES.some((branch) => routes.has(branch))
+  ) {
+    for (const branch of GREEN_LINE_BRANCHES) routes.delete(branch)
+    routes.add('Green')
   }
   if (alerts.selectedRoute) routes.add(alerts.selectedRoute)
   alerts.routeOptions = Array.from(routes, (id) => ({
@@ -217,7 +221,7 @@ function createAlertsState(): UiStoreState['alerts'] {
       return selectedRoute
     },
     set selectedRoute(route: string) {
-      selectedRoute = route
+      selectedRoute = GREEN_LINE_BRANCHES.includes(route) ? 'Green' : route
       updateAlertViews(this)
     }
   }
