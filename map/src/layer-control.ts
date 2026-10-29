@@ -85,6 +85,26 @@ export function getLayerKeyFromDisplayName(
   )?.key
 }
 
+export function handleOverlayVisibilityChange(
+  layerName: string,
+  isVisible: boolean,
+  layerStates: Record<string, boolean>,
+  overlayEventsSuppressed: boolean,
+  persist: (layerStates: Record<string, boolean>) => void
+): { suppressed: boolean; layerKey?: string } {
+  if (overlayEventsSuppressed) return { suppressed: true }
+
+  const layerKey = getLayerKeyFromDisplayName(layerName)
+  if (!layerKey) return { suppressed: false }
+
+  layerStates[layerKey] = isVisible
+  const routeLayerKey = getRouteLayerKeyForVehicleKey(layerKey)
+  if (routeLayerKey) layerStates[routeLayerKey] = isVisible
+  persist(layerStates)
+
+  return { suppressed: false, layerKey }
+}
+
 export function getVehicleLayerKeyForRoute(route: string): string {
   if (route.startsWith('Red') || route.startsWith('Mattapan')) {
     return 'vehicles-red'

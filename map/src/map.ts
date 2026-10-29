@@ -27,9 +27,9 @@ import { syncMapStyleControls } from './map-style-controls'
 import {
   checkAllVehicleLayersHidden,
   createOverlayMaps,
-  getLayerKeyFromDisplayName,
   getRouteLayerKeyForVehicleKey,
-  getVehicleLayerKeyForRoute
+  getVehicleLayerKeyForRoute,
+  handleOverlayVisibilityChange
 } from './layer-control'
 import {
   disableClustering,
@@ -481,17 +481,15 @@ function maybeEnableMapClustering(): void {
     return
   }
 
-  suppressOverlayEvents = true
-  enableClustering(map)
+  enableClustering(map, (suppressed) => {
+    suppressOverlayEvents = suppressed
+  })
     .then(() => {
       syncMarkerLayerGroups()
       rebuildOverlayControl()
     })
     .catch((clusterErr: unknown) => {
       console.warn('Failed to enable marker clustering:', clusterErr)
-    })
-    .finally(() => {
-      suppressOverlayEvents = false
     })
 }
 
@@ -1023,16 +1021,20 @@ document.addEventListener('visibilitychange', sse.handleVisibilityChange)
 
 // Save layer visibility when layers are toggled
 map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
-  if (suppressOverlayEvents) return
   const layerName = (e as L.LayersControlEvent).name
   const isVisible = e.type === 'overlayadd'
+  const { suppressed, layerKey } = handleOverlayVisibilityChange(
+    layerName,
+    isVisible,
+    layerStates,
+    suppressOverlayEvents,
+    (states) => setCookie('layer-visibility', JSON.stringify(states))
+  )
+  if (suppressed) return
 
-  const layerKey = getLayerKeyFromDisplayName(layerName)
   if (layerKey) {
-    layerStates[layerKey] = isVisible
     const routeLayerKey = getRouteLayerKeyForVehicleKey(layerKey)
     if (routeLayerKey) {
-      layerStates[routeLayerKey] = isVisible
       const groupKey = layerKey.replace(/^vehicles-/, '')
       const shapesGroup =
         shapesLayerGroups[groupKey as keyof typeof shapesLayerGroups]
@@ -1044,7 +1046,6 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
         }
       }
     }
-    setCookie('layer-visibility', JSON.stringify(layerStates))
   }
 
   // Lazy-load Amtrak data when layer is enabled
