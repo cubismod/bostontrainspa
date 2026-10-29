@@ -7,8 +7,10 @@ import {
   getShapesLayerGroupForRoute,
   layerGroups,
   resolveMarkerClusterFactory,
+  runClusteringInitialization,
   shapesLayerGroups
 } from '../layer-groups'
+import { handleOverlayVisibilityChange } from '../layer-control'
 
 describe('layer-groups clustering safety', () => {
   it('resolves markerClusterGroup from leaflet module when available', () => {
@@ -56,6 +58,53 @@ describe('layer-groups clustering safety', () => {
       'silver'
     ])
     expect(typeof groups.red.addLayer).toBe('function')
+  })
+
+  it('persists checkbox changes while clustering initialization is pending', async () => {
+    let finishInitialization!: () => void
+    const initializationPending = new Promise<void>((resolve) => {
+      finishInitialization = resolve
+    })
+    let overlayEventsSuppressed = false
+    const layerStates: Record<string, boolean> = {
+      'vehicles-red': true,
+      'routes-red': true
+    }
+    const persistedVisibility: Array<Record<string, boolean>> = []
+    const handleCheckboxChange = (isVisible: boolean) => {
+      handleOverlayVisibilityChange(
+        '🟥 Red Line',
+        isVisible,
+        layerStates,
+        overlayEventsSuppressed,
+        (states) => persistedVisibility.push({ ...states })
+      )
+    }
+
+    const clustering = runClusteringInitialization(
+      () => initializationPending,
+      () => handleCheckboxChange(true),
+      (suppressed) => {
+        overlayEventsSuppressed = suppressed
+      }
+    )
+
+    // A real checkbox interaction must persist while the plugin is loading.
+    handleCheckboxChange(false)
+    expect(persistedVisibility).toEqual([
+      { 'vehicles-red': false, 'routes-red': false }
+    ])
+
+    finishInitialization()
+    await clustering
+
+    // A programmatic overlay-add during group replacement must not overwrite
+    // the user's persisted choice.
+    expect(persistedVisibility).toEqual([
+      { 'vehicles-red': false, 'routes-red': false }
+    ])
+    expect(layerStates).toEqual({ 'vehicles-red': false, 'routes-red': false })
+    expect(overlayEventsSuppressed).toBe(false)
   })
 
   it('routes ferry vehicles to their own layer group', () => {

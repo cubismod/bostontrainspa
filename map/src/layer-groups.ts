@@ -155,58 +155,92 @@ export function createPlainVehicleLayerGroups(): Record<string, L.LayerGroup> {
   }
 }
 
-export async function enableClustering(map: L.Map): Promise<void> {
-  if (clusteringEnabled) return
-  // Load styles and plugin on demand to keep initial bundle light
-  await Promise.all([
-    import('leaflet.markercluster/dist/MarkerCluster.css'),
-    import('leaflet.markercluster/dist/MarkerCluster.Default.css')
-  ]).catch(() => {})
-  await import('leaflet.markercluster')
-
-  const globalLeaflet =
-    typeof window !== 'undefined'
-      ? ((window as unknown as { L?: MarkerClusterSource }).L ?? null)
-      : null
-  const markerClusterFactory = resolveMarkerClusterFactory(
-    L as unknown as MarkerClusterSource,
-    globalLeaflet
-  )
-  const makeClusterGroup = (lineType: string, radius: number) =>
-    createClusterLayerGroup(lineType, radius, markerClusterFactory, 16)
-
-  const newGroups: Record<string, L.LayerGroup> = {
-    red: makeClusterGroup('red', 30),
-    blue: makeClusterGroup('blue', 30),
-    green: makeClusterGroup('green', 50),
-    orange: makeClusterGroup('orange', 30),
-    silver: makeClusterGroup('silver', 50),
-    boat: makeClusterGroup('boat', 30),
-    commuter: makeClusterGroup('commuter', 30),
-    amtrak: makeClusterGroup('amtrak', 80)
+export async function runClusteringInitialization<T>(
+  prepareClusterGroups: () => Promise<T>,
+  replaceLayerGroups: (prepared: T) => void,
+  setOverlayEventsSuppressed: (suppressed: boolean) => void
+): Promise<void> {
+  const prepared = await prepareClusterGroups()
+  setOverlayEventsSuppressed(true)
+  try {
+    replaceLayerGroups(prepared)
+  } finally {
+    setOverlayEventsSuppressed(false)
   }
+}
 
-  // Move layers from plain groups to cluster groups and swap
-  for (const key of Object.keys(layerGroups)) {
-    const oldGroup = layerGroups[key]
-    const newGroup = newGroups[key]
-    const wasOnMap = map.hasLayer(oldGroup)
+let clusteringEnablePromise: Promise<void> | null = null
 
-    const layers: L.Layer[] = []
-    oldGroup.eachLayer((l) => layers.push(l))
-    oldGroup.clearLayers()
+export function enableClustering(
+  map: L.Map,
+  setOverlayEventsSuppressed: (suppressed: boolean) => void = () => {}
+): Promise<void> {
+  if (clusteringEnabled) return Promise.resolve()
+  if (clusteringEnablePromise) return clusteringEnablePromise
 
-    layers.forEach((l) => newGroup.addLayer(l))
+  clusteringEnablePromise = runClusteringInitialization(
+    async () => {
+      // Load styles and plugin on demand to keep initial bundle light
+      await Promise.all([
+        import('leaflet.markercluster/dist/MarkerCluster.css'),
+        import('leaflet.markercluster/dist/MarkerCluster.Default.css')
+      ]).catch(() => {})
+      const leafletModule = await import('leaflet.markercluster')
 
-    if (wasOnMap) {
-      map.removeLayer(oldGroup)
-      newGroup.addTo(map)
-    }
+      const globalLeaflet =
+        typeof window !== 'undefined'
+          ? ((window as unknown as { L?: MarkerClusterSource }).L ?? null)
+          : null
+      const markerClusterFactory = resolveMarkerClusterFactory(
+        leafletModule as unknown as MarkerClusterSource,
+        globalLeaflet
+      )
+      const makeClusterGroup = (lineType: string, radius: number) =>
+        createClusterLayerGroup(lineType, radius, markerClusterFactory, 16)
 
-    layerGroups[key] = newGroup
-  }
+      const newGroups: Record<string, L.LayerGroup> = {
+        red: makeClusterGroup('red', 30),
+        blue: makeClusterGroup('blue', 30),
+        green: makeClusterGroup('green', 50),
+        orange: makeClusterGroup('orange', 30),
+        silver: makeClusterGroup('silver', 50),
+        boat: makeClusterGroup('boat', 30),
+        commuter: makeClusterGroup('commuter', 30),
+        amtrak: makeClusterGroup('amtrak', 80)
+      }
+      return newGroups
+    },
+    (newGroups) => {
+      // Move layers from plain groups to cluster groups and swap. The callback
+      // suppresses only these synchronous programmatic overlay events, never
+      // user checkbox changes while the plugin is loading.
+      for (const key of Object.keys(layerGroups)) {
+        const oldGroup = layerGroups[key]
+        const newGroup = newGroups[key]
+        const wasOnMap = map.hasLayer(oldGroup)
 
-  clusteringEnabled = true
+        const layers: L.Layer[] = []
+        oldGroup.eachLayer((layer) => layers.push(layer))
+        oldGroup.clearLayers()
+
+        layers.forEach((layer) => newGroup.addLayer(layer))
+
+        if (wasOnMap) {
+          map.removeLayer(oldGroup)
+          newGroup.addTo(map)
+        }
+
+        layerGroups[key] = newGroup
+      }
+
+      clusteringEnabled = true
+    },
+    setOverlayEventsSuppressed
+  ).finally(() => {
+    clusteringEnablePromise = null
+  })
+
+  return clusteringEnablePromise
 }
 
 export function disableClustering(map: L.Map): void {
