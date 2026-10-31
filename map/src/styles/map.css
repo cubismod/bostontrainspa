@@ -1665,6 +1665,36 @@ body:has(.app-policy-page) {
   outline-offset: 2px;
 }
 
+.app-alerts-sort-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.app-alerts-sort-direction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-control-radius);
+  background: var(--app-chrome-raised);
+  color: var(--app-chrome-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.app-alerts-sort-direction:hover {
+  border-color: var(--app-chrome-muted);
+}
+
+.app-alerts-sort-direction:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 2px;
+}
+
 .app-alerts-message {
   grid-column: 1 / -1;
   padding: 1rem 0;

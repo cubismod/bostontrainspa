@@ -216,4 +216,20 @@ describe('app chrome bindings', () => {
     expect(html).toContain('id="use-outdoor"')
     expect(html).not.toContain('display-modal-backdrop')
   })
+
+  it('defines alert sorting controls', () => {
+    const html = readTemplate()
+
+    expect(html).toContain('id="alerts-sort"')
+    expect(html).toContain(':value="$store.ui.alerts.sortBy"')
+    expect(html).toContain(
+      '@change="$store.ui.alerts.setSortBy($event.target.value)"'
+    )
+    expect(html).toContain('<option value="severity">Severity</option>')
+    expect(html).toContain('<option value="time">Recently updated</option>')
+    expect(html).toContain('id="alerts-sort-direction"')
+    expect(html).toContain('$store.ui.alerts.toggleSortDirection()')
+    expect(html).toContain('$store.ui.alerts.sortLabel')
+    expect(readStyles()).toContain('.app-alerts-sort-direction')
+  })
 })

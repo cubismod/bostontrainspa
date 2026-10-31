@@ -1,5 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import Alpine from 'alpinejs'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 import {
   buildCountsRows,
@@ -9,6 +11,9 @@ import {
 } from '../dashboard-modals'
 import { createUiStoreState, setAlertsItems } from '../ui-store'
 import type { Alert } from '../alerts'
+
+const readTemplate = (): string =>
+  readFileSync(resolve(process.cwd(), '../layouts/index.html'), 'utf8')
 
 describe('dashboard modal helpers', () => {
   beforeEach(() => {
@@ -220,6 +225,126 @@ describe('dashboard modal helpers', () => {
     ])
     expect(state.alerts.filteredItems).toEqual([])
   })
+
+  it('sorts alerts by severity, most severe first, with unknown severities last', () => {
+    const state = createUiStoreState()
+    setAlertsItems(state, [
+      toAlertView({ id: 'minor', attributes: { severity: 3 } }),
+      toAlertView({ id: 'severe', attributes: { severity: 9 } }),
+      toAlertView({ id: 'unknown' }),
+      toAlertView({ id: 'moderate', attributes: { severity: 6 } })
+    ])
+
+    expect(state.alerts.sortBy).toBe('severity')
+    expect(state.alerts.sortDirection).toBe('desc')
+    expect(state.alerts.sortLabel).toBe('Most severe first')
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'severe',
+      'moderate',
+      'minor',
+      'unknown'
+    ])
+
+    state.alerts.setSortDirection('asc')
+    expect(state.alerts.sortLabel).toBe('Least severe first')
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'minor',
+      'moderate',
+      'severe',
+      'unknown'
+    ])
+  })
+
+  it('sorts alerts by recency and keeps the selected direction when switching keys', () => {
+    const state = createUiStoreState()
+    setAlertsItems(state, [
+      toAlertView({
+        id: 'older',
+        attributes: {
+          severity: 7,
+          updated_at: '2026-10-28T08:00:00-04:00'
+        }
+      }),
+      toAlertView({
+        id: 'newest',
+        attributes: {
+          severity: 2,
+          updated_at: '2026-10-31T08:00:00-04:00'
+        }
+      }),
+      toAlertView({
+        id: 'undated',
+        attributes: { severity: 9 }
+      })
+    ])
+
+    state.alerts.setSortBy('time')
+    expect(state.alerts.sortBy).toBe('time')
+    expect(state.alerts.sortLabel).toBe('Newest first')
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'newest',
+      'older',
+      'undated'
+    ])
+
+    state.alerts.toggleSortDirection()
+    expect(state.alerts.sortDirection).toBe('asc')
+    expect(state.alerts.sortLabel).toBe('Oldest first')
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'older',
+      'newest',
+      'undated'
+    ])
+  })
+
+  it('sorts the filtered alert list by severity within the selected route', () => {
+    const state = createUiStoreState()
+    setAlertsItems(state, [
+      toAlertView({
+        id: 'red-minor',
+        attributes: { severity: 3, informed_entity: [{ route: 'Red' }] }
+      }),
+      toAlertView({
+        id: 'blue-severe',
+        attributes: { severity: 9, informed_entity: [{ route: 'Blue' }] }
+      }),
+      toAlertView({
+        id: 'red-severe',
+        attributes: { severity: 8, informed_entity: [{ route: 'Red' }] }
+      })
+    ])
+
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'blue-severe',
+      'red-severe',
+      'red-minor'
+    ])
+
+    state.alerts.selectedRoute = 'Red'
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'red-severe',
+      'red-minor'
+    ])
+  })
+
+  it('exposes the severity and parsed update time on alert views', () => {
+    const view = toAlertView({
+      id: 'with-meta',
+      attributes: {
+        severity: 7,
+        updated_at: '2026-10-31T09:30:00-04:00'
+      }
+    })
+
+    expect(view.severity).toBe(7)
+    expect(view.updatedAtMs).toBe(Date.parse('2026-10-31T09:30:00-04:00'))
+    expect(view.updatedAt).not.toBe('')
+
+    const bare = toAlertView({ id: 'bare' })
+    expect(bare.severity).toBeNull()
+    expect(bare.updatedAtMs).toBeNull()
+    expect(bare.updatedAt).toBe('')
+  })
 })
 
 it('updates cached alert results through Alpine route selection and feed refreshes', async () => {
@@ -258,6 +383,73 @@ it('updates cached alert results through Alpine route selection and feed refresh
     expect(liveState.alerts.routeOptions).toEqual([
       { id: 'Red', label: 'Red Line' }
     ])
+  } finally {
+    Alpine.destroyTree(root)
+    root.remove()
+  }
+})
+
+it('re-sorts the alert list from the Alpine sort controls', async () => {
+  const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+  const alertsList = parsed.getElementById('alerts-list')!
+  const state = createUiStoreState()
+  Alpine.store('ui', state)
+  const root = document.createElement('div')
+  root.setAttribute('x-data', '')
+  root.append(document.importNode(alertsList, true))
+  document.body.append(root)
+  const liveState = Alpine.store<typeof state>('ui')
+  const cardHeaders = (): Array<string | null> =>
+    Array.from(root.querySelectorAll('.app-alert-heading')).map(
+      (element) => element.textContent
+    )
+  try {
+    Alpine.initTree(root)
+    setAlertsItems(liveState, [
+      toAlertView({
+        id: 'low',
+        attributes: {
+          header: 'low',
+          severity: 2,
+          updated_at: '2026-10-31T08:00:00-04:00'
+        }
+      }),
+      toAlertView({
+        id: 'high',
+        attributes: {
+          header: 'high',
+          severity: 8,
+          updated_at: '2026-10-30T08:00:00-04:00'
+        }
+      })
+    ])
+    await Alpine.nextTick()
+    expect(cardHeaders()).toEqual(['high', 'low'])
+    expect(root.querySelector('#alerts-sort-label')?.textContent).toBe(
+      'Most severe first'
+    )
+
+    const select = root.querySelector<HTMLSelectElement>('#alerts-sort')!
+    expect(select.value).toBe('severity')
+    select.value = 'time'
+    select.dispatchEvent(new Event('change'))
+    await Alpine.nextTick()
+    expect(liveState.alerts.sortBy).toBe('time')
+    expect(cardHeaders()).toEqual(['low', 'high'])
+    expect(root.querySelector('#alerts-sort-label')?.textContent).toBe(
+      'Newest first'
+    )
+
+    root
+      .querySelector<HTMLButtonElement>('#alerts-sort-direction')!
+      .dispatchEvent(new MouseEvent('click'))
+    await Alpine.nextTick()
+    expect(liveState.alerts.sortDirection).toBe('asc')
+    expect(liveState.alerts.sortLabel).toBe('Oldest first')
+    expect(root.querySelector('#alerts-sort-label')?.textContent).toBe(
+      'Oldest first'
+    )
+    expect(cardHeaders()).toEqual(['high', 'low'])
   } finally {
     Alpine.destroyTree(root)
     root.remove()

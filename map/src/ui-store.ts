@@ -1,7 +1,12 @@
 import Alpine from 'alpinejs'
 
 import { APP_THEME_PRESET_GROUPS } from './app-theme'
-import { alertAffectsRoute, type Alert } from './alerts'
+import {
+  alertAffectsRoute,
+  type Alert,
+  type AlertSortDirection,
+  type AlertSortKey
+} from './alerts'
 import { getRouteDisplayName } from './utils'
 
 export type SseState = 'streaming' | 'connecting' | 'offline'
@@ -33,6 +38,8 @@ export interface AlertView {
   header: string
   effect: string
   updatedAt: string
+  severity: number | null
+  updatedAtMs: number | null
   informedEntities: Alert['attributes']['informed_entity']
   routeHighlight: string
   routes: Array<{ id: string; label: string; color: string }>
@@ -130,6 +137,12 @@ export interface UiStoreState {
     selectedRoute: string
     routeOptions: Array<{ id: string; label: string }>
     filteredItems: AlertView[]
+    sortBy: AlertSortKey
+    sortDirection: AlertSortDirection
+    sortLabel: string
+    setSortBy: (key: AlertSortKey) => void
+    setSortDirection: (direction: AlertSortDirection) => void
+    toggleSortDirection: () => void
   }
   nearbyVehicles: NearestVehicleView[]
   banner: {
@@ -183,6 +196,58 @@ const defaultTotals: CountsTotals = {
 
 const GREEN_LINE_BRANCHES = ['Green-B', 'Green-C', 'Green-D', 'Green-E']
 
+export const ALERT_SORT_LABELS: Record<
+  AlertSortKey,
+  Record<AlertSortDirection, string>
+> = {
+  severity: { desc: 'Most severe first', asc: 'Least severe first' },
+  time: { desc: 'Newest first', asc: 'Oldest first' }
+}
+
+function normalizeSortKey(value: string): AlertSortKey {
+  return value === 'time' ? 'time' : 'severity'
+}
+
+function normalizeSortDirection(value: string): AlertSortDirection {
+  return value === 'asc' ? 'asc' : 'desc'
+}
+
+function compareSortValues(
+  a: number | null,
+  b: number | null,
+  direction: AlertSortDirection
+): number {
+  // Alerts without a value always sort last, whichever direction is active.
+  if (a === null || b === null) {
+    if (a === b) return 0
+    return a === null ? 1 : -1
+  }
+  return direction === 'asc' ? a - b : b - a
+}
+
+/**
+ * Orders alerts by severity or recency, falling back to the other sort key so
+ * ties stay useful; equal alerts keep their feed order (the sort is stable).
+ *
+ * @param items - Alerts to sort; the input array is not mutated.
+ * @param sortBy - Primary sort key.
+ * @param direction - Sort direction for the primary key.
+ * @returns A new array ordered for display.
+ */
+export function sortAlertViews(
+  items: AlertView[],
+  sortBy: AlertSortKey,
+  direction: AlertSortDirection
+): AlertView[] {
+  const primary = sortBy === 'severity' ? 'severity' : 'updatedAtMs'
+  const secondary = primary === 'severity' ? 'updatedAtMs' : 'severity'
+  return [...items].sort((a, b) => {
+    const primaryOrder = compareSortValues(a[primary], b[primary], direction)
+    if (primaryOrder !== 0) return primaryOrder
+    return compareSortValues(a[secondary], b[secondary], 'desc')
+  })
+}
+
 function updateAlertViews(alerts: UiStoreState['alerts']): void {
   const routes = new Set(
     alerts.items.flatMap((alert) =>
@@ -205,8 +270,13 @@ function updateAlertViews(alerts: UiStoreState['alerts']): void {
   })).sort((a, b) =>
     a.label.localeCompare(b.label, undefined, { numeric: true })
   )
-  alerts.filteredItems = alerts.items.filter((alert) =>
+  const filtered = alerts.items.filter((alert) =>
     alertAffectsRoute(alert.informedEntities, alerts.selectedRoute)
+  )
+  alerts.filteredItems = sortAlertViews(
+    filtered,
+    alerts.sortBy,
+    alerts.sortDirection
   )
 }
 
@@ -217,12 +287,28 @@ function createAlertsState(): UiStoreState['alerts'] {
     error: '',
     routeOptions: [],
     filteredItems: [],
+    sortBy: 'severity',
+    sortDirection: 'desc',
+    sortLabel: ALERT_SORT_LABELS.severity.desc,
     get selectedRoute() {
       return selectedRoute
     },
     set selectedRoute(route: string) {
       selectedRoute = GREEN_LINE_BRANCHES.includes(route) ? 'Green' : route
       updateAlertViews(this)
+    },
+    setSortBy(key: AlertSortKey) {
+      this.sortBy = normalizeSortKey(key)
+      this.sortLabel = ALERT_SORT_LABELS[this.sortBy][this.sortDirection]
+      updateAlertViews(this)
+    },
+    setSortDirection(direction: AlertSortDirection) {
+      this.sortDirection = normalizeSortDirection(direction)
+      this.sortLabel = ALERT_SORT_LABELS[this.sortBy][this.sortDirection]
+      updateAlertViews(this)
+    },
+    toggleSortDirection() {
+      this.setSortDirection(this.sortDirection === 'desc' ? 'asc' : 'desc')
     }
   }
 }

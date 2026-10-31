@@ -16,6 +16,24 @@ export interface Alert {
   }
 }
 
+/** Alert list sort keys exposed by the dashboard modal. */
+export type AlertSortKey = 'severity' | 'time'
+
+/** Sort direction for the alert list. `desc` is "most severe"/"newest" first. */
+export type AlertSortDirection = 'asc' | 'desc'
+
+/**
+ * Parses an MBTA alert timestamp into epoch milliseconds.
+ *
+ * @param value - ISO timestamp from the alerts feed.
+ * @returns Epoch milliseconds, or `null` when absent or unparseable.
+ */
+export function parseAlertTimestamp(value?: string | null): number | null {
+  if (!value) return null
+  const parsed = Date.parse(value)
+  return Number.isNaN(parsed) ? null : parsed
+}
+
 // MBTA uses the GTFS route_type values for informed entities.
 export const ROUTE_TYPES = {
   LIGHT_RAIL: 0,
