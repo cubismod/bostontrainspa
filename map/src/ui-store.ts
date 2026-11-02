@@ -196,6 +196,12 @@ const defaultTotals: CountsTotals = {
 
 const GREEN_LINE_BRANCHES = ['Green-B', 'Green-C', 'Green-D', 'Green-E']
 
+/** Sort key the alert list starts with: recency, newest first. */
+export const DEFAULT_ALERT_SORT_KEY: AlertSortKey = 'time'
+
+/** Sort direction the alert list starts with. */
+export const DEFAULT_ALERT_SORT_DIRECTION: AlertSortDirection = 'desc'
+
 export const ALERT_SORT_LABELS: Record<
   AlertSortKey,
   Record<AlertSortDirection, string>
@@ -205,11 +211,13 @@ export const ALERT_SORT_LABELS: Record<
 }
 
 function normalizeSortKey(value: string): AlertSortKey {
-  return value === 'time' ? 'time' : 'severity'
+  return value === 'time' || value === 'severity'
+    ? value
+    : DEFAULT_ALERT_SORT_KEY
 }
 
 function normalizeSortDirection(value: string): AlertSortDirection {
-  return value === 'asc' ? 'asc' : 'desc'
+  return value === 'asc' ? 'asc' : DEFAULT_ALERT_SORT_DIRECTION
 }
 
 function compareSortValues(
@@ -287,9 +295,11 @@ function createAlertsState(): UiStoreState['alerts'] {
     error: '',
     routeOptions: [],
     filteredItems: [],
-    sortBy: 'severity',
-    sortDirection: 'desc',
-    sortLabel: ALERT_SORT_LABELS.severity.desc,
+    // Default to recency: riders open the modal to see what just changed.
+    sortBy: DEFAULT_ALERT_SORT_KEY,
+    sortDirection: DEFAULT_ALERT_SORT_DIRECTION,
+    sortLabel:
+      ALERT_SORT_LABELS[DEFAULT_ALERT_SORT_KEY][DEFAULT_ALERT_SORT_DIRECTION],
     get selectedRoute() {
       return selectedRoute
     },

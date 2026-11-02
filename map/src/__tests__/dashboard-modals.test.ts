@@ -226,6 +226,30 @@ describe('dashboard modal helpers', () => {
     expect(state.alerts.filteredItems).toEqual([])
   })
 
+  it('defaults to sorting alerts by recency, newest first', () => {
+    const state = createUiStoreState()
+    setAlertsItems(state, [
+      toAlertView({
+        id: 'older',
+        attributes: { severity: 9, updated_at: '2026-10-28T08:00:00-04:00' }
+      }),
+      toAlertView({
+        id: 'newest',
+        attributes: { severity: 2, updated_at: '2026-10-31T08:00:00-04:00' }
+      }),
+      toAlertView({ id: 'undated', attributes: { severity: 9 } })
+    ])
+
+    expect(state.alerts.sortBy).toBe('time')
+    expect(state.alerts.sortDirection).toBe('desc')
+    expect(state.alerts.sortLabel).toBe('Newest first')
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'newest',
+      'older',
+      'undated'
+    ])
+  })
+
   it('sorts alerts by severity, most severe first, with unknown severities last', () => {
     const state = createUiStoreState()
     setAlertsItems(state, [
@@ -235,6 +259,7 @@ describe('dashboard modal helpers', () => {
       toAlertView({ id: 'moderate', attributes: { severity: 6 } })
     ])
 
+    state.alerts.setSortBy('severity')
     expect(state.alerts.sortBy).toBe('severity')
     expect(state.alerts.sortDirection).toBe('desc')
     expect(state.alerts.sortLabel).toBe('Most severe first')
@@ -255,7 +280,7 @@ describe('dashboard modal helpers', () => {
     ])
   })
 
-  it('sorts alerts by recency and keeps the selected direction when switching keys', () => {
+  it('keeps the selected direction when switching sort keys', () => {
     const state = createUiStoreState()
     setAlertsItems(state, [
       toAlertView({
@@ -278,7 +303,6 @@ describe('dashboard modal helpers', () => {
       })
     ])
 
-    state.alerts.setSortBy('time')
     expect(state.alerts.sortBy).toBe('time')
     expect(state.alerts.sortLabel).toBe('Newest first')
     expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
@@ -295,10 +319,20 @@ describe('dashboard modal helpers', () => {
       'newest',
       'undated'
     ])
+
+    state.alerts.setSortBy('severity')
+    expect(state.alerts.sortDirection).toBe('asc')
+    expect(state.alerts.sortLabel).toBe('Least severe first')
+    expect(state.alerts.filteredItems.map((item) => item.id)).toEqual([
+      'newest',
+      'older',
+      'undated'
+    ])
   })
 
   it('sorts the filtered alert list by severity within the selected route', () => {
     const state = createUiStoreState()
+    state.alerts.setSortBy('severity')
     setAlertsItems(state, [
       toAlertView({
         id: 'red-minor',
@@ -424,20 +458,21 @@ it('re-sorts the alert list from the Alpine sort controls', async () => {
       })
     ])
     await Alpine.nextTick()
-    expect(cardHeaders()).toEqual(['high', 'low'])
-    expect(root.querySelector('#alerts-sort-label')?.textContent).toBe(
-      'Most severe first'
-    )
-
-    const select = root.querySelector<HTMLSelectElement>('#alerts-sort')!
-    expect(select.value).toBe('severity')
-    select.value = 'time'
-    select.dispatchEvent(new Event('change'))
-    await Alpine.nextTick()
-    expect(liveState.alerts.sortBy).toBe('time')
+    // The modal opens newest-first, so 'low' (updated later) leads.
     expect(cardHeaders()).toEqual(['low', 'high'])
     expect(root.querySelector('#alerts-sort-label')?.textContent).toBe(
       'Newest first'
+    )
+
+    const select = root.querySelector<HTMLSelectElement>('#alerts-sort')!
+    expect(select.value).toBe('time')
+    select.value = 'severity'
+    select.dispatchEvent(new Event('change'))
+    await Alpine.nextTick()
+    expect(liveState.alerts.sortBy).toBe('severity')
+    expect(cardHeaders()).toEqual(['high', 'low'])
+    expect(root.querySelector('#alerts-sort-label')?.textContent).toBe(
+      'Most severe first'
     )
 
     root
@@ -445,11 +480,11 @@ it('re-sorts the alert list from the Alpine sort controls', async () => {
       .dispatchEvent(new MouseEvent('click'))
     await Alpine.nextTick()
     expect(liveState.alerts.sortDirection).toBe('asc')
-    expect(liveState.alerts.sortLabel).toBe('Oldest first')
+    expect(liveState.alerts.sortLabel).toBe('Least severe first')
     expect(root.querySelector('#alerts-sort-label')?.textContent).toBe(
-      'Oldest first'
+      'Least severe first'
     )
-    expect(cardHeaders()).toEqual(['high', 'low'])
+    expect(cardHeaders()).toEqual(['low', 'high'])
   } finally {
     Alpine.destroyTree(root)
     root.remove()
