@@ -15,7 +15,11 @@ import { isPrideVehicle } from './markers'
 import { getRouteDisplayName, niceStatus, return_colors } from './utils'
 import type { VehicleFeature } from './types'
 import { formatStopName } from './vehicle-stop'
-import { getAlertRouteHighlight, type Alert } from './alerts'
+import {
+  getAlertRouteHighlight,
+  parseAlertTimestamp,
+  type Alert
+} from './alerts'
 
 type CountsByType = Record<string, Record<string, number>>
 
@@ -93,10 +97,8 @@ export function normalizeAlertsResponse(data: unknown): AlertEntity[] {
   return []
 }
 
-function formatRelativeAlertTime(timestamp: string): string {
-  const parsed = Date.parse(timestamp)
-  if (Number.isNaN(parsed)) return ''
-  return formatDistanceToNow(parsed, { addSuffix: true })
+function toAlertSeverity(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 function toCountsTotals(data: unknown): CountsTotals {
@@ -113,14 +115,19 @@ function toCountsTotals(data: unknown): CountsTotals {
 }
 
 export function toAlertView(alert: AlertEntity): AlertView {
-  const updatedAt = alert.attributes?.updated_at
-    ? formatRelativeAlertTime(alert.attributes.updated_at)
-    : ''
+  const updatedAtRaw = alert.attributes?.updated_at
+  const updatedAtMs = parseAlertTimestamp(updatedAtRaw)
+  const updatedAt =
+    updatedAtMs === null
+      ? ''
+      : formatDistanceToNow(updatedAtMs, { addSuffix: true })
   return {
     id: alert.id || `${alert.attributes?.header || 'alert'}-${updatedAt}`,
     header: alert.attributes?.header || 'Alert',
     effect: alert.attributes?.effect || '',
     updatedAt,
+    severity: toAlertSeverity(alert.attributes?.severity),
+    updatedAtMs,
     informedEntities: alert.attributes?.informed_entity || [],
     routes: Array.from(
       new Set(

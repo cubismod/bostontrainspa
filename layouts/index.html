@@ -1097,6 +1097,45 @@
                 >expand_more</span
               >
             </div>
+            <div class="app-alerts-filter-heading">
+              <label for="alerts-sort">Sort by</label>
+              <span
+                id="alerts-sort-label"
+                x-text="$store.ui.alerts.sortLabel"
+              ></span>
+            </div>
+            <div class="app-alerts-sort-row">
+              <div class="app-alerts-route-control">
+                <span class="material-symbols-rounded" aria-hidden="true"
+                  >sort</span
+                >
+                <select
+                  id="alerts-sort"
+                  :value="$store.ui.alerts.sortBy"
+                  @change="$store.ui.alerts.setSortBy($event.target.value)"
+                >
+                  <option value="severity">Severity</option>
+                  <option value="time">Recently updated</option>
+                </select>
+                <span class="material-symbols-rounded" aria-hidden="true"
+                  >expand_more</span
+                >
+              </div>
+              <button
+                id="alerts-sort-direction"
+                class="app-alerts-sort-direction"
+                type="button"
+                :aria-label="`Reverse sort order (${$store.ui.alerts.sortLabel})`"
+                :title="`Reverse sort order (${$store.ui.alerts.sortLabel})`"
+                @click="$store.ui.alerts.toggleSortDirection()"
+              >
+                <span
+                  class="material-symbols-rounded"
+                  aria-hidden="true"
+                  x-text="$store.ui.alerts.sortDirection === 'desc' ? 'arrow_downward' : 'arrow_upward'"
+                ></span>
+              </button>
+            </div>
           </div>
           <p
             class="app-alerts-message text-sm text-red-400"
