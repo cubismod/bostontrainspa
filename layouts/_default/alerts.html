@@ -210,7 +210,8 @@
 
     <div
       class="alerts-results-bar"
-      x-show="$store.alertsPage.resultsLabel || $store.alertsPage.hasMore"
+      hidden
+      :hidden="!($store.alertsPage.resultsLabel || $store.alertsPage.hasMore)"
       x-cloak
     >
       <p

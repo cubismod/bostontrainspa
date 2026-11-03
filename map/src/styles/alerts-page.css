@@ -331,6 +331,10 @@ body:has(.alerts-page) {
   font-size: 0.75rem;
 }
 
+.alerts-results-bar[hidden] {
+  display: none;
+}
+
 .alerts-results {
   margin: 0;
   color: var(--app-chrome-text);

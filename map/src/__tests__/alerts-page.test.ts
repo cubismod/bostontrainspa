@@ -543,19 +543,15 @@ describe('alerts page markup', () => {
   it('hides the results bar until there is a count to show', async () => {
     const state = readStore()
     const root = mountPage()
+    const bar = root.querySelector<HTMLElement>('.alerts-results-bar')!
     try {
       Alpine.initTree(root)
       await Alpine.nextTick()
-      expect(
-        root.querySelector<HTMLElement>('.alerts-results-bar')!.style.display
-      ).toBe('none')
+      expect(bar.hidden).toBe(true)
 
       state.setItems([item('red', { route: 'Red' })])
       await Alpine.nextTick()
-      // x-show evaluates asynchronously, so let the event loop drain first.
-      await new Promise((resolve) => setTimeout(resolve, 10))
-      const bar = root.querySelector<HTMLElement>('.alerts-results-bar')!
-      expect(bar.style.display).not.toBe('none')
+      expect(bar.hidden).toBe(false)
       expect(bar.textContent).toContain('Showing 1 of 1 alert')
     } finally {
       Alpine.destroyTree(root)
