@@ -17,6 +17,10 @@ export default defineConfig({
           fileURLToPath(new URL('.', import.meta.url)),
           'src/main.ts'
         ),
+        alerts: resolve(
+          fileURLToPath(new URL('.', import.meta.url)),
+          'src/alerts-standalone.ts'
+        ),
         nearby: resolve(
           fileURLToPath(new URL('.', import.meta.url)),
           'src/nearby.ts'

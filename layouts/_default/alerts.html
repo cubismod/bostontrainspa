@@ -1,0 +1,479 @@
+{{ define "head" }} {{ partial "app-styles.html" . }}
+<link rel="stylesheet" href="/alerts.css" />
+{{ end }} {{ define "main" }}
+<div x-data>
+  {{ partial "app-page-header.html" . }}
+  <main id="alerts-page" class="alerts-page" aria-labelledby="alerts-title">
+    <header class="alerts-intro">
+      <div class="alerts-intro-heading">
+        <h1 id="alerts-title" class="app-modal-title">{{ .Title }}</h1>
+        <p class="app-modal-description">
+          Live MBTA service notices across subway, bus, ferry and commuter rail.
+          Filter by route, mode or severity, then open a notice for details.
+        </p>
+      </div>
+      <div class="alerts-intro-meta">
+        <span class="alerts-live">
+          <span class="alerts-live-dot" aria-hidden="true"></span>
+          Live · refreshes every minute
+        </span>
+        <span class="alerts-clock">
+          Updated <time data-alerts-clock></time>
+        </span>
+        <button
+          id="alerts-refresh"
+          class="app-chrome-button alerts-refresh"
+          type="button"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >refresh</span
+          >
+          Refresh
+        </button>
+      </div>
+      <span
+        id="alerts-live-status"
+        class="alerts-visually-hidden"
+        role="status"
+        aria-live="polite"
+      ></span>
+    </header>
+
+    <section class="alerts-severity-strip" aria-label="Filter by severity">
+      <button
+        id="alerts-severity-all"
+        class="alerts-severity-chip alerts-severity-chip--all"
+        type="button"
+        :class="{ 'is-active': $store.alertsPage.severity === '' }"
+        :aria-pressed="$store.alertsPage.severity === ''"
+        @click="$store.alertsPage.setSeverity('')"
+      >
+        All alerts
+        <span
+          class="alerts-severity-count"
+          x-text="$store.alertsPage.items.length"
+        ></span>
+      </button>
+      <template
+        x-for="option in $store.alertsPage.severityOptions"
+        :key="option.id"
+      >
+        <button
+          class="alerts-severity-chip"
+          type="button"
+          :class="[
+            `alerts-severity-chip--${option.id}`,
+            { 'is-active': $store.alertsPage.severity === option.id }
+          ]"
+          :aria-pressed="$store.alertsPage.severity === option.id"
+          @click="$store.alertsPage.toggleSeverity(option.id)"
+        >
+          <span x-text="option.label"></span>
+          <span class="alerts-severity-count" x-text="option.count"></span>
+        </button>
+      </template>
+    </section>
+
+    <section
+      class="alerts-controls"
+      role="search"
+      aria-label="Filter and sort service alerts"
+    >
+      <div class="alerts-search">
+        <span class="material-symbols-rounded" aria-hidden="true">search</span>
+        <label class="alerts-visually-hidden" for="alerts-search"
+          >Search alerts</label
+        >
+        <input
+          id="alerts-search"
+          type="search"
+          placeholder="Search routes, stops and notices"
+          autocomplete="off"
+          :value="$store.alertsPage.query"
+          @input="$store.alertsPage.setQuery($event.target.value)"
+        />
+        <button
+          class="alerts-search-clear"
+          type="button"
+          aria-label="Clear search"
+          x-show="$store.alertsPage.query"
+          x-cloak
+          @click="$store.alertsPage.setQuery('')"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="alerts-field">
+        <label for="alerts-route">Route</label>
+        <div class="alerts-select">
+          <span class="material-symbols-rounded" aria-hidden="true">route</span>
+          <select
+            id="alerts-route"
+            @change="$store.alertsPage.setRoute($event.target.value)"
+          >
+            <option value="" :selected="$store.alertsPage.route === ''">
+              All routes
+            </option>
+            <template
+              x-for="route in $store.alertsPage.routeOptions"
+              :key="route.id"
+            >
+              <option
+                :value="route.id"
+                :selected="route.id === $store.alertsPage.route"
+                x-text="route.label"
+              ></option>
+            </template>
+          </select>
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >expand_more</span
+          >
+        </div>
+      </div>
+
+      <div class="alerts-field">
+        <label for="alerts-mode">Mode</label>
+        <div class="alerts-select">
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >directions_transit</span
+          >
+          <select
+            id="alerts-mode"
+            @change="$store.alertsPage.setMode($event.target.value)"
+          >
+            <option value="" :selected="$store.alertsPage.mode === ''">
+              All modes
+            </option>
+            <template
+              x-for="mode in $store.alertsPage.modeOptions"
+              :key="mode.id"
+            >
+              <option
+                :value="mode.id"
+                :selected="mode.id === $store.alertsPage.mode"
+                x-text="`${mode.label} (${mode.count})`"
+              ></option>
+            </template>
+          </select>
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >expand_more</span
+          >
+        </div>
+      </div>
+
+      <div class="alerts-field">
+        <label for="alerts-severity">Severity</label>
+        <div class="alerts-select">
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >priority_high</span
+          >
+          <select
+            id="alerts-severity"
+            @change="$store.alertsPage.setSeverity($event.target.value)"
+          >
+            <option value="" :selected="$store.alertsPage.severity === ''">
+              All severities
+            </option>
+            <template
+              x-for="option in $store.alertsPage.severityOptions"
+              :key="option.id"
+            >
+              <option
+                :value="option.id"
+                :selected="option.id === $store.alertsPage.severity"
+                x-text="option.label"
+              ></option>
+            </template>
+          </select>
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >expand_more</span
+          >
+        </div>
+      </div>
+
+      <div class="alerts-field">
+        <label for="alerts-effect">Type</label>
+        <div class="alerts-select">
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >campaign</span
+          >
+          <select
+            id="alerts-effect"
+            @change="$store.alertsPage.setEffect($event.target.value)"
+          >
+            <option value="" :selected="$store.alertsPage.effect === ''">
+              All alert types
+            </option>
+            <template
+              x-for="effect in $store.alertsPage.effectOptions"
+              :key="effect.id"
+            >
+              <option
+                :value="effect.id"
+                :selected="effect.id === $store.alertsPage.effect"
+                x-text="effect.label"
+              ></option>
+            </template>
+          </select>
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >expand_more</span
+          >
+        </div>
+      </div>
+
+      <div class="alerts-field">
+        <label for="alerts-sort">Sort by</label>
+        <div class="alerts-sort-row">
+          <div class="alerts-select">
+            <span class="material-symbols-rounded" aria-hidden="true"
+              >sort</span
+            >
+            <select
+              id="alerts-sort"
+              :value="$store.alertsPage.sortBy"
+              @change="$store.alertsPage.setSortBy($event.target.value)"
+            >
+              <option value="time">Recently updated</option>
+              <option value="severity">Severity</option>
+              <option value="route">Route</option>
+              <option value="ends">Ending time</option>
+            </select>
+            <span class="material-symbols-rounded" aria-hidden="true"
+              >expand_more</span
+            >
+          </div>
+          <button
+            id="alerts-sort-direction"
+            class="alerts-sort-direction"
+            type="button"
+            :aria-label="`Reverse sort order (${$store.alertsPage.sortLabel})`"
+            :title="$store.alertsPage.sortLabel"
+            @click="$store.alertsPage.toggleSortDirection()"
+          >
+            <span
+              class="material-symbols-rounded"
+              aria-hidden="true"
+              x-text="$store.alertsPage.sortDirection === 'desc' ? 'arrow_downward' : 'arrow_upward'"
+            ></span>
+            <span
+              class="alerts-sort-label"
+              x-text="$store.alertsPage.sortLabel"
+            ></span>
+          </button>
+        </div>
+      </div>
+
+      <button
+        id="alerts-reset"
+        class="app-chrome-button alerts-reset"
+        type="button"
+        x-show="$store.alertsPage.hasActiveFilters"
+        x-cloak
+        @click="$store.alertsPage.resetFilters()"
+      >
+        <span class="material-symbols-rounded" aria-hidden="true"
+          >filter_alt_off</span
+        >
+        Reset filters
+      </button>
+    </section>
+
+    <div class="alerts-results-bar">
+      <p
+        id="alerts-results-status"
+        class="alerts-results"
+        role="status"
+        aria-live="polite"
+        x-text="$store.alertsPage.resultsLabel"
+      ></p>
+      <p class="alerts-results-hint" x-show="$store.alertsPage.hasMore" x-cloak>
+        Scroll to load more
+      </p>
+    </div>
+
+    <section class="alerts-panel" aria-label="Service alerts">
+      <div
+        id="alerts-list"
+        class="alerts-list"
+        :aria-busy="$store.alertsPage.loading ? 'true' : 'false'"
+      >
+        <p
+          class="alerts-message alerts-message--error"
+          x-show="$store.alertsPage.error"
+          x-cloak
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">error</span>
+          <span x-text="$store.alertsPage.error"></span>
+        </p>
+        <p
+          class="alerts-message"
+          x-show="$store.alertsPage.loading && $store.alertsPage.items.length === 0"
+          x-cloak
+        >
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >hourglass</span
+          >
+          Loading alerts…
+        </p>
+        <p
+          class="alerts-message"
+          x-show="!$store.alertsPage.loading && !$store.alertsPage.error && $store.alertsPage.filteredItems.length === 0"
+          x-cloak
+        >
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >check_circle</span
+          >
+          <span x-text="$store.alertsPage.emptyMessage"></span>
+        </p>
+
+        <template
+          x-for="alert in $store.alertsPage.visibleItems"
+          :key="alert.id"
+        >
+          <article
+            class="app-alert-card alerts-card"
+            :class="{
+              'app-alert-card--route': alert.routeHighlight,
+              'alerts-card--critical': alert.severityBand === 'critical',
+              'alerts-card--major': alert.severityBand === 'major'
+            }"
+            :style="alert.routeHighlight ? { '--app-alert-route-highlight': alert.routeHighlight } : {}"
+          >
+            <div class="app-alert-content">
+              <div class="alerts-card-meta">
+                <span
+                  class="alerts-severity-badge"
+                  :class="`alerts-severity-badge--${alert.severityBand || 'notice'}`"
+                  x-text="alert.severityLabel"
+                ></span>
+                <span class="alerts-effect" x-text="alert.effectLabel"></span>
+                <span
+                  class="alerts-ends-soon"
+                  x-show="alert.endsSoon"
+                  x-text="alert.endsInText"
+                ></span>
+                <span
+                  class="app-alert-updated"
+                  x-show="alert.updatedAt"
+                  x-text="`Updated ${alert.updatedAt}`"
+                ></span>
+              </div>
+
+              <div class="app-alert-routes" x-show="alert.routes.length > 0">
+                <template x-for="route in alert.routes" :key="route.id">
+                  <button
+                    class="app-alert-route-chip"
+                    type="button"
+                    :style="{ '--app-alert-route-color': route.color }"
+                    :aria-label="`Filter alerts by ${route.label}`"
+                    :title="`Filter alerts by ${route.label}`"
+                    @click="$store.alertsPage.setRoute(route.id)"
+                    x-text="route.label"
+                  ></button>
+                </template>
+              </div>
+              <span
+                class="alerts-systemwide"
+                x-show="alert.routes.length === 0"
+                x-text="alert.modeLabels.join(' · ')"
+              ></span>
+
+              <h2 class="app-alert-heading" x-text="alert.header"></h2>
+              <p
+                class="alerts-card-subtitle"
+                x-show="alert.serviceEffect"
+                x-text="alert.serviceEffect"
+              ></p>
+
+              <div class="alerts-card-foot">
+                <span
+                  class="alerts-mode"
+                  x-show="alert.routes.length > 0"
+                  x-text="alert.modeLabels.join(' · ')"
+                ></span>
+                <span
+                  class="alerts-timeframe"
+                  x-show="alert.timeframeText"
+                  x-text="alert.timeframeText"
+                ></span>
+              </div>
+
+              <details class="alerts-detail">
+                <summary class="alerts-detail-summary">
+                  <span class="material-symbols-rounded" aria-hidden="true"
+                    >expand_more</span
+                  >
+                  <span>Details</span>
+                </summary>
+                <div class="alerts-detail-body">
+                  <p
+                    class="alerts-description"
+                    x-show="alert.description"
+                    x-text="alert.description"
+                  ></p>
+                  <dl class="alerts-facts">
+                    <div x-show="alert.timeframeText">
+                      <dt>In effect</dt>
+                      <dd x-text="alert.timeframeText"></dd>
+                    </div>
+                    <div x-show="alert.stopCount > 0">
+                      <dt>Stops</dt>
+                      <dd
+                        x-text="alert.stopCount === 1 ? '1 stop affected' : `${alert.stopCount} stops affected`"
+                      ></dd>
+                    </div>
+                    <div x-show="alert.tripCount > 0">
+                      <dt>Trips</dt>
+                      <dd
+                        x-text="alert.tripCount === 1 ? '1 trip' : `${alert.tripCount} trips`"
+                      ></dd>
+                    </div>
+                    <div x-show="alert.causeLabel">
+                      <dt>Cause</dt>
+                      <dd x-text="alert.causeLabel"></dd>
+                    </div>
+                  </dl>
+                  <a
+                    class="alerts-link"
+                    x-show="alert.url"
+                    :href="alert.url"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    More details on mbta.com
+                    <span class="material-symbols-rounded" aria-hidden="true"
+                      >open_in_new</span
+                    >
+                  </a>
+                  <p
+                    class="alerts-detail-empty"
+                    x-show="!alert.description && !alert.timeframeText && !alert.causeLabel && alert.stopCount === 0 && !alert.url"
+                  >
+                    The MBTA hasn't posted more detail for this alert.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </article>
+        </template>
+      </div>
+
+      <button
+        id="alerts-load-more"
+        class="app-chrome-button alerts-load-more"
+        type="button"
+        hidden
+      >
+        <span class="material-symbols-rounded" aria-hidden="true"
+          >expand_more</span
+        >
+        Load more alerts
+      </button>
+    </section>
+
+    <noscript><p>Enable JavaScript to view live service alerts.</p></noscript>
+  </main>
+</div>
+<script type="module" src="/alerts.js"></script>
+{{ end }}

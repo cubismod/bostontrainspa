@@ -1,6 +1,20 @@
 import { sanitizePopupFragmentHtml, sanitizePopupText } from './popup-sanitizer'
-import { return_colors } from './utils'
+import { getRouteDisplayName, return_colors } from './utils'
 import { isBusRoute } from './route-classification'
+
+export interface AlertActivePeriod {
+  start?: string | null
+  end?: string | null
+}
+
+export interface AlertInformedEntity {
+  route_type?: number
+  route?: string
+  stop?: string
+  direction_id?: number
+  activities?: string[]
+  trip?: string
+}
 
 export interface Alert {
   id: string
@@ -8,11 +22,16 @@ export interface Alert {
     header: string
     effect: string
     severity: number
-    informed_entity: Array<{
-      route_type?: number
-      route?: string
-      activities?: string[]
-    }>
+    short_header?: string
+    description?: string | null
+    cause?: string
+    service_effect?: string | null
+    url?: string | null
+    timeframe?: string | null
+    created_at?: string
+    updated_at?: string
+    active_period?: AlertActivePeriod[]
+    informed_entity: AlertInformedEntity[]
   }
 }
 
@@ -71,6 +90,36 @@ export function getAlertRouteHighlight(
       `${color} ${(index / unique.length) * 100}% ${((index + 1) / unique.length) * 100}%`
   )
   return `linear-gradient(180deg, ${stops.join(', ')})`
+}
+
+/** Human-readable label for a route id from an alert entity. */
+export function alertRouteLabel(id: string): string {
+  return /^\d+$/.test(id) ? `Bus ${id}` : getRouteDisplayName(id)
+}
+
+/**
+ * Builds the deduplicated route chips for an alert, with the same labels and
+ * colors the map popups use.
+ *
+ * @param entities - Informed entities from the alerts feed.
+ * @returns One chip per named route, in feed order.
+ */
+export function buildAlertRoutes(
+  entities: Alert['attributes']['informed_entity']
+): Array<{ id: string; label: string; color: string }> {
+  return Array.from(
+    new Set(entities.flatMap((entity) => (entity.route ? [entity.route] : []))),
+    (id) => ({
+      id,
+      label: alertRouteLabel(id),
+      color:
+        return_colors(id) !== '#3e2426'
+          ? return_colors(id)
+          : /^\d+$/.test(id)
+            ? '#FFFF00'
+            : '#b5c0cf'
+    })
+  )
 }
 
 export function alertAffectsRoute(
