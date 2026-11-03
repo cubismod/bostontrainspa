@@ -192,34 +192,13 @@ body:has(.alerts-page) {
   letter-spacing: 0.02em;
 }
 
-.alerts-select {
-  position: relative;
-}
-
-.alerts-select > .material-symbols-rounded {
-  position: absolute;
-  top: 50%;
-  color: var(--app-chrome-muted);
-  font-size: 1.125rem;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.alerts-select > .material-symbols-rounded:first-child {
-  left: 0.8rem;
-}
-
-.alerts-select > .material-symbols-rounded:last-child {
-  right: 0.8rem;
-}
-
 .alerts-select select {
-  appearance: none;
+  appearance: auto;
   display: block;
   width: 100%;
   min-width: 0;
   min-height: 48px;
-  padding: 0.7rem 2.5rem;
+  padding: 0.7rem 0.75rem;
   border: 1px solid var(--app-chrome-border);
   border-radius: var(--app-control-radius);
   background: var(--app-chrome-raised);
@@ -513,6 +492,20 @@ body:has(.alerts-page) {
   gap: 0.4rem;
   font-size: 0.75rem;
   line-height: 1.5;
+}
+
+.alerts-facts > .alerts-fact--stations {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.alerts-station-list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--app-chrome-text);
+  list-style: disc;
 }
 
 .alerts-facts dt {

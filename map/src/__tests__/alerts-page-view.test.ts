@@ -21,7 +21,7 @@ function alert(
   }
 }
 
-describe('alerts page effect and cause labels', () => {
+describe('alerts page effect labels', () => {
   it.each([
     ['DELAY', 'Delay'],
     ['STOP_CLOSURE', 'Stop closure'],
@@ -35,16 +35,6 @@ describe('alerts page effect and cause labels', () => {
     expect(formatAlertEffect('SOMETHING_NEW')).toBe('Something New')
     expect(formatAlertEffect('')).toBe('Service notice')
   })
-
-  it('labels known causes and prettifies unknown ones', () => {
-    expect(toAlertsPageItem(alert({ cause: 'WEATHER' }), NOW).causeLabel).toBe(
-      'Weather'
-    )
-    expect(
-      toAlertsPageItem(alert({ cause: 'SIGNAL_PROBLEM' }), NOW).causeLabel
-    ).toBe('Signal Problem')
-    expect(toAlertsPageItem(alert(), NOW).causeLabel).toBe('')
-  })
 })
 
 describe('alerts page view model', () => {
@@ -53,7 +43,8 @@ describe('alerts page view model', () => {
       alert({
         header: 'Haverhill Line Train 2019 is delayed',
         short_header: 'Haverhill delay',
-        description: 'Affected stations:\r\nMalden Center\r\nOak Grove\r\n',
+        description:
+          'Trains are delayed near Oak Grove.\r\n\r\nAffected stations:\r\n- Malden Center\r\n- Oak Grove\r\n\r\nService is being restored.',
         effect: 'DELAY',
         cause: 'TECHNICAL_PROBLEM',
         severity: 6,
@@ -88,11 +79,11 @@ describe('alerts page view model', () => {
 
     expect(item.header).toBe('Haverhill Line Train 2019 is delayed')
     expect(item.description).toBe(
-      'Affected stations:\nMalden Center\nOak Grove'
+      'Trains are delayed near Oak Grove.\n\nService is being restored.'
     )
-    expect(item.serviceEffect).toBe('Haverhill Line delay')
+    expect(item.affectedStopsLabel).toBe('Affected stations')
+    expect(item.affectedStops).toEqual(['Malden Center', 'Oak Grove'])
     expect(item.effectLabel).toBe('Delay')
-    expect(item.causeLabel).toBe('Mechanical issue')
     expect(item.updatedAt).toBe('10 minutes ago')
     expect(item.routes).toEqual([
       { id: 'CR-Haverhill', label: 'Haverhill Line', color: '#7B388C' }
@@ -100,8 +91,11 @@ describe('alerts page view model', () => {
     expect(item.modes).toEqual(['commuter_rail'])
     expect(item.modeLabels).toEqual(['Commuter rail'])
     expect(item.directionIds).toEqual([0])
-    expect(item.stopCount).toBe(2)
-    expect(item.tripCount).toBe(1)
+    expect(item).not.toHaveProperty('stopCount')
+    expect(item).not.toHaveProperty('tripCount')
+    expect(item).not.toHaveProperty('cause')
+    expect(item).not.toHaveProperty('causeLabel')
+    expect(item).not.toHaveProperty('serviceEffect')
     expect(item.url).toBe('https://www.mbta.com/alerts/1')
     expect(item.searchText).toContain('haverhill line')
     expect(item.searchText).toContain('malden center')
@@ -129,6 +123,26 @@ describe('alerts page view model', () => {
     expect(item).not.toHaveProperty('endsInText')
     expect(item).not.toHaveProperty('activeUntilMs')
     expect(JSON.stringify(item)).not.toContain('In effect')
+  })
+
+  it('resolves actual stop names when the alert has no station list', () => {
+    const item = toAlertsPageItem(
+      alert({
+        description: null,
+        informed_entity: [
+          { route: 'CR-Haverhill', route_type: 2, stop: 'WR-0099-01' },
+          { route: 'CR-Haverhill', route_type: 2, stop: 'WR-0099-02' }
+        ]
+      }),
+      NOW,
+      new Map([
+        ['WR-0099-01', 'Wakefield'],
+        ['WR-0099-02', 'Wakefield']
+      ])
+    )
+
+    expect(item.affectedStopsLabel).toBe('Affected stations')
+    expect(item.affectedStops).toEqual(['Wakefield'])
   })
 
   it('falls back to the short header and then a generic title', () => {

@@ -30,6 +30,8 @@ export const ALERTS_PAGE_SORT_LABELS: Record<
 
 const REFRESH_INTERVAL_MS = 60_000
 const CLOCK_INTERVAL_MS = 30_000
+const STOP_LOOKUP_BATCH_SIZE = 100
+const stopNameCache = new Map<string, string>()
 const GREEN_LINE_BRANCHES = ['Green-B', 'Green-C', 'Green-D', 'Green-E']
 
 const clockFormat = new Intl.DateTimeFormat('en-US', {
@@ -376,6 +378,52 @@ function alertsFromResponse(payload: unknown): Alert[] {
   return []
 }
 
+async function fetchStopNames(stopIds: string[]): Promise<Map<string, string>> {
+  const ids = Array.from(new Set(stopIds.filter(Boolean)))
+  const uncachedIds = ids.filter((id) => !stopNameCache.has(id))
+
+  for (
+    let index = 0;
+    index < uncachedIds.length;
+    index += STOP_LOOKUP_BATCH_SIZE
+  ) {
+    const batch = uncachedIds.slice(index, index + STOP_LOOKUP_BATCH_SIZE)
+    const params = new URLSearchParams({
+      'filter[id]': batch.join(','),
+      'page[limit]': String(batch.length)
+    })
+    try {
+      const response = await fetch(
+        `https://api-v3.mbta.com/stops?${params.toString()}`
+      )
+      if (!response.ok) continue
+      const payload = (await response.json()) as {
+        data?: Array<{
+          id?: unknown
+          attributes?: { name?: unknown }
+        }>
+      }
+      for (const stop of payload.data || []) {
+        const id = typeof stop.id === 'string' ? stop.id : ''
+        const name =
+          typeof stop.attributes?.name === 'string'
+            ? stop.attributes.name.trim()
+            : ''
+        if (id && name) stopNameCache.set(id, name)
+      }
+    } catch {
+      // Keep alerts usable even when the optional station lookup is unavailable.
+    }
+  }
+
+  return new Map(
+    ids.flatMap((id) => {
+      const name = stopNameCache.get(id)
+      return name ? [[id, name] as const] : []
+    })
+  )
+}
+
 function readFiltersFromUrl(state: AlertsPageState): void {
   if (typeof window === 'undefined' || !window.location) return
   const params = new URLSearchParams(window.location.search)
@@ -465,15 +513,33 @@ export function initAlertsPage(
       if (disposed || id !== requestId) return
       const now = new Date()
       const alerts = alertsFromResponse(payload)
-      state.setItems(
-        alerts.map((alert) => toAlertsPageItem(alert, now.getTime()))
+      const items = alerts.map((alert) =>
+        toAlertsPageItem(alert, now.getTime())
       )
+      state.setItems(items)
       updateClock(now)
       // Only advertise an update time once a fetch has actually succeeded.
       if (clockWrap) clockWrap.hidden = false
       if (liveStatus) {
         const noun = alerts.length === 1 ? 'alert' : 'alerts'
         liveStatus.textContent = `Updated ${clockFormat.format(now)}. ${alerts.length} active ${noun}.`
+      }
+
+      const stopIds = alerts.flatMap((alert, index) =>
+        items[index].affectedStops.length > 0
+          ? []
+          : (alert.attributes.informed_entity || []).flatMap((entity) =>
+              entity.stop ? [entity.stop] : []
+            )
+      )
+      if (stopIds.length > 0) {
+        const stopNames = await fetchStopNames(stopIds)
+        if (disposed || id !== requestId) return
+        state.setItems(
+          alerts.map((alert) =>
+            toAlertsPageItem(alert, now.getTime(), stopNames)
+          )
+        )
       }
     } catch {
       if (disposed || id !== requestId) return

@@ -61,31 +61,13 @@ export const ALERT_EFFECT_LABELS: Record<string, string> = {
   TRIP_CANCELLED_EFFECT: 'Trip canceled'
 }
 
-export const ALERT_CAUSE_LABELS: Record<string, string> = {
-  UNKNOWN_CAUSE: 'Cause unknown',
-  OTHER_CAUSE: 'Other cause',
-  TECHNICAL_PROBLEM: 'Mechanical issue',
-  STRIKE: 'Labor action',
-  DEMONSTRATION: 'Demonstration',
-  ACCIDENT: 'Accident',
-  HOLIDAY: 'Holiday schedule',
-  WEATHER: 'Weather',
-  MAINTENANCE: 'Maintenance',
-  CONSTRUCTION: 'Construction',
-  POLICE_ACTIVITY: 'Police activity',
-  MEDICAL_EMERGENCY: 'Medical emergency'
-}
-
 /** One alert flattened for the standalone page's filters and cards. */
 export interface AlertsPageItem {
   id: string
   header: string
   description: string
-  serviceEffect: string
   effect: string
   effectLabel: string
-  cause: string
-  causeLabel: string
   updatedAt: string
   updatedAtMs: number | null
   routes: Array<{ id: string; label: string; color: string }>
@@ -93,8 +75,8 @@ export interface AlertsPageItem {
   modes: AlertMode[]
   modeLabels: string[]
   directionIds: number[]
-  stopCount: number
-  tripCount: number
+  affectedStopsLabel: string
+  affectedStops: string[]
   url: string
   searchText: string
 }
@@ -138,10 +120,62 @@ export function formatAlertEffect(effect: string): string {
     .join(' ')
 }
 
-/** Turns GTFS cause codes into rider-facing labels. */
-export function formatAlertCause(cause?: string | null): string {
-  if (!cause) return ''
-  return ALERT_CAUSE_LABELS[cause] || formatAlertEffect(cause)
+interface ParsedAlertDescription {
+  description: string
+  affectedStopsLabel: string
+  affectedStops: string[]
+}
+
+/** Splits a rider-facing affected-stations block from the alert description. */
+function parseAlertDescription(description: string): ParsedAlertDescription {
+  const lines = description.replace(/\r\n?/g, '\n').split('\n')
+  const headingPattern = /^\s*affected\s+(stations?|stops?)\s*:\s*(.*)$/i
+  const headingIndex = lines.findIndex((line) => headingPattern.test(line))
+  if (headingIndex === -1) {
+    return {
+      description: lines.join('\n').trim(),
+      affectedStopsLabel: '',
+      affectedStops: []
+    }
+  }
+
+  const heading = lines[headingIndex].match(headingPattern)!
+  const affectedStopsLabel = /^station/i.test(heading[1])
+    ? 'Affected stations'
+    : 'Affected stops'
+  const stopLines = heading[2] ? [heading[2]] : []
+  let endIndex = headingIndex + 1
+  while (endIndex < lines.length && lines[endIndex].trim() !== '') {
+    if (/^\s*[A-Za-z][^:]{1,60}:\s*$/.test(lines[endIndex])) break
+    stopLines.push(lines[endIndex])
+    endIndex += 1
+  }
+
+  const affectedStops = Array.from(
+    new Set(
+      stopLines.flatMap((line) =>
+        line
+          .replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '')
+          .split(/\s*(?:,|;|•)\s*/)
+          .map((stop) => stop.replace(/[.;,]+$/, '').trim())
+          .filter(Boolean)
+      )
+    )
+  )
+  const remainingLines = [
+    ...lines.slice(0, headingIndex),
+    ...lines.slice(endIndex)
+  ]
+  const cleanedDescription = remainingLines
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
+  return {
+    description: cleanedDescription,
+    affectedStopsLabel: affectedStops.length ? affectedStopsLabel : '',
+    affectedStops
+  }
 }
 
 /**
@@ -153,7 +187,8 @@ export function formatAlertCause(cause?: string | null): string {
  */
 export function toAlertsPageItem(
   alert: Alert,
-  now: number = Date.now()
+  now: number = Date.now(),
+  stopNames: ReadonlyMap<string, string> = new Map()
 ): AlertsPageItem {
   const attributes = alert.attributes
   const entities = attributes.informed_entity || []
@@ -169,21 +204,38 @@ export function toAlertsPageItem(
   const effectiveModes = modes.length ? modes : (['system'] as AlertMode[])
   const effect = attributes.effect || ''
   const effectLabel = formatAlertEffect(effect)
-  const cause = attributes.cause || ''
-  const causeLabel = formatAlertCause(cause)
   const modeLabels = effectiveModes.map((mode) => ALERT_MODE_LABELS[mode])
   const header =
     attributes.header || attributes.short_header || 'Service update'
-  const description = (attributes.description || '')
-    .replace(/\r\n/g, '\n')
-    .trim()
+  const parsedDescription = parseAlertDescription(attributes.description || '')
+  const { description } = parsedDescription
+  const stopEntities = entities.filter((entity) => entity.stop)
+  const affectedStops =
+    parsedDescription.affectedStops.length > 0
+      ? parsedDescription.affectedStops
+      : Array.from(
+          new Set(
+            stopEntities.flatMap((entity) => {
+              const name = entity.stop ? stopNames.get(entity.stop) : undefined
+              return name ? [name] : []
+            })
+          )
+        )
+  const affectedStopsLabel =
+    parsedDescription.affectedStopsLabel ||
+    (affectedStops.length > 0
+      ? stopEntities.length > 0 &&
+        stopEntities.every((entity) => modeForEntity(entity) === 'bus')
+        ? 'Affected stops'
+        : 'Affected stations'
+      : '')
   const searchText = [
     header,
     attributes.short_header || '',
     attributes.service_effect || '',
     description,
     effectLabel,
-    causeLabel,
+    ...affectedStops,
     ...routes.map((route) => route.label),
     ...modeLabels
   ]
@@ -194,11 +246,8 @@ export function toAlertsPageItem(
     id: alert.id,
     header,
     description,
-    serviceEffect: attributes.service_effect || '',
     effect,
     effectLabel,
-    cause,
-    causeLabel,
     updatedAt:
       updatedAtMs === null
         ? ''
@@ -215,12 +264,8 @@ export function toAlertsPageItem(
         )
       )
     ),
-    stopCount: new Set(
-      entities.flatMap((entity) => (entity.stop ? [entity.stop] : []))
-    ).size,
-    tripCount: new Set(
-      entities.flatMap((entity) => (entity.trip ? [entity.trip] : []))
-    ).size,
+    affectedStopsLabel,
+    affectedStops,
     url: attributes.url || '',
     searchText
   }

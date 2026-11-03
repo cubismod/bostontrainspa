@@ -365,6 +365,55 @@ describe('alerts page feed', () => {
     ).toContain('2 active alerts')
   })
 
+  it('looks up stop names for alerts without a station list', async () => {
+    const fetchMock = vi.fn().mockImplementation((input: string) => {
+      if (input === 'https://api.test/alerts') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              data: [
+                {
+                  id: 'wakefield-alert',
+                  attributes: {
+                    header: 'Wakefield boarding change',
+                    effect: 'BOARDING_CHANGE',
+                    severity: 3,
+                    description: null,
+                    informed_entity: [
+                      {
+                        route: 'CR-Haverhill',
+                        route_type: 2,
+                        stop: 'WR-0099-01'
+                      }
+                    ]
+                  }
+                }
+              ]
+            })
+        })
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            data: [{ id: 'WR-0099-01', attributes: { name: 'Wakefield' } }]
+          })
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const state = createAlertsPageState()
+    cleanup = initAlertsPage(state)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(state.items[0].affectedStopsLabel).toBe('Affected stations')
+    expect(state.items[0].affectedStops).toEqual(['Wakefield'])
+    expect(String(fetchMock.mock.calls[1][0])).toContain(
+      'api-v3.mbta.com/stops'
+    )
+  })
+
   it('refreshes on the button and once a minute while visible', async () => {
     stubFeed()
     const state = createAlertsPageState()
@@ -544,6 +593,41 @@ describe('alerts page markup', () => {
     const template = readTemplate()
     expect(template).not.toContain('alerts-card-subtitle')
     expect(template).not.toContain('class="alerts-mode"')
+  })
+
+  it('renders affected stations as a list without trip or cause details', async () => {
+    const state = readStore()
+    const source = alertEntity('stations', {
+      description:
+        'Trains are delayed.\n\nAffected stations:\nMalden Center\nOak Grove'
+    })
+    source.attributes.cause = 'WEATHER'
+    state.setItems([toAlertsPageItem(source, NOW)])
+    const root = mountPage()
+    try {
+      Alpine.initTree(root)
+      await Alpine.nextTick()
+
+      const stationFact = root.querySelector('.alerts-fact--stations')!
+      expect(stationFact.textContent).toContain('Affected stations')
+      expect(
+        Array.from(stationFact.querySelectorAll('li')).map((node) =>
+          node.textContent?.trim()
+        )
+      ).toEqual(['Malden Center', 'Oak Grove'])
+      expect(root.textContent).not.toContain('Cause')
+      expect(root.textContent).not.toContain('Trips')
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
+  })
+
+  it('keeps dropdown selectors free of decorative icons', () => {
+    const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    expect(
+      parsed.querySelectorAll('.alerts-select .material-symbols-rounded')
+    ).toHaveLength(0)
   })
 
   it('hides the results bar until there is a count to show', async () => {

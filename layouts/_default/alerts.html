@@ -68,7 +68,6 @@
       <div class="alerts-field">
         <label for="alerts-route">Route</label>
         <div class="alerts-select">
-          <span class="material-symbols-rounded" aria-hidden="true">route</span>
           <select
             id="alerts-route"
             @change="$store.alertsPage.setRoute($event.target.value)"
@@ -87,18 +86,12 @@
               ></option>
             </template>
           </select>
-          <span class="material-symbols-rounded" aria-hidden="true"
-            >expand_more</span
-          >
         </div>
       </div>
 
       <div class="alerts-field">
         <label for="alerts-mode">Mode</label>
         <div class="alerts-select">
-          <span class="material-symbols-rounded" aria-hidden="true"
-            >directions_transit</span
-          >
           <select
             id="alerts-mode"
             @change="$store.alertsPage.setMode($event.target.value)"
@@ -117,18 +110,12 @@
               ></option>
             </template>
           </select>
-          <span class="material-symbols-rounded" aria-hidden="true"
-            >expand_more</span
-          >
         </div>
       </div>
 
       <div class="alerts-field">
         <label for="alerts-effect">Type</label>
         <div class="alerts-select">
-          <span class="material-symbols-rounded" aria-hidden="true"
-            >campaign</span
-          >
           <select
             id="alerts-effect"
             @change="$store.alertsPage.setEffect($event.target.value)"
@@ -147,9 +134,6 @@
               ></option>
             </template>
           </select>
-          <span class="material-symbols-rounded" aria-hidden="true"
-            >expand_more</span
-          >
         </div>
       </div>
 
@@ -157,9 +141,6 @@
         <label for="alerts-sort">Sort by</label>
         <div class="alerts-sort-row">
           <div class="alerts-select">
-            <span class="material-symbols-rounded" aria-hidden="true"
-              >sort</span
-            >
             <select
               id="alerts-sort"
               :value="$store.alertsPage.sortBy"
@@ -168,9 +149,6 @@
               <option value="time">Updated</option>
               <option value="route">Route</option>
             </select>
-            <span class="material-symbols-rounded" aria-hidden="true"
-              >expand_more</span
-            >
           </div>
           <button
             id="alerts-sort-direction"
@@ -311,21 +289,21 @@
                     x-text="alert.description"
                   ></p>
                   <dl class="alerts-facts">
-                    <div x-show="alert.stopCount > 0">
-                      <dt>Stops</dt>
-                      <dd
-                        x-text="alert.stopCount === 1 ? '1 stop affected' : `${alert.stopCount} stops affected`"
-                      ></dd>
-                    </div>
-                    <div x-show="alert.tripCount > 0">
-                      <dt>Trips</dt>
-                      <dd
-                        x-text="alert.tripCount === 1 ? '1 trip' : `${alert.tripCount} trips`"
-                      ></dd>
-                    </div>
-                    <div x-show="alert.causeLabel">
-                      <dt>Cause</dt>
-                      <dd x-text="alert.causeLabel"></dd>
+                    <div
+                      class="alerts-fact--stations"
+                      x-show="alert.affectedStops.length > 0"
+                    >
+                      <dt x-text="alert.affectedStopsLabel"></dt>
+                      <dd>
+                        <ul class="alerts-station-list">
+                          <template
+                            x-for="stop in alert.affectedStops"
+                            :key="stop"
+                          >
+                            <li x-text="stop"></li>
+                          </template>
+                        </ul>
+                      </dd>
                     </div>
                   </dl>
                   <a
@@ -342,7 +320,7 @@
                   </a>
                   <p
                     class="alerts-detail-empty"
-                    x-show="!alert.description && !alert.causeLabel && alert.stopCount === 0 && alert.tripCount === 0 && !alert.url"
+                    x-show="!alert.description && alert.affectedStops.length === 0 && !alert.url"
                   >
                     The MBTA hasn't posted more detail for this alert.
                   </p>
