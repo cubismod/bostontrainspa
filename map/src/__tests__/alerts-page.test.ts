@@ -540,6 +540,12 @@ describe('alerts page markup', () => {
     expect(parsed.body.textContent).not.toContain('refreshes every minute')
   })
 
+  it('does not repeat service-effect or mode labels on alert cards', () => {
+    const template = readTemplate()
+    expect(template).not.toContain('alerts-card-subtitle')
+    expect(template).not.toContain('class="alerts-mode"')
+  })
+
   it('hides the results bar until there is a count to show', async () => {
     const state = readStore()
     const root = mountPage()
