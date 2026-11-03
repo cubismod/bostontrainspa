@@ -1,14 +1,23 @@
-html:has(.alerts-page),
+html:has(.alerts-page) {
+  height: auto;
+  min-height: 100%;
+  /* Keep the viewport as the scroller so the header and filter bar can stick. */
+  overflow: visible;
+}
+
 body:has(.alerts-page) {
   height: auto;
   min-height: 100%;
-  overflow: auto;
+  overflow: visible;
   background: #0f1520;
   color: var(--app-chrome-text);
 }
 
 .alerts-page {
   display: grid;
+  /* Content-sized rows: without this the leftover min-height is spread across
+     the rows, so the short loading state renders with huge empty bands. */
+  align-content: start;
   gap: 0.75rem;
   max-width: 84rem;
   min-height: calc(100dvh - var(--app-top-chrome-height));
@@ -53,45 +62,14 @@ body:has(.alerts-page) {
   gap: 0.5rem;
 }
 
-.alerts-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid var(--app-chrome-border);
-  border-radius: 999px;
-  background: var(--app-chrome-surface);
-  color: var(--app-chrome-muted);
-  font-size: 0.75rem;
-  line-height: 1.25;
-}
-
-.alerts-live-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  flex: none;
-  border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 0 0.2rem rgb(52 211 153 / 0.16);
-  animation: alerts-pulse 2.4s ease-in-out infinite;
-}
-
-@keyframes alerts-pulse {
-  50% {
-    box-shadow: 0 0 0 0.35rem rgb(52 211 153 / 0.05);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .alerts-live-dot {
-    animation: none;
-  }
-}
-
 .alerts-clock {
   color: var(--app-chrome-muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.alerts-clock[hidden] {
+  display: none;
 }
 
 .alerts-refresh {
@@ -189,6 +167,11 @@ body:has(.alerts-page) {
 .alerts-search-clear:hover {
   color: var(--app-chrome-text);
   background: var(--app-chrome-raised);
+}
+
+.alerts-search-clear:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 2px;
 }
 
 .alerts-search-clear .material-symbols-rounded {
@@ -316,6 +299,26 @@ body:has(.alerts-page) {
   font-size: 1.125rem;
 }
 
+/* Phones: two-up fields with the sort controls and reset on their own rows,
+   so no select is narrower than its longest option. */
+@media (max-width: 639px) {
+  .alerts-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .alerts-search,
+  .alerts-sort-field,
+  .alerts-reset {
+    grid-column: 1 / -1;
+  }
+
+  .alerts-reset {
+    justify-content: center;
+  }
+}
+
 /* Results ---------------------------------------------------------------- */
 
 .alerts-results-bar {
@@ -412,20 +415,8 @@ body:has(.alerts-page) {
 }
 
 .alerts-card .app-alert-route-chip {
-  font: inherit;
   font-size: 0.6875rem;
   font-weight: 500;
-  cursor: pointer;
-}
-
-.alerts-card .app-alert-route-chip:hover {
-  border-color: var(--app-alert-route-color);
-  background: color-mix(in srgb, var(--app-alert-route-color) 22%, transparent);
-}
-
-.alerts-card .app-alert-route-chip:focus-visible {
-  outline: 2px solid var(--app-chrome-text);
-  outline-offset: 2px;
 }
 
 .alerts-systemwide {
@@ -487,6 +478,13 @@ body:has(.alerts-page) {
 .alerts-detail-summary:focus-visible {
   outline: 2px solid var(--app-chrome-text);
   outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .alerts-detail-summary {
+    min-height: 44px;
+    padding: 0.4rem 0;
+  }
 }
 
 .alerts-detail-summary .material-symbols-rounded {

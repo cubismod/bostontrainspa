@@ -13,11 +13,7 @@
         </p>
       </div>
       <div class="alerts-intro-meta">
-        <span class="alerts-live">
-          <span class="alerts-live-dot" aria-hidden="true"></span>
-          Live · refreshes every minute
-        </span>
-        <span class="alerts-clock">
+        <span class="alerts-clock" data-alerts-clock-wrap hidden>
           Updated <time data-alerts-clock></time>
         </span>
         <button
@@ -138,7 +134,7 @@
             @change="$store.alertsPage.setEffect($event.target.value)"
           >
             <option value="" :selected="$store.alertsPage.effect === ''">
-              All alert types
+              All types
             </option>
             <template
               x-for="effect in $store.alertsPage.effectOptions"
@@ -157,7 +153,7 @@
         </div>
       </div>
 
-      <div class="alerts-field">
+      <div class="alerts-field alerts-sort-field">
         <label for="alerts-sort">Sort by</label>
         <div class="alerts-sort-row">
           <div class="alerts-select">
@@ -169,7 +165,7 @@
               :value="$store.alertsPage.sortBy"
               @change="$store.alertsPage.setSortBy($event.target.value)"
             >
-              <option value="time">Recently updated</option>
+              <option value="time">Updated</option>
               <option value="route">Route</option>
             </select>
             <span class="material-symbols-rounded" aria-hidden="true"
@@ -212,7 +208,11 @@
       </button>
     </section>
 
-    <div class="alerts-results-bar">
+    <div
+      class="alerts-results-bar"
+      x-show="$store.alertsPage.resultsLabel || $store.alertsPage.hasMore"
+      x-cloak
+    >
       <p
         id="alerts-results-status"
         class="alerts-results"
@@ -281,15 +281,11 @@
 
               <div class="app-alert-routes" x-show="alert.routes.length > 0">
                 <template x-for="route in alert.routes" :key="route.id">
-                  <button
+                  <span
                     class="app-alert-route-chip"
-                    type="button"
                     :style="{ '--app-alert-route-color': route.color }"
-                    :aria-label="`Filter alerts by ${route.label}`"
-                    :title="`Filter alerts by ${route.label}`"
-                    @click="$store.alertsPage.setRoute(route.id)"
                     x-text="route.label"
-                  ></button>
+                  ></span>
                 </template>
               </div>
               <span

@@ -283,7 +283,8 @@ export function createAlertsPageState(): AlertsPageState {
     },
     get resultsLabel() {
       if (this.error && this.items.length === 0) return ''
-      if (this.loading && this.items.length === 0) return 'Loading alerts…'
+      // The panel carries the loading state; the results bar only reports counts.
+      if (this.loading && this.items.length === 0) return ''
       if (this.items.length === 0) return 'No active alerts'
       const total = this.filteredItems.length
       const shown = this.visibleItems.length
@@ -423,6 +424,7 @@ export function initAlertsPage(
   ) as HTMLButtonElement | null
   const liveStatus = document.getElementById('alerts-live-status')
   const clock = root.querySelector<HTMLTimeElement>('[data-alerts-clock]')
+  const clockWrap = root.querySelector<HTMLElement>('[data-alerts-clock-wrap]')
   let disposed = false
   let requestId = 0
   let refreshTimer: ReturnType<typeof setInterval> | undefined
@@ -467,6 +469,8 @@ export function initAlertsPage(
         alerts.map((alert) => toAlertsPageItem(alert, now.getTime()))
       )
       updateClock(now)
+      // Only advertise an update time once a fetch has actually succeeded.
+      if (clockWrap) clockWrap.hidden = false
       if (liveStatus) {
         const noun = alerts.length === 1 ? 'alert' : 'alerts'
         liveStatus.textContent = `Updated ${clockFormat.format(now)}. ${alerts.length} active ${noun}.`

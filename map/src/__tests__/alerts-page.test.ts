@@ -311,7 +311,7 @@ describe('alerts page feed', () => {
     vi.setSystemTime(new Date('2026-11-02T19:30:00-05:00'))
     document.body.innerHTML = `
       <main id="alerts-page">
-        <time data-alerts-clock></time>
+        <span data-alerts-clock-wrap hidden><time data-alerts-clock></time></span>
         <button id="alerts-refresh" type="button"></button>
         <button id="alerts-load-more" type="button" hidden></button>
         <span id="alerts-live-status"></span>
@@ -410,6 +410,43 @@ describe('alerts page feed', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the update time hidden until a fetch succeeds', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    const state = createAlertsPageState()
+    cleanup = initAlertsPage(state)
+    await vi.advanceTimersByTimeAsync(0)
+
+    const wrap = document.querySelector<HTMLElement>(
+      '[data-alerts-clock-wrap]'
+    )!
+    expect(wrap.hidden).toBe(true)
+  })
+
+  it('reveals the update time once the feed loads', async () => {
+    stubFeed()
+    const state = createAlertsPageState()
+    cleanup = initAlertsPage(state)
+    await vi.advanceTimersByTimeAsync(0)
+
+    const wrap = document.querySelector<HTMLElement>(
+      '[data-alerts-clock-wrap]'
+    )!
+    expect(wrap.hidden).toBe(false)
+    expect(document.querySelector('[data-alerts-clock]')?.textContent).toBe(
+      '7:30 PM EST'
+    )
+  })
+
+  it('reports no results label while the first load is pending', () => {
+    const state = createAlertsPageState()
+
+    expect(state.loading).toBe(true)
+    // The panel owns the loading message; the results bar must stay empty so
+    // the page does not announce the same state twice.
+    expect(state.resultsLabel).toBe('')
+    expect(state.emptyMessage).toBe('No active alerts right now.')
+  })
+
   it('applies filters from the URL and writes changes back to it', async () => {
     window.history.replaceState({}, '', '/alerts/?route=Red&mode=heavy_rail')
     stubFeed()
@@ -496,7 +533,34 @@ describe('alerts page markup', () => {
       expect(parsed.getElementById(id), id).not.toBeNull()
     }
     expect(parsed.querySelector('[data-alerts-clock]')).not.toBeNull()
+    expect(parsed.querySelector('[data-alerts-clock-wrap]')).not.toBeNull()
     expect(parsed.getElementById('alerts-severity')).toBeNull()
+    // The live badge is gone: the page no longer advertises a refresh cadence.
+    expect(parsed.querySelector('.alerts-live')).toBeNull()
+    expect(parsed.body.textContent).not.toContain('refreshes every minute')
+  })
+
+  it('hides the results bar until there is a count to show', async () => {
+    const state = readStore()
+    const root = mountPage()
+    try {
+      Alpine.initTree(root)
+      await Alpine.nextTick()
+      expect(
+        root.querySelector<HTMLElement>('.alerts-results-bar')!.style.display
+      ).toBe('none')
+
+      state.setItems([item('red', { route: 'Red' })])
+      await Alpine.nextTick()
+      // x-show evaluates asynchronously, so let the event loop drain first.
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      const bar = root.querySelector<HTMLElement>('.alerts-results-bar')!
+      expect(bar.style.display).not.toBe('none')
+      expect(bar.textContent).toContain('Showing 1 of 1 alert')
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
   })
 
   it('reflects active filters in the select controls', async () => {
@@ -600,9 +664,14 @@ describe('alerts page markup', () => {
       expect(headers()).toEqual(['Red Line signal problem', 'Bus 39 detour'])
 
       const redChip = Array.from(
-        root.querySelectorAll<HTMLButtonElement>('.app-alert-route-chip')
+        root.querySelectorAll('.app-alert-route-chip')
       ).find((chip) => chip.textContent === 'Red Line')!
-      redChip.click()
+      // Route chips label the card only; filtering lives in the Route picker.
+      expect(redChip.tagName).toBe('SPAN')
+      expect(redChip.getAttribute('aria-label')).toBeNull()
+      expect(state.route).toBe('')
+
+      state.setRoute('Red')
       await Alpine.nextTick()
       expect(state.route).toBe('Red')
       expect(headers()).toEqual(['Red Line signal problem'])
