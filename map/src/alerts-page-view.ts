@@ -14,11 +14,8 @@ import { isBusRoute } from './route-classification'
 export type AlertMode =
   'light_rail' | 'heavy_rail' | 'commuter_rail' | 'bus' | 'ferry' | 'system'
 
-/** Grouped MBTA alert severity, used for the severity filter and badges. */
-export type AlertSeverityBand = 'critical' | 'major' | 'moderate' | 'minor'
-
 /** Sort keys offered by the standalone alerts page. */
-export type AlertsPageSortKey = 'time' | 'severity' | 'route' | 'ends'
+export type AlertsPageSortKey = 'time' | 'route'
 
 /** Display order for mode filters, most frequent rider modes first. */
 export const ALERT_MODE_ORDER: AlertMode[] = [
@@ -36,21 +33,6 @@ export const ALERT_MODE_LABELS: Record<AlertMode, string> = {
   bus: 'Bus',
   ferry: 'Ferry',
   system: 'Systemwide'
-}
-
-/** Display order for severity filters, most urgent first. */
-export const ALERT_SEVERITY_BANDS: AlertSeverityBand[] = [
-  'critical',
-  'major',
-  'moderate',
-  'minor'
-]
-
-export const ALERT_SEVERITY_LABELS: Record<AlertSeverityBand, string> = {
-  critical: 'Critical',
-  major: 'Major',
-  moderate: 'Moderate',
-  minor: 'Minor'
 }
 
 export const ALERT_EFFECT_LABELS: Record<string, string> = {
@@ -104,16 +86,8 @@ export interface AlertsPageItem {
   effectLabel: string
   cause: string
   causeLabel: string
-  severity: number | null
-  severityLabel: string
-  severityBand: AlertSeverityBand | null
   updatedAt: string
   updatedAtMs: number | null
-  startMs: number | null
-  activeUntilMs: number | null
-  timeframeText: string
-  endsSoon: boolean
-  endsInText: string
   routes: Array<{ id: string; label: string; color: string }>
   routeHighlight: string
   modes: AlertMode[]
@@ -151,19 +125,6 @@ function modeForEntity(entity: AlertInformedEntity): AlertMode | null {
   return byType ?? (entity.route ? inferMode(entity.route) : null)
 }
 
-/** Groups an MBTA severity score into a display band. */
-export function alertSeverityBand(
-  severity: number | null
-): AlertSeverityBand | null {
-  if (severity === null || !Number.isFinite(severity) || severity < 1) {
-    return null
-  }
-  if (severity >= 8) return 'critical'
-  if (severity >= 6) return 'major'
-  if (severity >= 4) return 'moderate'
-  return 'minor'
-}
-
 /** Turns GTFS effect codes into rider-facing labels, with a readable fallback. */
 export function formatAlertEffect(effect: string): string {
   if (!effect) return 'Service notice'
@@ -183,54 +144,6 @@ export function formatAlertCause(cause?: string | null): string {
   return ALERT_CAUSE_LABELS[cause] || formatAlertEffect(cause)
 }
 
-const BOSTON_TIME_ZONE = 'America/New_York'
-const alertDayFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: BOSTON_TIME_ZONE,
-  month: 'short',
-  day: 'numeric'
-})
-const alertClockFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: BOSTON_TIME_ZONE,
-  hour: 'numeric',
-  minute: '2-digit'
-})
-
-function formatAlertMoment(timestamp: number, now: number): string {
-  // Times read as Boston local time so riders across time zones see the
-  // schedule the MBTA publishes, matching the nearby page's clock.
-  const sameDay =
-    alertDayFormat.format(timestamp) === alertDayFormat.format(now)
-  return sameDay
-    ? alertClockFormat.format(timestamp)
-    : `${alertDayFormat.format(timestamp)}, ${alertClockFormat.format(timestamp)}`
-}
-
-/**
- * Describes when an alert takes effect, folding multiple active periods into
- * the overall window.
- *
- * @param startMs - Earliest start of the alert's active periods.
- * @param endMs - Latest end of the alert's active periods.
- * @param now - Reference time in epoch milliseconds.
- * @returns Rider-facing timeframe text, or an empty string when unknown.
- */
-export function formatAlertTimeframe(
-  startMs: number | null,
-  endMs: number | null,
-  now: number
-): string {
-  if (endMs !== null) {
-    if (endMs <= now) {
-      return `Ended ${formatDistance(endMs, now, { addSuffix: true })}`
-    }
-    return `In effect until ${formatAlertMoment(endMs, now)}`
-  }
-  if (startMs !== null) {
-    return `In effect since ${formatAlertMoment(startMs, now)}`
-  }
-  return ''
-}
-
 /**
  * Flattens one alerts-feed entry into the view model the page renders.
  *
@@ -244,22 +157,7 @@ export function toAlertsPageItem(
 ): AlertsPageItem {
   const attributes = alert.attributes
   const entities = attributes.informed_entity || []
-  const severity =
-    typeof attributes.severity === 'number' &&
-    Number.isFinite(attributes.severity)
-      ? attributes.severity
-      : null
-  const severityBand = alertSeverityBand(severity)
   const updatedAtMs = parseAlertTimestamp(attributes.updated_at)
-  const starts = (attributes.active_period || [])
-    .map((period) => parseAlertTimestamp(period.start))
-    .filter((value): value is number => value !== null)
-  const ends = (attributes.active_period || [])
-    .map((period) => parseAlertTimestamp(period.end))
-    .filter((value): value is number => value !== null)
-  const startMs = starts.length ? Math.min(...starts) : null
-  const endMs = ends.length ? Math.max(...ends) : null
-  const endsSoon = endMs !== null && endMs > now && endMs - now <= 3_600_000
   const routes = buildAlertRoutes(entities)
   const modes = Array.from(
     new Set(
@@ -279,9 +177,6 @@ export function toAlertsPageItem(
   const description = (attributes.description || '')
     .replace(/\r\n/g, '\n')
     .trim()
-  const endsInText = endsSoon
-    ? `Ends in ${Math.max(1, Math.round((endMs - now) / 60_000))} min`
-    : ''
   const searchText = [
     header,
     attributes.short_header || '',
@@ -304,21 +199,11 @@ export function toAlertsPageItem(
     effectLabel,
     cause,
     causeLabel,
-    severity,
-    severityLabel: severityBand
-      ? ALERT_SEVERITY_LABELS[severityBand]
-      : 'Notice',
-    severityBand,
     updatedAt:
       updatedAtMs === null
         ? ''
         : formatDistance(updatedAtMs, now, { addSuffix: true }),
     updatedAtMs,
-    startMs,
-    activeUntilMs: endMs,
-    timeframeText: formatAlertTimeframe(startMs, endMs, now),
-    endsSoon,
-    endsInText,
     routes,
     routeHighlight: getAlertRouteHighlight(entities),
     modes: effectiveModes,

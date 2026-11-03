@@ -4,11 +4,8 @@ import { getConfig } from './config'
 import {
   ALERT_MODE_LABELS,
   ALERT_MODE_ORDER,
-  ALERT_SEVERITY_BANDS,
-  ALERT_SEVERITY_LABELS,
   toAlertsPageItem,
   type AlertMode,
-  type AlertSeverityBand,
   type AlertsPageItem,
   type AlertsPageSortKey
 } from './alerts-page-view'
@@ -28,9 +25,7 @@ export const ALERTS_PAGE_SORT_LABELS: Record<
   Record<AlertSortDirection, string>
 > = {
   time: { desc: 'Newest first', asc: 'Oldest first' },
-  severity: { desc: 'Most severe first', asc: 'Least severe first' },
-  route: { desc: 'Route Z–A', asc: 'Route A–Z' },
-  ends: { desc: 'Ending latest', asc: 'Ending soonest' }
+  route: { desc: 'Route Z–A', asc: 'Route A–Z' }
 }
 
 const REFRESH_INTERVAL_MS = 60_000
@@ -49,7 +44,6 @@ export interface AlertsPageFilters {
   query: string
   route: string
   mode: string
-  severity: string
   effect: string
 }
 
@@ -59,11 +53,6 @@ export interface AlertsPageState extends AlertsPageFilters {
   filteredItems: AlertsPageItem[]
   routeOptions: Array<{ id: string; label: string }>
   effectOptions: Array<{ id: string; label: string }>
-  severityOptions: Array<{
-    id: AlertSeverityBand
-    label: string
-    count: number
-  }>
   modeOptions: Array<{ id: AlertMode; label: string; count: number }>
   sortBy: AlertsPageSortKey
   sortDirection: AlertSortDirection
@@ -84,23 +73,16 @@ export interface AlertsPageState extends AlertsPageFilters {
   setQuery: (value: string) => void
   setRoute: (value: string) => void
   setMode: (value: string) => void
-  setSeverity: (value: string) => void
   setEffect: (value: string) => void
   setSortBy: (key: string) => void
   setSortDirection: (direction: string) => void
   toggleSortDirection: () => void
-  toggleSeverity: (band: AlertSeverityBand) => void
   loadMore: () => void
   resetFilters: () => void
 }
 
 function normalizeSortKey(value: string): AlertsPageSortKey {
-  return value === 'time' ||
-    value === 'severity' ||
-    value === 'route' ||
-    value === 'ends'
-    ? value
-    : DEFAULT_ALERTS_PAGE_SORT_KEY
+  return value === 'route' ? value : DEFAULT_ALERTS_PAGE_SORT_KEY
 }
 
 function normalizeSortDirection(value: string): AlertSortDirection {
@@ -131,7 +113,7 @@ function alertMatchesQuery(item: AlertsPageItem, query: string): boolean {
 }
 
 /**
- * Applies the page's text, route, mode, severity and effect filters.
+ * Applies the page's text, route, mode and effect filters.
  *
  * @param items - Alerts to filter.
  * @param filters - Active filter values.
@@ -152,7 +134,6 @@ export function filterAlertsPageItems(
         return false
       }
     }
-    if (filters.severity && item.severityBand !== filters.severity) return false
     if (filters.effect && item.effect !== filters.effect) return false
     return true
   })
@@ -190,7 +171,7 @@ function compareRoutes(
 }
 
 /**
- * Orders the page's alerts, keeping ties useful and undated rows last.
+ * Orders the page's alerts, keeping undated rows last.
  *
  * @param items - Alerts to sort; the input array is not mutated.
  * @param sortBy - Primary sort key.
@@ -206,23 +187,9 @@ export function sortAlertsPageItems(
     if (sortBy === 'route') {
       const routeOrder = compareRoutes(a, b, direction)
       if (routeOrder !== 0) return routeOrder
-      const severityOrder = compareNumbers(a.severity, b.severity, 'desc')
-      if (severityOrder !== 0) return severityOrder
       return compareNumbers(a.updatedAtMs, b.updatedAtMs, 'desc')
     }
-
-    const key: 'severity' | 'activeUntilMs' | 'updatedAtMs' =
-      sortBy === 'severity'
-        ? 'severity'
-        : sortBy === 'ends'
-          ? 'activeUntilMs'
-          : 'updatedAtMs'
-    const primaryOrder = compareNumbers(a[key], b[key], direction)
-    if (primaryOrder !== 0) return primaryOrder
-    if (sortBy === 'severity') {
-      return compareNumbers(a.updatedAtMs, b.updatedAtMs, 'desc')
-    }
-    return compareNumbers(a.severity, b.severity, 'desc')
+    return compareNumbers(a.updatedAtMs, b.updatedAtMs, direction)
   })
 }
 
@@ -260,16 +227,6 @@ function buildEffectOptions(
   )
 }
 
-function buildSeverityOptions(
-  items: AlertsPageItem[]
-): AlertsPageState['severityOptions'] {
-  return ALERT_SEVERITY_BANDS.map((band) => ({
-    id: band,
-    label: ALERT_SEVERITY_LABELS[band],
-    count: items.filter((item) => item.severityBand === band).length
-  }))
-}
-
 function buildModeOptions(
   items: AlertsPageItem[]
 ): AlertsPageState['modeOptions'] {
@@ -302,11 +259,9 @@ export function createAlertsPageState(): AlertsPageState {
     query: '',
     route: '',
     mode: '',
-    severity: '',
     effect: '',
     routeOptions: [],
     effectOptions: [],
-    severityOptions: buildSeverityOptions([]),
     modeOptions: buildModeOptions([]),
     sortBy: DEFAULT_ALERTS_PAGE_SORT_KEY,
     sortDirection: DEFAULT_ALERTS_PAGE_SORT_DIRECTION,
@@ -324,9 +279,7 @@ export function createAlertsPageState(): AlertsPageState {
       return this.filteredItems.length > this.limit
     },
     get hasActiveFilters() {
-      return Boolean(
-        this.query || this.route || this.mode || this.severity || this.effect
-      )
+      return Boolean(this.query || this.route || this.mode || this.effect)
     },
     get resultsLabel() {
       if (this.error && this.items.length === 0) return ''
@@ -351,7 +304,6 @@ export function createAlertsPageState(): AlertsPageState {
       this.loading = false
       this.routeOptions = buildRouteOptions(items)
       this.effectOptions = buildEffectOptions(items)
-      this.severityOptions = buildSeverityOptions(items)
       this.modeOptions = buildModeOptions(items)
       if (this.effect && !items.some((item) => item.effect === this.effect)) {
         this.effect = ''
@@ -380,13 +332,6 @@ export function createAlertsPageState(): AlertsPageState {
       this.limit = ALERTS_PAGE_SIZE
       notifyFiltersChanged(this)
     },
-    setSeverity(value: string) {
-      this.severity = ALERT_SEVERITY_BANDS.includes(value as AlertSeverityBand)
-        ? value
-        : ''
-      this.limit = ALERTS_PAGE_SIZE
-      notifyFiltersChanged(this)
-    },
     setEffect(value: string) {
       this.effect = value
       this.limit = ALERTS_PAGE_SIZE
@@ -405,9 +350,6 @@ export function createAlertsPageState(): AlertsPageState {
     toggleSortDirection() {
       this.setSortDirection(this.sortDirection === 'desc' ? 'asc' : 'desc')
     },
-    toggleSeverity(band: AlertSeverityBand) {
-      this.setSeverity(this.severity === band ? '' : band)
-    },
     loadMore() {
       this.limit += ALERTS_PAGE_SIZE
       this.onResultsChange?.(this)
@@ -416,7 +358,6 @@ export function createAlertsPageState(): AlertsPageState {
       this.query = ''
       this.route = ''
       this.mode = ''
-      this.severity = ''
       this.effect = ''
       this.limit = ALERTS_PAGE_SIZE
       notifyFiltersChanged(this)
@@ -443,8 +384,6 @@ function readFiltersFromUrl(state: AlertsPageState): void {
   if (route) state.setRoute(route)
   const mode = params.get('mode')
   if (mode) state.setMode(mode)
-  const severity = params.get('severity')
-  if (severity) state.setSeverity(severity)
   const effect = params.get('effect')
   if (effect) state.setEffect(effect)
 }
@@ -459,7 +398,6 @@ function writeFiltersToUrl(state: AlertsPageState): void {
   set('q', state.query.trim())
   set('route', state.route)
   set('mode', state.mode)
-  set('severity', state.severity)
   set('effect', state.effect)
   window.history.replaceState(null, '', url.toString())
 }

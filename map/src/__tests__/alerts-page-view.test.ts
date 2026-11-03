@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  alertSeverityBand,
-  formatAlertEffect,
-  formatAlertTimeframe,
-  toAlertsPageItem
-} from '../alerts-page-view'
+import { formatAlertEffect, toAlertsPageItem } from '../alerts-page-view'
 import type { Alert, AlertInformedEntity } from '../alerts'
 
 const NOW = Date.parse('2026-11-02T19:30:00-05:00')
@@ -25,30 +20,6 @@ function alert(
     }
   }
 }
-
-describe('alerts page severity bands', () => {
-  it.each([
-    [1, 'minor'],
-    [3, 'minor'],
-    [4, 'moderate'],
-    [5, 'moderate'],
-    [6, 'major'],
-    [7, 'major'],
-    [8, 'critical'],
-    [9, 'critical']
-  ] as const)('groups severity %i as %s', (severity, band) => {
-    expect(alertSeverityBand(severity)).toBe(band)
-  })
-
-  it('has no band for missing or invalid severity', () => {
-    expect(alertSeverityBand(null)).toBeNull()
-    expect(alertSeverityBand(0)).toBeNull()
-    expect(alertSeverityBand(Number.NaN)).toBeNull()
-    expect(toAlertsPageItem(alert({ severity: 0 }), NOW).severityLabel).toBe(
-      'Notice'
-    )
-  })
-})
 
 describe('alerts page effect and cause labels', () => {
   it.each([
@@ -122,8 +93,6 @@ describe('alerts page view model', () => {
     expect(item.serviceEffect).toBe('Haverhill Line delay')
     expect(item.effectLabel).toBe('Delay')
     expect(item.causeLabel).toBe('Mechanical issue')
-    expect(item.severity).toBe(6)
-    expect(item.severityLabel).toBe('Major')
     expect(item.updatedAt).toBe('10 minutes ago')
     expect(item.routes).toEqual([
       { id: 'CR-Haverhill', label: 'Haverhill Line', color: '#7B388C' }
@@ -134,34 +103,16 @@ describe('alerts page view model', () => {
     expect(item.stopCount).toBe(2)
     expect(item.tripCount).toBe(1)
     expect(item.url).toBe('https://www.mbta.com/alerts/1')
-    expect(item.timeframeText).toMatch(/^In effect until /)
-    expect(item.timeframeText).toContain('8:50 PM')
-    expect(item.endsSoon).toBe(false)
     expect(item.searchText).toContain('haverhill line')
     expect(item.searchText).toContain('malden center')
     expect(item.routeHighlight).not.toBe('')
   })
 
-  it('describes alerts without a known end as ongoing', () => {
+  it('keeps severity scores and active periods out of the view model', () => {
+    // Riders get the effect, not the feed's internal severity score or window.
     const item = toAlertsPageItem(
       alert({
-        active_period: [{ start: '2026-10-01T05:00:00-04:00', end: null }]
-      }),
-      NOW
-    )
-    expect(item.activeUntilMs).toBeNull()
-    expect(item.timeframeText).toBe('In effect since Oct 1, 5:00 AM')
-  })
-
-  it('leaves the timeframe blank when the feed has no active period', () => {
-    const item = toAlertsPageItem(alert(), NOW)
-    expect(item.timeframeText).toBe('')
-    expect(item.endsSoon).toBe(false)
-  })
-
-  it('flags alerts that end within the hour', () => {
-    const item = toAlertsPageItem(
-      alert({
+        severity: 9,
         active_period: [
           {
             start: '2026-11-02T19:00:00-05:00',
@@ -171,29 +122,13 @@ describe('alerts page view model', () => {
       }),
       NOW
     )
-    expect(item.endsSoon).toBe(true)
-    expect(item.endsInText).toBe('Ends in 25 min')
-    expect(item.timeframeText).toBe('In effect until 7:55 PM')
-  })
-
-  it('uses the latest end across multiple active periods', () => {
-    expect(
-      formatAlertTimeframe(
-        Date.parse('2026-11-02T18:00:00-05:00'),
-        Date.parse('2026-11-03T02:00:00-05:00'),
-        NOW
-      )
-    ).toBe('In effect until Nov 3, 2:00 AM')
-  })
-
-  it('marks expired periods as ended', () => {
-    expect(
-      formatAlertTimeframe(
-        Date.parse('2026-11-02T17:00:00-05:00'),
-        Date.parse('2026-11-02T18:00:00-05:00'),
-        NOW
-      )
-    ).toBe('Ended about 2 hours ago')
+    expect(item).not.toHaveProperty('severity')
+    expect(item).not.toHaveProperty('severityLabel')
+    expect(item).not.toHaveProperty('severityBand')
+    expect(item).not.toHaveProperty('timeframeText')
+    expect(item).not.toHaveProperty('endsInText')
+    expect(item).not.toHaveProperty('activeUntilMs')
+    expect(JSON.stringify(item)).not.toContain('In effect')
   })
 
   it('falls back to the short header and then a generic title', () => {

@@ -36,7 +36,8 @@ function alertEntity(id: string, options: ItemOptions = {}): Alert {
       header: options.header ?? `${route ?? 'Systemwide'} notice ${id}`,
       description: options.description ?? '',
       effect: options.effect ?? 'DELAY',
-      // Keep null for the missing-severity fixture; the feed can omit it.
+      // The feed still sends a severity score and active periods; the page
+      // deliberately does not surface either, so fixtures keep them as noise.
       severity: (options.severity === undefined
         ? 5
         : options.severity) as number,
@@ -93,7 +94,7 @@ describe('alerts page filtering', () => {
   ]
 
   it('matches every search token across header, description and routes', () => {
-    const base = { route: '', mode: '', severity: '', effect: '' }
+    const base = { route: '', mode: '', effect: '' }
     expect(
       filterAlertsPageItems(items, { ...base, query: 'red signal' }).map(
         (entry) => entry.id
@@ -110,7 +111,7 @@ describe('alerts page filtering', () => {
   })
 
   it('matches Green Line branches through the collapsed route filter', () => {
-    const base = { query: '', mode: '', severity: '', effect: '' }
+    const base = { query: '', mode: '', effect: '' }
     expect(
       filterAlertsPageItems(items, { ...base, route: 'Green' }).map(
         (entry) => entry.id
@@ -119,7 +120,7 @@ describe('alerts page filtering', () => {
   })
 
   it('keeps network-wide notices visible in every mode', () => {
-    const base = { query: '', route: '', severity: '', effect: '' }
+    const base = { query: '', route: '', effect: '' }
     expect(
       filterAlertsPageItems(items, { ...base, mode: 'bus' }).map(
         (entry) => entry.id
@@ -127,35 +128,28 @@ describe('alerts page filtering', () => {
     ).toEqual(['bus', 'system'])
   })
 
-  it('filters by severity band and effect code', () => {
+  it('filters by effect code', () => {
     const base = { query: '', route: '', mode: '' }
+    expect(filterAlertsPageItems(items, { ...base, effect: 'DETOUR' })).toEqual(
+      [items[1]]
+    )
     expect(
-      filterAlertsPageItems(items, {
-        ...base,
-        severity: 'critical',
-        effect: ''
-      })
-    ).toEqual([items[0]])
-    expect(
-      filterAlertsPageItems(items, { ...base, severity: '', effect: 'DETOUR' })
-    ).toEqual([items[1]])
+      filterAlertsPageItems(items, { ...base, effect: 'STOP_CLOSURE' })
+    ).toEqual([items[2]])
   })
 })
 
 describe('alerts page sorting', () => {
   const items = [
-    item('minor-newest', {
-      severity: 2,
+    item('newest', {
       updated: '2026-11-02T19:25:00-05:00',
-      header: 'Minor notice'
+      header: 'Newest notice'
     }),
-    item('critical-older', {
-      severity: 9,
+    item('older', {
       updated: '2026-11-02T18:00:00-05:00',
-      header: 'Critical notice'
+      header: 'Older notice'
     }),
     item('undated', {
-      severity: null,
       updated: '',
       header: 'Undated notice'
     })
@@ -164,39 +158,23 @@ describe('alerts page sorting', () => {
   it('orders by recency and keeps undated rows last', () => {
     expect(
       sortAlertsPageItems(items, 'time', 'desc').map((entry) => entry.id)
-    ).toEqual(['minor-newest', 'critical-older', 'undated'])
+    ).toEqual(['newest', 'older', 'undated'])
     expect(
       sortAlertsPageItems(items, 'time', 'asc').map((entry) => entry.id)
-    ).toEqual(['critical-older', 'minor-newest', 'undated'])
+    ).toEqual(['older', 'newest', 'undated'])
   })
 
-  it('orders by severity with undated severity last in both directions', () => {
-    expect(
-      sortAlertsPageItems(items, 'severity', 'desc').map((entry) => entry.id)
-    ).toEqual(['critical-older', 'minor-newest', 'undated'])
-    expect(
-      sortAlertsPageItems(items, 'severity', 'asc').map((entry) => entry.id)
-    ).toEqual(['minor-newest', 'critical-older', 'undated'])
-  })
-
-  it('orders by route and ending time', () => {
+  it('orders by route and keeps unrouted rows last', () => {
     const routed = [
-      item('red', { route: 'Red', end: '2026-11-02T22:00:00-05:00' }),
-      item('bus', {
-        route: '39',
-        routeType: 3,
-        end: '2026-11-02T20:00:00-05:00'
-      }),
-      item('system', { route: null, end: null })
+      item('red', { route: 'Red' }),
+      item('bus', { route: '39', routeType: 3 }),
+      item('system', { route: null })
     ]
     expect(
       sortAlertsPageItems(routed, 'route', 'asc').map((entry) => entry.id)
     ).toEqual(['bus', 'red', 'system'])
     expect(
-      sortAlertsPageItems(routed, 'ends', 'asc').map((entry) => entry.id)
-    ).toEqual(['bus', 'red', 'system'])
-    expect(
-      sortAlertsPageItems(routed, 'ends', 'desc').map((entry) => entry.id)
+      sortAlertsPageItems(routed, 'route', 'desc').map((entry) => entry.id)
     ).toEqual(['red', 'bus', 'system'])
   })
 })
@@ -227,14 +205,6 @@ describe('alerts page state', () => {
       { id: 'DELAY', label: 'Delay' },
       { id: 'DETOUR', label: 'Detour' },
       { id: 'STOP_CLOSURE', label: 'Stop closure' }
-    ])
-    expect(
-      state.severityOptions.map((option) => [option.id, option.count])
-    ).toEqual([
-      ['critical', 1],
-      ['major', 1],
-      ['moderate', 2],
-      ['minor', 1]
     ])
     expect(
       state.modeOptions.map((option) => [option.id, option.count])
@@ -292,11 +262,11 @@ describe('alerts page state', () => {
     expect(state.route).toBe('Green')
     state.setSortBy('bogus')
     expect(state.sortBy).toBe('time')
-    state.setSortBy('severity')
-    expect(state.sortLabel).toBe('Most severe first')
+    state.setSortBy('route')
+    expect(state.sortLabel).toBe('Route Z–A')
     state.toggleSortDirection()
     expect(state.sortDirection).toBe('asc')
-    expect(state.sortLabel).toBe('Least severe first')
+    expect(state.sortLabel).toBe('Route A–Z')
   })
 
   it('clears a stale effect filter when a refresh drops that effect', () => {
@@ -307,17 +277,6 @@ describe('alerts page state', () => {
     state.setItems([item('two', { effect: 'DELAY' })])
     expect(state.effect).toBe('')
     expect(state.filteredItems).toHaveLength(1)
-  })
-
-  it('toggles a severity chip back to all alerts', () => {
-    const state = createAlertsPageState()
-    state.setItems([item('one', { severity: 9 }), item('two', { severity: 2 })])
-    state.toggleSeverity('critical')
-    expect(state.severity).toBe('critical')
-    expect(state.filteredItems.map((entry) => entry.id)).toEqual(['one'])
-    state.toggleSeverity('critical')
-    expect(state.severity).toBe('')
-    expect(state.filteredItems).toHaveLength(2)
   })
 })
 
@@ -452,18 +411,18 @@ describe('alerts page feed', () => {
   })
 
   it('applies filters from the URL and writes changes back to it', async () => {
-    window.history.replaceState({}, '', '/alerts/?route=Red&severity=critical')
+    window.history.replaceState({}, '', '/alerts/?route=Red&mode=heavy_rail')
     stubFeed()
     const state = createAlertsPageState()
     cleanup = initAlertsPage(state)
     await vi.advanceTimersByTimeAsync(0)
 
     expect(state.route).toBe('Red')
-    expect(state.severity).toBe('critical')
-    expect(state.filteredItems).toHaveLength(0)
+    expect(state.mode).toBe('heavy_rail')
+    expect(state.filteredItems).toHaveLength(1)
 
     state.setRoute('')
-    expect(window.location.search).toContain('severity=critical')
+    expect(window.location.search).toContain('mode=heavy_rail')
     expect(window.location.search).not.toContain('route=')
     state.setQuery('red line')
     expect(window.location.search).toContain('q=red+line')
@@ -525,7 +484,6 @@ describe('alerts page markup', () => {
       'alerts-search',
       'alerts-route',
       'alerts-mode',
-      'alerts-severity',
       'alerts-effect',
       'alerts-sort',
       'alerts-sort-direction',
@@ -538,6 +496,7 @@ describe('alerts page markup', () => {
       expect(parsed.getElementById(id), id).not.toBeNull()
     }
     expect(parsed.querySelector('[data-alerts-clock]')).not.toBeNull()
+    expect(parsed.getElementById('alerts-severity')).toBeNull()
   })
 
   it('reflects active filters in the select controls', async () => {
@@ -552,9 +511,8 @@ describe('alerts page markup', () => {
     ])
     state.setRoute('Red')
     state.setMode('heavy_rail')
-    state.setSeverity('critical')
     state.setEffect('DELAY')
-    state.setSortBy('severity')
+    state.setSortBy('route')
     const root = mountPage()
     try {
       Alpine.initTree(root)
@@ -566,13 +524,10 @@ describe('alerts page markup', () => {
         'heavy_rail'
       )
       expect(
-        root.querySelector<HTMLSelectElement>('#alerts-severity')!.value
-      ).toBe('critical')
-      expect(
         root.querySelector<HTMLSelectElement>('#alerts-effect')!.value
       ).toBe('DELAY')
       expect(root.querySelector<HTMLSelectElement>('#alerts-sort')!.value).toBe(
-        'severity'
+        'route'
       )
       expect(
         root.querySelector<HTMLButtonElement>('#alerts-reset')!.style.display
@@ -595,18 +550,16 @@ describe('alerts page markup', () => {
   it('renders, searches, sorts and filters through Alpine', async () => {
     const state = readStore()
     state.setItems([
-      item('minor', {
+      item('bus', {
         header: 'Bus 39 detour',
         route: '39',
         routeType: 3,
         effect: 'DETOUR',
-        severity: 2,
         updated: '2026-11-02T19:20:00-05:00'
       }),
-      item('critical', {
+      item('red', {
         header: 'Red Line signal problem',
         route: 'Red',
-        severity: 9,
         updated: '2026-11-02T18:00:00-05:00'
       })
     ])
@@ -640,10 +593,10 @@ describe('alerts page markup', () => {
       await Alpine.nextTick()
 
       const sort = root.querySelector<HTMLSelectElement>('#alerts-sort')!
-      sort.value = 'severity'
+      sort.value = 'route'
       sort.dispatchEvent(new Event('change'))
       await Alpine.nextTick()
-      expect(state.sortBy).toBe('severity')
+      expect(state.sortBy).toBe('route')
       expect(headers()).toEqual(['Red Line signal problem', 'Bus 39 detour'])
 
       const redChip = Array.from(
@@ -659,14 +612,6 @@ describe('alerts page markup', () => {
       await Alpine.nextTick()
       expect(state.hasActiveFilters).toBe(false)
       expect(headers()).toHaveLength(2)
-
-      const severityChip = root.querySelector<HTMLButtonElement>(
-        '.alerts-severity-chip--critical'
-      )!
-      severityChip.click()
-      await Alpine.nextTick()
-      expect(state.severity).toBe('critical')
-      expect(headers()).toEqual(['Red Line signal problem'])
     } finally {
       Alpine.destroyTree(root)
       root.remove()

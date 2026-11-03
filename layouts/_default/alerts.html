@@ -9,7 +9,7 @@
         <h1 id="alerts-title" class="app-modal-title">{{ .Title }}</h1>
         <p class="app-modal-description">
           Live MBTA service notices across subway, bus, ferry and commuter rail.
-          Filter by route, mode or severity, then open a notice for details.
+          Filter by route, mode or type, then open a notice for details.
         </p>
       </div>
       <div class="alerts-intro-meta">
@@ -38,41 +38,6 @@
         aria-live="polite"
       ></span>
     </header>
-
-    <section class="alerts-severity-strip" aria-label="Filter by severity">
-      <button
-        id="alerts-severity-all"
-        class="alerts-severity-chip alerts-severity-chip--all"
-        type="button"
-        :class="{ 'is-active': $store.alertsPage.severity === '' }"
-        :aria-pressed="$store.alertsPage.severity === ''"
-        @click="$store.alertsPage.setSeverity('')"
-      >
-        All alerts
-        <span
-          class="alerts-severity-count"
-          x-text="$store.alertsPage.items.length"
-        ></span>
-      </button>
-      <template
-        x-for="option in $store.alertsPage.severityOptions"
-        :key="option.id"
-      >
-        <button
-          class="alerts-severity-chip"
-          type="button"
-          :class="[
-            `alerts-severity-chip--${option.id}`,
-            { 'is-active': $store.alertsPage.severity === option.id }
-          ]"
-          :aria-pressed="$store.alertsPage.severity === option.id"
-          @click="$store.alertsPage.toggleSeverity(option.id)"
-        >
-          <span x-text="option.label"></span>
-          <span class="alerts-severity-count" x-text="option.count"></span>
-        </button>
-      </template>
-    </section>
 
     <section
       class="alerts-controls"
@@ -163,36 +128,6 @@
       </div>
 
       <div class="alerts-field">
-        <label for="alerts-severity">Severity</label>
-        <div class="alerts-select">
-          <span class="material-symbols-rounded" aria-hidden="true"
-            >priority_high</span
-          >
-          <select
-            id="alerts-severity"
-            @change="$store.alertsPage.setSeverity($event.target.value)"
-          >
-            <option value="" :selected="$store.alertsPage.severity === ''">
-              All severities
-            </option>
-            <template
-              x-for="option in $store.alertsPage.severityOptions"
-              :key="option.id"
-            >
-              <option
-                :value="option.id"
-                :selected="option.id === $store.alertsPage.severity"
-                x-text="option.label"
-              ></option>
-            </template>
-          </select>
-          <span class="material-symbols-rounded" aria-hidden="true"
-            >expand_more</span
-          >
-        </div>
-      </div>
-
-      <div class="alerts-field">
         <label for="alerts-effect">Type</label>
         <div class="alerts-select">
           <span class="material-symbols-rounded" aria-hidden="true"
@@ -235,9 +170,7 @@
               @change="$store.alertsPage.setSortBy($event.target.value)"
             >
               <option value="time">Recently updated</option>
-              <option value="severity">Severity</option>
               <option value="route">Route</option>
-              <option value="ends">Ending time</option>
             </select>
             <span class="material-symbols-rounded" aria-hidden="true"
               >expand_more</span
@@ -333,26 +266,12 @@
         >
           <article
             class="app-alert-card alerts-card"
-            :class="{
-              'app-alert-card--route': alert.routeHighlight,
-              'alerts-card--critical': alert.severityBand === 'critical',
-              'alerts-card--major': alert.severityBand === 'major'
-            }"
+            :class="{ 'app-alert-card--route': alert.routeHighlight }"
             :style="alert.routeHighlight ? { '--app-alert-route-highlight': alert.routeHighlight } : {}"
           >
             <div class="app-alert-content">
               <div class="alerts-card-meta">
-                <span
-                  class="alerts-severity-badge"
-                  :class="`alerts-severity-badge--${alert.severityBand || 'notice'}`"
-                  x-text="alert.severityLabel"
-                ></span>
                 <span class="alerts-effect" x-text="alert.effectLabel"></span>
-                <span
-                  class="alerts-ends-soon"
-                  x-show="alert.endsSoon"
-                  x-text="alert.endsInText"
-                ></span>
                 <span
                   class="app-alert-updated"
                   x-show="alert.updatedAt"
@@ -392,11 +311,6 @@
                   x-show="alert.routes.length > 0"
                   x-text="alert.modeLabels.join(' · ')"
                 ></span>
-                <span
-                  class="alerts-timeframe"
-                  x-show="alert.timeframeText"
-                  x-text="alert.timeframeText"
-                ></span>
               </div>
 
               <details class="alerts-detail">
@@ -413,10 +327,6 @@
                     x-text="alert.description"
                   ></p>
                   <dl class="alerts-facts">
-                    <div x-show="alert.timeframeText">
-                      <dt>In effect</dt>
-                      <dd x-text="alert.timeframeText"></dd>
-                    </div>
                     <div x-show="alert.stopCount > 0">
                       <dt>Stops</dt>
                       <dd
@@ -448,7 +358,7 @@
                   </a>
                   <p
                     class="alerts-detail-empty"
-                    x-show="!alert.description && !alert.timeframeText && !alert.causeLabel && alert.stopCount === 0 && !alert.url"
+                    x-show="!alert.description && !alert.causeLabel && alert.stopCount === 0 && alert.tripCount === 0 && !alert.url"
                   >
                     The MBTA hasn't posted more detail for this alert.
                   </p>
