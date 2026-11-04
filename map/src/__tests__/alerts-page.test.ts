@@ -599,6 +599,23 @@ describe('alerts page markup', () => {
     expect(template).not.toContain('class="alerts-mode"')
   })
 
+  it('omits the details option when an alert has no rider-facing details', async () => {
+    const state = readStore()
+    state.setItems([toAlertsPageItem(alertEntity('no-detail'), NOW)])
+    const root = mountPage()
+    try {
+      Alpine.initTree(root)
+      await Alpine.nextTick()
+
+      expect(root.querySelector('.alerts-detail')).toBeNull()
+      expect(root.textContent).not.toContain('Details')
+      expect(root.textContent).not.toContain("hasn't posted more detail")
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
+  })
+
   it('renders affected stations as a list without trip or cause details', async () => {
     const state = readStore()
     const source = alertEntity('stations', {

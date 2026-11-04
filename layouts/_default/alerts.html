@@ -268,57 +268,55 @@
 
               <h2 class="app-alert-heading" x-text="alert.header"></h2>
 
-              <details class="alerts-detail">
-                <summary class="alerts-detail-summary">
-                  <span class="material-symbols-rounded" aria-hidden="true"
-                    >expand_more</span
-                  >
-                  <span>Details</span>
-                </summary>
-                <div class="alerts-detail-body">
-                  <p
-                    class="alerts-description"
-                    x-show="alert.description"
-                    x-text="alert.description"
-                  ></p>
-                  <dl class="alerts-facts">
-                    <div
-                      class="alerts-fact--stations"
-                      x-show="alert.affectedStops.length > 0"
-                    >
-                      <dt x-text="alert.affectedStopsLabel"></dt>
-                      <dd>
-                        <ul class="alerts-station-list">
-                          <template
-                            x-for="stop in alert.affectedStops"
-                            :key="stop"
-                          >
-                            <li x-text="stop"></li>
-                          </template>
-                        </ul>
-                      </dd>
-                    </div>
-                  </dl>
-                  <a
-                    class="alerts-link"
-                    x-show="alert.url"
-                    :href="alert.url"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    More details on mbta.com
+              <template
+                x-if="alert.description || alert.affectedStops.length > 0 || alert.url"
+              >
+                <details class="alerts-detail">
+                  <summary class="alerts-detail-summary">
                     <span class="material-symbols-rounded" aria-hidden="true"
-                      >open_in_new</span
+                      >expand_more</span
                     >
-                  </a>
-                  <p
-                    class="alerts-detail-empty"
-                    x-show="!alert.description && alert.affectedStops.length === 0 && !alert.url"
-                  >
-                    The MBTA hasn't posted more detail for this alert.
-                  </p>
-                </div>
-              </details>
+                    <span>Details</span>
+                  </summary>
+                  <div class="alerts-detail-body">
+                    <p
+                      class="alerts-description"
+                      x-show="alert.description"
+                      x-text="alert.description"
+                    ></p>
+                    <dl class="alerts-facts">
+                      <div
+                        class="alerts-fact--stations"
+                        x-show="alert.affectedStops.length > 0"
+                      >
+                        <dt x-text="alert.affectedStopsLabel"></dt>
+                        <dd>
+                          <ul class="alerts-station-list">
+                            <template
+                              x-for="stop in alert.affectedStops"
+                              :key="stop"
+                            >
+                              <li x-text="stop"></li>
+                            </template>
+                          </ul>
+                        </dd>
+                      </div>
+                    </dl>
+                    <a
+                      class="alerts-link"
+                      x-show="alert.url"
+                      :href="alert.url"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      More details on mbta.com
+                      <span class="material-symbols-rounded" aria-hidden="true"
+                        >open_in_new</span
+                      >
+                    </a>
+                  </div>
+                </details>
+              </template>
             </div>
           </article>
         </template>
