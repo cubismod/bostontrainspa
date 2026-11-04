@@ -583,6 +583,10 @@ describe('alerts page markup', () => {
     }
     expect(parsed.querySelector('[data-alerts-clock]')).not.toBeNull()
     expect(parsed.querySelector('[data-alerts-clock-wrap]')).not.toBeNull()
+    expect(
+      parsed.querySelector('.alerts-intro .app-modal-description')
+    ).toBeNull()
+    expect(parsed.querySelector('.alerts-results-hint')).toBeNull()
     expect(parsed.getElementById('alerts-severity')).toBeNull()
     // The live badge is gone: the page no longer advertises a refresh cadence.
     expect(parsed.querySelector('.alerts-live')).toBeNull()

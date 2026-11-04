@@ -7,10 +7,6 @@
     <header class="alerts-intro">
       <div class="alerts-intro-heading">
         <h1 id="alerts-title" class="app-modal-title">{{ .Title }}</h1>
-        <p class="app-modal-description">
-          Live MBTA service notices across subway, bus, ferry and commuter rail.
-          Filter by route, mode or type, then open a notice for details.
-        </p>
       </div>
       <div class="alerts-intro-meta">
         <span class="alerts-clock" data-alerts-clock-wrap hidden>
@@ -199,9 +195,6 @@
         aria-live="polite"
         x-text="$store.alertsPage.resultsLabel"
       ></p>
-      <p class="alerts-results-hint" x-show="$store.alertsPage.hasMore" x-cloak>
-        Scroll to load more
-      </p>
     </div>
 
     <section class="alerts-panel" aria-label="Service alerts">
