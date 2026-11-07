@@ -1,3 +1,4 @@
+export const DESKTOP_MAP_QUERY = '(min-width: 1024px)'
 const LEAFLET_BOTTOM_OFFSET_VAR = '--leaflet-bottom-offset'
 const DEFAULT_LEAFLET_BOTTOM_OFFSET_PX = 56
 
@@ -14,6 +15,7 @@ export function getLeafletBottomOffset(): number {
 }
 
 function getBottomMenuHeight(): number {
+  if (window.matchMedia?.(DESKTOP_MAP_QUERY).matches) return 0
   const bottomMenu = document.getElementById('bottom-menu')
   if (!bottomMenu) return DEFAULT_LEAFLET_BOTTOM_OFFSET_PX
 

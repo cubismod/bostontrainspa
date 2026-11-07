@@ -4,9 +4,9 @@ import { layerGroups } from './layer-groups'
 import { onEachFeature, pointToLayer } from './markers'
 import { VehicleFeature } from './types'
 
-export function fetchAmtrakData(bos_url: string): void {
+export function fetchAmtrakData(bos_url: string): Promise<void> {
   const url = bos_url
-  fetch(`${url}/trains/geojson`)
+  return fetch(`${url}/trains/geojson`)
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       return res.json()
@@ -22,26 +22,26 @@ export function fetchAmtrakData(bos_url: string): void {
               id: feature.id,
               geometry: feature.geometry,
               properties: {
+                ...feature.properties,
                 route: 'Amtrak',
                 'marker-color': '#004080',
                 'marker-symbol': 'rail',
-                status: feature.properties.status || 'IN_TRANSIT_TO',
                 headsign:
                   feature.properties.headsign ||
                   feature.properties.route ||
                   'Amtrak',
-                speed: feature.properties.speed || 0,
                 update_time:
-                  (feature.properties as any).timestamp ||
+                  feature.properties.update_time ||
+                  feature.properties.timestamp ||
                   new Date().toISOString()
               }
             }
 
             const marker = pointToLayer(transformedFeature, latlng)
+            onEachFeature(transformedFeature, marker)
             layerGroups.amtrak.addLayer(marker)
             return marker
           },
-          onEachFeature: onEachFeature as any,
           filter: (feature) => {
             return feature.geometry.type === 'Point'
           }

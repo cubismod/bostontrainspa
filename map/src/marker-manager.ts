@@ -10,7 +10,7 @@ import {
   pointToLayer
 } from './markers'
 import { isTracking } from './tracking'
-import { VehicleFeature } from './types'
+import type { NetworkStats, VehicleFeature } from './types'
 export let currentMarkers: Map<string | number, L.Marker> = new Map()
 const markerToLayerGroup: Map<L.Marker, L.LayerGroup> = new Map()
 const markerFeatureCache: Map<L.Marker, VehicleFeature> = new Map()
@@ -19,6 +19,23 @@ const markerPopupHash = new WeakMap<L.Marker, string>()
 const detachedMarkers: Set<L.Marker> = new Set()
 const reusableNewMarkerIds = new Set<string>()
 let mapRef: L.Map | null = null
+
+/** Summarize the latest position for each MBTA vehicle, including hidden layers. */
+export function getNetworkStats(): NetworkStats {
+  let speedTotal = 0
+  let speedReports = 0
+  for (const { properties } of markerFeatureCache.values()) {
+    const { speed } = properties
+    if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) {
+      speedTotal += speed
+      speedReports++
+    }
+  }
+  return {
+    vehicles: markerFeatureCache.size,
+    averageSpeed: speedReports ? Math.round(speedTotal / speedReports) : null
+  }
+}
 
 export function setMarkerManagerMap(map: L.Map): void {
   mapRef = map
@@ -178,6 +195,7 @@ function getPopupContentHash(feature: VehicleFeature): string {
     p.last_stop,
     p.headsign,
     p.speed,
+    p.approximate_speed,
     p.occupancy_status,
     p.platform_prediction,
     p.platform_code,

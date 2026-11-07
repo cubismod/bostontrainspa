@@ -26,6 +26,8 @@ import {
 } from './popup-sanitizer'
 import { VehicleFeature } from './types'
 import {
+  formatOccupancy,
+  formatVehicleSpeed,
   getRouteBadgeHtml,
   getRouteDisplayName,
   niceStatus,
@@ -660,19 +662,6 @@ export function buildVehiclePopupContent(
 
   const update_time = new Date(feature.properties['update_time'] || Date.now())
 
-  let speed = ''
-  if (
-    feature.properties['speed'] &&
-    feature.properties['status'] != 'STOPPED_AT'
-  ) {
-    speed = sanitizePopupText(`${feature.properties.speed} mph`)
-  }
-
-  let occupancy = ''
-  if (feature.properties['occupancy_status']) {
-    occupancy = sanitizePopupText(feature.properties['occupancy_status'])
-  }
-
   let platform_prediction = ''
   if (
     !feature.properties.stop?.toLowerCase().includes('track') &&
@@ -736,8 +725,10 @@ export function buildVehiclePopupContent(
     ),
     status: niceStatus(feature.properties.status || ''),
     vehicleId: feature?.id ? sanitizePopupText(String(feature.id)) : '',
-    speed,
-    occupancy,
+    speed: formatVehicleSpeed(feature.properties),
+    occupancy: sanitizePopupText(
+      formatOccupancy(feature.properties.occupancy_status)
+    ),
     platform: platform_prediction,
     platformCode:
       feature.properties.status === 'STOPPED_AT'

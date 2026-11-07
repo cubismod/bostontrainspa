@@ -40,4 +40,16 @@ describe('tracking bottom bar layout', () => {
     expect(desktopRules).toContain('--leaflet-bottom-offset')
     expect(css).not.toMatch(/#more-button\s*\{\s*display: none/)
   })
+
+  it('shows active alerts in the desktop sidebar with a full-list link', () => {
+    const html = readFileSync(templatePath, 'utf8')
+    const sidebarAlerts = html.match(
+      /<section\s+[^>]*class="app-sidebar-alerts"[^>]*>[\s\S]*?<\/section>/
+    )?.[0]
+
+    expect(sidebarAlerts).toBeDefined()
+    expect(sidebarAlerts || '').toContain('Service alerts')
+    expect(sidebarAlerts || '').toContain('$store.ui.alerts.filteredItems')
+    expect(sidebarAlerts || '').toContain('href="/alerts/"')
+  })
 })

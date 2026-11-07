@@ -1,3 +1,5 @@
+import type { VehicleFeature } from './types'
+
 export function setCookie(
   name: string,
   value: string,
@@ -30,6 +32,24 @@ export function niceStatus(status: string): string {
     return 'Stopped'
   }
   return status
+}
+
+export function formatVehicleSpeed({
+  speed,
+  status,
+  approximate_speed
+}: VehicleFeature['properties']): string {
+  if (typeof speed !== 'number' || !Number.isFinite(speed) || speed < 0)
+    return ''
+  if (status === 'STOPPED_AT' && speed > 0) return ''
+  return `${approximate_speed ? '≈' : ''}${speed} mph`
+}
+
+export function formatOccupancy(value = ''): string {
+  if (!value || value === 'NO_DATA_AVAILABLE') return ''
+  if (value !== value.toUpperCase()) return value
+  const words = value.toLowerCase().replace(/_/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function return_colors(route: string): string {

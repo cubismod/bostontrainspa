@@ -1,6 +1,10 @@
 {{ define "head" }} {{ partial "app-styles.html" . }} {{ end }} {{ define "main"
 }}
-<div x-data>
+<div
+  x-data="{ sidebarOpen: true }"
+  :data-sidebar-open="sidebarOpen.toString()"
+  class="app-map-workspace"
+>
   <main aria-labelledby="page-title">
     <section class="sr-only" aria-label="About Boston Train Tracker">
       <h1 id="page-title">MBTA Train Tracker for Boston</h1>
@@ -25,6 +29,21 @@
   </main>
   <div class="app-status-bar-surface" aria-hidden="true"></div>
   <header class="app-top-chrome fixed left-0 right-0 top-0 z-[600]">
+    <button
+      class="app-chrome-button app-header-button app-sidebar-toggle"
+      type="button"
+      aria-controls="bottom-menu"
+      :aria-expanded="sidebarOpen.toString()"
+      :aria-label="sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'"
+      :title="sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'"
+      @click="sidebarOpen = !sidebarOpen"
+    >
+      <span
+        class="material-symbols-rounded"
+        aria-hidden="true"
+        x-text="sidebarOpen ? 'left_panel_close' : 'left_panel_open'"
+      ></span>
+    </button>
     <a class="app-brand" href="/" aria-label="Boston Train Tracker home">
       {{ partial "app-brand-mark.html" . }}
     </a>
@@ -60,7 +79,7 @@
       </button>
     </div>
   </header>
-  <div class="fixed inset-0">
+  <div class="app-map-pane fixed inset-0">
     <div
       id="shutdown-banner"
       class="absolute left-0 right-0 z-[700]"
@@ -107,11 +126,101 @@
     >
   </div>
 
-  <nav
+  <aside
     id="bottom-menu"
-    aria-label="Map actions"
+    aria-label="Map controls"
     class="app-bottom-menu fixed z-[1000]"
   >
+    <section class="app-network-panel" aria-labelledby="network-title">
+      <h2 id="network-title">Network overview</h2>
+      <div class="app-network-summary">
+        <div>
+          <strong x-text="$store.ui.networkStats?.vehicles ?? '—'">—</strong>
+          <span>Active MBTA vehicles</span>
+        </div>
+        <a
+          href="/stats/"
+          aria-label="View vehicle statistics"
+          title="View vehicle statistics"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >query_stats</span
+          >
+        </a>
+        <dl class="app-network-metrics">
+          <dt>Avg. reported speed</dt>
+          <dd>
+            <span x-text="$store.ui.networkStats?.averageSpeed ?? '—'">—</span>
+            <small>mph</small>
+          </dd>
+        </dl>
+      </div>
+      <section
+        class="app-sidebar-alerts"
+        aria-labelledby="sidebar-alerts-title"
+      >
+        <div class="app-sidebar-alerts-heading">
+          <h3 id="sidebar-alerts-title">Service alerts</h3>
+          <span role="status" x-text="$store.ui.alerts.filteredItems.length"
+            >0</span
+          >
+        </div>
+        <p class="app-sidebar-alerts-message" x-show="$store.ui.alerts.error">
+          <span class="material-symbols-rounded" aria-hidden="true">error</span>
+          <span x-text="$store.ui.alerts.error"></span>
+        </p>
+        <p
+          class="app-sidebar-alerts-message"
+          x-show="!$store.ui.alerts.error && !$store.ui.alerts.filteredItems.length"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >check_circle</span
+          >
+          <span>No active alerts</span>
+        </p>
+        <ul
+          class="app-sidebar-alert-list"
+          x-show="$store.ui.alerts.filteredItems.length"
+          x-cloak
+        >
+          <template
+            x-for="alert in $store.ui.alerts.filteredItems"
+            :key="alert.id"
+          >
+            <li
+              class="app-alert-card"
+              :class="{ 'app-alert-card--route': alert.routeHighlight }"
+              :style="alert.routeHighlight ? { '--app-alert-route-highlight': alert.routeHighlight } : {}"
+            >
+              <div class="app-alert-content">
+                <div class="app-alert-routes" x-show="alert.routes.length">
+                  <template x-for="route in alert.routes" :key="route.id">
+                    <span
+                      class="app-alert-route-chip"
+                      :style="{ '--app-alert-route-color': route.color }"
+                      x-text="route.label"
+                    ></span>
+                  </template>
+                </div>
+                <span class="app-alert-heading" x-text="alert.header"></span>
+                <span
+                  class="app-alert-updated"
+                  x-show="alert.updatedAt"
+                  x-text="alert.updatedAt"
+                ></span>
+              </div>
+            </li>
+          </template>
+        </ul>
+        <a class="app-sidebar-alerts-all" href="/alerts/">View all alerts</a>
+      </section>
+      <h3 id="transit-layers-title">Transit layers</h3>
+      <div
+        id="desktop-layers"
+        role="group"
+        aria-labelledby="transit-layers-title"
+      ></div>
+    </section>
     <div
       class="app-bottom-status"
       x-show="$store.ui.tracking.stopVisible || $store.ui.modeConflictText"
@@ -208,7 +317,7 @@
       </div>
     </div>
 
-    <div class="app-bottom-actions">
+    <nav class="app-bottom-actions" aria-label="Map actions">
       <button
         id="follow-location"
         class="app-chrome-button app-action-button relative overflow-visible"
@@ -410,8 +519,8 @@
           </a>
         </div>
       </div>
-    </div>
-  </nav>
+    </nav>
+  </aside>
 
   <dialog
     id="info-modal"
