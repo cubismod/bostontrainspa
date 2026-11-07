@@ -82,17 +82,18 @@ const setTrackingDisplay = (
   const statusIcon = 'location_on'
   const statusClass = ''
 
-  const stopPrefix =
-    statusType === 'STOPPED_AT'
-      ? 'Stopped at'
+  const statusText = status
+    ? statusType === 'STOPPED_AT'
+      ? `Stopped at ${status}`
       : statusType === 'INCOMING_AT'
-        ? 'Arriving at'
-        : 'Next stop'
+        ? `Arriving at ${status}`
+        : `${status} is Next`
+    : ''
   const next: TrackingDisplayState = {
     vehicleId: trackedId() || '',
     label,
     labelClasses: state.tracking.labelClasses,
-    statusText: status ? `${stopPrefix} ${status}` : '',
+    statusText,
     statusIcon,
     statusClass,
     statusVisible: Boolean(status),
