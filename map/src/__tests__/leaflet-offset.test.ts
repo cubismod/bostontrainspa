@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   getLeafletBottomOffset,
@@ -55,6 +55,16 @@ describe('syncLeafletBottomOffset', () => {
     expect(
       document.documentElement.style.getPropertyValue('--leaflet-bottom-offset')
     ).toBe('56px')
+  })
+
+  it('leaves the map bottom clear with the desktop sidebar', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    try {
+      syncLeafletBottomOffset()
+      expect(getLeafletBottomOffset()).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('applies inline bottom offset to Leaflet bottom controls', () => {

@@ -40,7 +40,7 @@ import {
   shapesLayerGroups
 } from './layer-groups'
 import { createLoadingSequence } from './loading-overlay'
-import { initLeafletBottomOffset } from './leaflet-offset'
+import { DESKTOP_MAP_QUERY, initLeafletBottomOffset } from './leaflet-offset'
 import { createLocationWatch } from './location-watch'
 import {
   getSavedClustering,
@@ -60,6 +60,7 @@ import {
 } from './map-preferences'
 import {
   currentMarkers,
+  getNetworkStats,
   getVehicleIdForMarker,
   handleMarkerPopupOpen,
   setMarkerManagerMap,
@@ -145,6 +146,8 @@ setMarkerManagerMap(map)
 
 initLeafletBottomOffset()
 
+new ResizeObserver(() => map.invalidateSize()).observe(map.getContainer())
+
 if (!isTouchDevice) {
   L.control
     .zoom({
@@ -154,11 +157,32 @@ if (!isTouchDevice) {
 }
 
 // Track popup open state
-let popupOpen = false
+let openPopup: L.Popup | null = null
 let openPopupMarker: L.Marker | null = null
 let openPopupMarkerId: string | null = null
+const desktopLayout = window.matchMedia(DESKTOP_MAP_QUERY)
+const mapControls = document.getElementById('bottom-menu')
+
+function fitPopupBesideSidebar(): void {
+  if (!openPopup || !mapControls) return
+  const sidebarWidth = desktopLayout.matches ? mapControls.offsetWidth : 0
+  const padding = L.point(openPopup.options.autoPanPaddingTopLeft ?? [16, 5])
+  if (padding.x === sidebarWidth + 16) return
+  openPopup.options.autoPanPaddingTopLeft = L.point(
+    sidebarWidth + 16,
+    padding.y
+  )
+  openPopup.update()
+}
+if (mapControls) {
+  new ResizeObserver(() => {
+    fitPopupBesideSidebar()
+  }).observe(mapControls)
+}
+
 map.on('popupopen', (e) => {
-  popupOpen = true
+  openPopup = e.popup
+  fitPopupBesideSidebar()
   const marker = getPopupSourceMarker(e)
   if (marker) {
     openPopupMarker = marker as L.Marker
@@ -167,7 +191,7 @@ map.on('popupopen', (e) => {
   }
 })
 map.on('popupclose', () => {
-  popupOpen = false
+  openPopup = null
   openPopupMarker = null
   openPopupMarkerId = null
 })
@@ -512,14 +536,10 @@ function processVehicleData(
       return
     }
     loadingSequence.vehiclesLoaded()
-    let featuresArray = getFeaturesArray(data.features)
-    if (featuresArray.length === 0 && data.features) {
-      console.warn(
-        'processVehicleData: features array empty but data.features present'
-      )
-      return
-    }
-    featuresArray = getFreshVehicleFeatures(featuresArray)
+    if (!data.features) return
+    const featuresArray = getFreshVehicleFeatures(
+      getFeaturesArray(data.features)
+    )
     updateVehicleFeatures(featuresArray)
     latestFeatures = featuresArray
     setCountsPrideVehicles(
@@ -528,7 +548,8 @@ function processVehicleData(
     )
 
     // Tracking must be able to detach a marker, including on the first feed.
-    updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)
+    updateMarkers(featuresArray, openPopupMarkerId)
+    getUiStoreState().networkStats = getNetworkStats()
 
     const request = requestedVehicleTracking.resolve(featuresArray)
     if (request.id) {
@@ -565,10 +586,10 @@ function processVehicleData(
     }
 
     const pausePopupUpdates = shouldPausePopupUpdates({
-      popupOpen,
+      popupOpen: Boolean(openPopup),
       isTracking: Boolean(trackedId())
     })
-    if (!pausePopupUpdates && popupOpen && openPopupMarker) {
+    if (!pausePopupUpdates && openPopupMarker) {
       handleMarkerPopupOpen(openPopupMarker)
     }
     try {
@@ -990,25 +1011,31 @@ if (anyShapesOn) {
 
 let overlayControl: L.Control.Layers | null = null
 let suppressOverlayEvents = false
+const desktopLayers = document.getElementById('desktop-layers')
 function rebuildOverlayControl() {
   if (overlayControl) {
+    map.off('click', overlayControl.collapse, overlayControl)
     map.removeControl(overlayControl)
     overlayControl = null
   }
   const overlayMaps = createOverlayMaps(layerGroups, shapesLayerGroups)
   overlayControl = L.control.layers({}, overlayMaps, {
     position: 'topright',
-    collapsed: true
+    collapsed: !desktopLayout.matches
   })
   overlayControl.addTo(map)
-  const toggle = overlayControl
-    .getContainer()
-    ?.querySelector('.leaflet-control-layers-toggle')
+  const container = overlayControl.getContainer()
+  if (desktopLayout.matches && container && desktopLayers) {
+    container.removeAttribute('aria-haspopup')
+    desktopLayers.append(container)
+  }
+  const toggle = container?.querySelector('.leaflet-control-layers-toggle')
   toggle?.setAttribute('aria-label', 'Transit layers')
   toggle?.setAttribute('title', 'Transit layers')
 }
 
 rebuildOverlayControl()
+desktopLayout.addEventListener('change', rebuildOverlayControl)
 
 hookZoom(map, () => latestFeatures)
 
@@ -1049,7 +1076,7 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
   }
 
   // Lazy-load Amtrak data when layer is enabled
-  if (layerName === '🚄 Amtrak' && isVisible) {
+  if (layerKey === 'vehicles-amtrak' && isVisible) {
     import('./amtrak')
       .then((mod) => mod.fetchAmtrakData(bos_url))
       .catch((e) => {

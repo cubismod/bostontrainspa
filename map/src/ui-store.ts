@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs'
+import type { NetworkStats } from './types'
 
 import { APP_THEME_PRESET_GROUPS } from './app-theme'
 import {
@@ -111,6 +112,7 @@ export interface UiStoreState {
     classes: string
   }
   tracking: TrackingDisplayState
+  networkStats: NetworkStats | null
   followLocationActive: boolean
   modeConflictText: string
   mapLoadingOverlayVisible: boolean
@@ -341,6 +343,7 @@ export function createUiStoreState(): UiStoreState {
       classes: sseClassesByState.connecting
     },
     tracking: { ...defaultTracking },
+    networkStats: null,
     followLocationActive: false,
     modeConflictText: '',
     mapLoadingOverlayVisible: true,

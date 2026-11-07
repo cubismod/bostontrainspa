@@ -1,3 +1,8 @@
+export interface NetworkStats {
+  vehicles: number
+  averageSpeed: number | null
+}
+
 export interface VehicleFeature {
   id?: string | number
   geometry: {

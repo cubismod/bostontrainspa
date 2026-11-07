@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   currentMarkers,
+  getNetworkStats,
   handleMarkerPopupOpen,
   updateMarkers
 } from '../marker-manager'
@@ -26,11 +27,39 @@ const feature = (
   }
 })
 
-describe('marker popup refresh', () => {
-  beforeEach(() => {
-    currentMarkers.clear()
-  })
+beforeEach(() => updateMarkers([]))
 
+describe('network summary', () => {
+  it('counts individual vehicles and averages only reported speeds, including zero', () => {
+    updateMarkers([
+      feature({ speed: 33 }),
+      { ...feature({ status: 'STOPPED_AT', speed: 0 }), id: 'veh-2' },
+      {
+        ...feature({ route: 'Blue', status: 'INCOMING_AT', speed: undefined }),
+        id: 'veh-3'
+      },
+      {
+        ...feature({ route: undefined, status: undefined, speed: -1 }),
+        id: 'veh-4'
+      },
+      { ...feature({ 'marker-symbol': 'building' }), id: 'stop-1' }
+    ])
+    expect(getNetworkStats()).toEqual({
+      vehicles: 4,
+      averageSpeed: 17
+    })
+    updateMarkers([
+      feature({ speed: 33 }),
+      feature({ status: 'STOPPED_AT', speed: undefined })
+    ])
+    expect(getNetworkStats()).toEqual({
+      vehicles: 1,
+      averageSpeed: null
+    })
+  })
+})
+
+describe('marker popup refresh', () => {
   it('refreshes an existing popup when its previous stop changes', () => {
     updateMarkers([
       feature({ stop: 'Park Street', last_stop: 'Downtown Crossing' })
@@ -63,10 +92,6 @@ describe('marker popup refresh', () => {
 })
 
 describe('marker icon update optimization', () => {
-  beforeEach(() => {
-    currentMarkers.clear()
-  })
-
   it('does not call setIcon when icon is unchanged', () => {
     updateMarkers([feature()])
     const marker = currentMarkers.get('veh-1')!
@@ -89,10 +114,6 @@ describe('marker icon update optimization', () => {
 })
 
 describe('popup content update optimization', () => {
-  beforeEach(() => {
-    currentMarkers.clear()
-  })
-
   it('does not call setPopupContent when feature is unchanged', () => {
     updateMarkers([feature()])
     const marker = currentMarkers.get('veh-1')!
