@@ -312,6 +312,21 @@ describe('app chrome bindings', () => {
     expect(readStyles()).toContain('.app-alerts-sort-direction')
   })
 
+  it('uses the selected accent theme throughout the shutdown section', () => {
+    const styles = readStyles()
+    const summaryRule = styles.match(
+      /\.app-shutdowns-summary\s*\{([^}]*)\}/
+    )?.[1]
+    const itemAccentRule = styles.match(
+      /\.app-shutdowns-item::before\s*\{([^}]*)\}/
+    )?.[1]
+    const linkRule = styles.match(/\.app-shutdowns-link\s*\{([^}]*)\}/)?.[1]
+
+    expect(summaryRule).toMatch(/var\(--app-theme-rgb\)/)
+    expect(itemAccentRule).toContain('var(--app-theme-accent-surface)')
+    expect(linkRule).toContain('var(--app-theme-color)')
+  })
+
   it('lets the desktop alerts dialog use nearly the full viewport height', () => {
     const styles = readStyles()
     const desktopRule = styles.match(
