@@ -20,6 +20,8 @@ The app may set the following cookies:
 - `layer-visibility`: remembers which map layers are shown or hidden.
 - `follow-location`: remembers whether the follow-location control is enabled.
 - `tracked-vehicle-id`: temporarily remembers the vehicle you chose to follow so the app can offer to resume tracking.
+- `a11y-mode`: remembers whether accessibility mode is on.
+- `a11y-reduce-motion`, `a11y-high-contrast`, `a11y-larger-text`, `a11y-strong-focus`, `a11y-reduce-transparency`: remember an individual accessibility option you set. These are only set when you change an option by hand.
 
 These cookies are set by Boston Train Tracker and are used only to provide the preferences and map behavior described above.
 

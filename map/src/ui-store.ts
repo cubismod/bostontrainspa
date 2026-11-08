@@ -9,6 +9,7 @@ import {
   type AlertSortKey
 } from './alerts'
 import { getRouteDisplayName } from './utils'
+import type { A11yOptionState } from './accessibility'
 
 export type SseState = 'streaming' | 'connecting' | 'offline'
 
@@ -121,6 +122,8 @@ export interface UiStoreState {
   clusteringToggleLabel: string
   betaActive: boolean
   betaToggleLabel: string
+  a11yMode: boolean
+  a11yOptions: A11yOptionState
   randomTrackingActive: boolean
   randomTrackingToggleLabel: string
   themePresetGroups: typeof APP_THEME_PRESET_GROUPS
@@ -352,6 +355,14 @@ export function createUiStoreState(): UiStoreState {
     clusteringToggleLabel: 'Disable Clustering',
     betaActive: false,
     betaToggleLabel: 'Enable Beta',
+    a11yMode: false,
+    a11yOptions: {
+      reduceMotion: false,
+      highContrast: false,
+      largerText: false,
+      strongFocus: false,
+      reduceTransparency: false
+    },
     randomTrackingActive: false,
     randomTrackingToggleLabel: 'Random',
     themePresetGroups: APP_THEME_PRESET_GROUPS,
@@ -547,6 +558,24 @@ export function setBetaToggleLabel(
 export function setBetaActive(state: UiStoreState, active: boolean): boolean {
   if (state.betaActive === active) return false
   state.betaActive = active
+  return true
+}
+
+export function setAccessibilityState(
+  state: UiStoreState,
+  mode: boolean,
+  options: A11yOptionState
+): boolean {
+  const changed =
+    state.a11yMode !== mode ||
+    Object.keys(options).some(
+      (key) =>
+        state.a11yOptions[key as keyof A11yOptionState] !==
+        options[key as keyof A11yOptionState]
+    )
+  if (!changed) return false
+  state.a11yMode = mode
+  state.a11yOptions = { ...options }
   return true
 }
 

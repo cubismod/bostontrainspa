@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from './accessibility'
+
 interface RowSnapshot {
   top: number
   values: Map<string, string>
@@ -99,7 +101,7 @@ export function initNearbyAnimations(root: HTMLElement): {
     if (frame !== undefined) cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => {
       frame = undefined
-      refresh(!motion?.matches)
+      refresh(!prefersReducedMotion())
     })
   })
   const stop = (): void => {

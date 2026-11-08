@@ -216,6 +216,12 @@ describe('app chrome bindings', () => {
     expect(html).toContain('id="use-openstreetmap"')
     expect(html).toContain('id="use-hybrid"')
     expect(html).toContain('id="use-outdoor"')
+    expect(html).toContain('id="toggle-a11y-mode"')
+    expect(html).toContain('id="toggle-a11y-reduce-motion"')
+    expect(html).toContain('id="toggle-a11y-high-contrast"')
+    expect(html).toContain('id="toggle-a11y-larger-text"')
+    expect(html).toContain('id="toggle-a11y-strong-focus"')
+    expect(html).toContain('id="toggle-a11y-reduce-transparency"')
     expect(html).not.toContain('display-modal-backdrop')
   })
 

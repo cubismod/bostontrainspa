@@ -707,6 +707,162 @@
               </div>
             </div>
           </section>
+
+          <section class="app-settings-section">
+            <h3 class="app-modal-section-title">Accessibility</h3>
+            <p class="mt-1 text-xs leading-5 text-slate-400">
+              Turning the mode on or off resets every option below.
+            </p>
+            <div class="app-settings-list">
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p
+                    id="a11y-label-mode"
+                    class="text-sm font-medium text-slate-100"
+                  >
+                    Accessibility mode
+                  </p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Turn on every option below.
+                  </p>
+                </div>
+                <button
+                  id="toggle-a11y-mode"
+                  class="app-setting-control"
+                  aria-labelledby="a11y-label-mode"
+                  :aria-pressed="$store.ui.a11yMode.toString()"
+                  type="button"
+                >
+                  <span x-text="$store.ui.a11yMode ? 'On' : 'Off'">Off</span>
+                </button>
+              </div>
+
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p
+                    id="a11y-label-reduce-motion"
+                    class="text-sm font-medium text-slate-100"
+                  >
+                    Reduce motion
+                  </p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Stop map pans, zooms, and fades from animating.
+                  </p>
+                </div>
+                <button
+                  id="toggle-a11y-reduce-motion"
+                  class="app-setting-control"
+                  aria-labelledby="a11y-label-reduce-motion"
+                  :aria-pressed="$store.ui.a11yOptions.reduceMotion.toString()"
+                  type="button"
+                >
+                  <span
+                    x-text="$store.ui.a11yOptions.reduceMotion ? 'On' : 'Off'"
+                    >Off</span
+                  >
+                </button>
+              </div>
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p
+                    id="a11y-label-high-contrast"
+                    class="text-sm font-medium text-slate-100"
+                  >
+                    High contrast
+                  </p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Use black surfaces, white text, and stronger borders.
+                  </p>
+                </div>
+                <button
+                  id="toggle-a11y-high-contrast"
+                  class="app-setting-control"
+                  aria-labelledby="a11y-label-high-contrast"
+                  :aria-pressed="$store.ui.a11yOptions.highContrast.toString()"
+                  type="button"
+                >
+                  <span
+                    x-text="$store.ui.a11yOptions.highContrast ? 'On' : 'Off'"
+                    >Off</span
+                  >
+                </button>
+              </div>
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p
+                    id="a11y-label-larger-text"
+                    class="text-sm font-medium text-slate-100"
+                  >
+                    Larger text
+                  </p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Scale up text across the app.
+                  </p>
+                </div>
+                <button
+                  id="toggle-a11y-larger-text"
+                  class="app-setting-control"
+                  aria-labelledby="a11y-label-larger-text"
+                  :aria-pressed="$store.ui.a11yOptions.largerText.toString()"
+                  type="button"
+                >
+                  <span x-text="$store.ui.a11yOptions.largerText ? 'On' : 'Off'"
+                    >Off</span
+                  >
+                </button>
+              </div>
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p
+                    id="a11y-label-strong-focus"
+                    class="text-sm font-medium text-slate-100"
+                  >
+                    Stronger focus outlines
+                  </p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Draw thicker outlines around the focused control.
+                  </p>
+                </div>
+                <button
+                  id="toggle-a11y-strong-focus"
+                  class="app-setting-control"
+                  aria-labelledby="a11y-label-strong-focus"
+                  :aria-pressed="$store.ui.a11yOptions.strongFocus.toString()"
+                  type="button"
+                >
+                  <span
+                    x-text="$store.ui.a11yOptions.strongFocus ? 'On' : 'Off'"
+                    >Off</span
+                  >
+                </button>
+              </div>
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <p
+                    id="a11y-label-reduce-transparency"
+                    class="text-sm font-medium text-slate-100"
+                  >
+                    Reduce transparency
+                  </p>
+                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Replace blurred and translucent surfaces with solid ones.
+                  </p>
+                </div>
+                <button
+                  id="toggle-a11y-reduce-transparency"
+                  class="app-setting-control"
+                  aria-labelledby="a11y-label-reduce-transparency"
+                  :aria-pressed="$store.ui.a11yOptions.reduceTransparency.toString()"
+                  type="button"
+                >
+                  <span
+                    x-text="$store.ui.a11yOptions.reduceTransparency ? 'On' : 'Off'"
+                    >Off</span
+                  >
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>
