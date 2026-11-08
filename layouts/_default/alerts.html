@@ -222,24 +222,39 @@
             </summary>
             <ul class="app-shutdowns-list">
               <template
-                x-for="shutdown in $store.ui.banner.shutdowns"
-                :key="shutdown.id"
+                x-for="group in $store.ui.banner.shutdownGroups"
+                :key="group.line"
               >
-                <li class="app-shutdowns-item app-alert-card alerts-card">
-                  <p class="app-alert-heading" x-text="shutdown.message"></p>
-                  <template x-if="shutdown.link">
-                    <a
-                      class="app-shutdowns-link"
-                      :href="shutdown.link"
-                      target="_blank"
-                      rel="noopener"
+                <li class="app-shutdowns-group">
+                  <h3 class="app-shutdowns-line" x-text="group.line"></h3>
+                  <ul class="app-shutdowns-notices">
+                    <template
+                      x-for="shutdown in group.notices"
+                      :key="shutdown.id"
                     >
-                      More details on mbta.com
-                      <span class="material-symbols-rounded" aria-hidden="true"
-                        >open_in_new</span
-                      >
-                    </a>
-                  </template>
+                      <li class="app-shutdowns-item app-alert-card alerts-card">
+                        <p
+                          class="app-alert-heading"
+                          x-text="shutdown.detail"
+                        ></p>
+                        <template x-if="shutdown.link">
+                          <a
+                            class="app-shutdowns-link"
+                            :href="shutdown.link"
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            More details on mbta.com
+                            <span
+                              class="material-symbols-rounded"
+                              aria-hidden="true"
+                              >open_in_new</span
+                            >
+                          </a>
+                        </template>
+                      </li>
+                    </template>
+                  </ul>
                 </li>
               </template>
             </ul>

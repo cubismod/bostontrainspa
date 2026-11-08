@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs'
 import type { ShutdownEvent } from './banner'
+import { groupShutdownsByLine, type ShutdownLineGroup } from './shutdown-groups'
 
 import { APP_THEME_PRESET_GROUPS } from './app-theme'
 import {
@@ -149,6 +150,7 @@ export interface UiStoreState {
   banner: {
     messages: string[]
     shutdowns: ShutdownEvent[]
+    readonly shutdownGroups: ShutdownLineGroup[]
     visible: boolean
     hasActive: boolean
   }
@@ -376,6 +378,9 @@ export function createUiStoreState(): UiStoreState {
     banner: {
       messages: [],
       shutdowns: [],
+      get shutdownGroups() {
+        return groupShutdownsByLine(this.shutdowns)
+      },
       visible: false,
       hasActive: false
     }

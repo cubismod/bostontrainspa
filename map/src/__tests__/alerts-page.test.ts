@@ -664,6 +664,24 @@ describe('alerts page markup', () => {
     }
   })
 
+  it('renders the /alerts/ shutdowns grouped by line with the page card class', () => {
+    const template = readFileSync(
+      resolve(process.cwd(), '../layouts/_default/alerts.html'),
+      'utf8'
+    )
+
+    expect(template).toContain(
+      'x-for="group in $store.ui.banner.shutdownGroups"'
+    )
+    expect(template).toContain('class="app-shutdowns-line"')
+    expect(template).toContain('x-for="shutdown in group.notices"')
+    expect(template).toContain('x-text="shutdown.detail"')
+    expect(template).toContain('app-shutdowns-item app-alert-card alerts-card')
+    expect(template).not.toContain(
+      'x-for="shutdown in $store.ui.banner.shutdowns"'
+    )
+  })
+
   it('does not repeat service-effect or mode labels on alert cards', () => {
     const template = readTemplate()
     expect(template).not.toContain('alerts-card-subtitle')

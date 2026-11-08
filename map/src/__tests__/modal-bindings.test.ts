@@ -296,6 +296,72 @@ describe('app chrome bindings', () => {
     }
   })
 
+  it('groups shutdowns under line headings with notices stacked inside each group', async () => {
+    const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const root = document.createElement('div')
+    root.setAttribute('x-data', '')
+    root.append(
+      document.importNode(parsed.getElementById('alerts-list')!, true)
+    )
+    const state = createUiStoreState()
+    state.banner.shutdowns = [
+      {
+        id: 'franklin-nov6',
+        message: 'Franklin/Foxboro Line: Shuttle buses Nov 6.',
+        start: '2026-11-06T00:00:00-05:00',
+        end: '2026-11-07T03:00:00-05:00'
+      },
+      {
+        id: 'green-nov7',
+        message: 'Green Line: All branches suspended Nov 7-15.',
+        start: '2026-11-07T00:00:00-05:00',
+        end: '2026-11-16T03:00:00-05:00'
+      },
+      {
+        id: 'franklin-nov9',
+        message: 'Franklin/Foxboro Line: Shuttle buses Nov 9.',
+        start: '2026-11-09T00:00:00-05:00',
+        end: '2026-11-10T03:00:00-05:00'
+      }
+    ]
+    Alpine.store('ui', state)
+    document.body.append(root)
+
+    try {
+      Alpine.initTree(root)
+      await Alpine.nextTick()
+
+      const groups = [
+        ...root.querySelectorAll<HTMLElement>('.app-shutdowns-group')
+      ]
+      expect(
+        groups.map((group) =>
+          group.querySelector('.app-shutdowns-line')?.textContent?.trim()
+        )
+      ).toEqual(['Franklin/Foxboro Line', 'Green Line'])
+      expect(groups[0].querySelectorAll('.app-shutdowns-item')).toHaveLength(2)
+      expect(
+        [...groups[0].querySelectorAll('.app-alert-heading')].map((heading) =>
+          heading.textContent?.trim()
+        )
+      ).toEqual(['Shuttle buses Nov 6.', 'Shuttle buses Nov 9.'])
+      expect(groups[1].textContent).not.toContain('Green Line:')
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
+  })
+
+  it('lays shutdown groups out in a responsive grid that stacks on narrow screens', () => {
+    const styles = readStyles()
+    const listRule = styles.match(/\.app-shutdowns-list\s*\{([^}]*)\}/)?.[1]
+
+    expect(listRule).toContain('grid-template-columns: repeat(auto-fit')
+    expect(listRule).toContain('minmax(min(100%, 18rem), 1fr)')
+    expect(styles).toMatch(/\.app-shutdowns-line\s*\{/)
+    expect(styles).toMatch(/\.app-shutdowns-notices\s*\{/)
+  })
+
   it('defines alert sorting controls', () => {
     const html = readTemplate()
 
