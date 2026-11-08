@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  fetchUpcomingShutdowns,
+  fetchOngoingShutdowns,
   hasUndismissedShutdowns,
   initBanner,
-  getUpcomingShutdowns,
+  getOngoingShutdowns,
   type ShutdownEvent
 } from '../banner'
 
@@ -17,16 +17,22 @@ const shutdowns: ShutdownEvent[] = [
   }
 ]
 
-describe('upcoming shutdowns', () => {
+describe('ongoing shutdowns', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('keeps active and future changes, removes ended or invalid events, and sorts by start', () => {
+  it('keeps only ongoing changes, removes ended or invalid events, and sorts by start', () => {
     const active = {
       id: 'active',
       message: 'Active service change',
       start: '2026-11-07T00:00:00-05:00',
+      end: '2026-11-16T03:00:00-05:00'
+    }
+    const activeLater = {
+      id: 'active-later',
+      message: 'Later active service change',
+      start: '2026-11-07T06:00:00-05:00',
       end: '2026-11-16T03:00:00-05:00'
     }
     const future = {
@@ -49,18 +55,24 @@ describe('upcoming shutdowns', () => {
     }
 
     expect(
-      getUpcomingShutdowns(
-        [future, invalid, ended, active] satisfies ShutdownEvent[],
+      getOngoingShutdowns(
+        [future, invalid, ended, activeLater, active] satisfies ShutdownEvent[],
         Date.parse('2026-11-07T12:00:00-05:00')
       )
-    ).toEqual([active, future])
+    ).toEqual([active, activeLater])
   })
 
-  it('loads the shutdown data endpoint and returns only current or future items', async () => {
+  it('loads the shutdown data endpoint and returns only ongoing items', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
         shutdowns: [
+          {
+            id: 'ongoing',
+            message: 'Ongoing service change',
+            start: '2026-11-07T00:00:00-05:00',
+            end: '2026-11-16T03:00:00-05:00'
+          },
           {
             id: 'future',
             message: 'Future service change',
@@ -79,8 +91,8 @@ describe('upcoming shutdowns', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(
-      fetchUpcomingShutdowns(Date.parse('2026-11-07T12:00:00-05:00'))
-    ).resolves.toMatchObject([{ id: 'future' }])
+      fetchOngoingShutdowns(Date.parse('2026-11-07T12:00:00-05:00'))
+    ).resolves.toMatchObject([{ id: 'ongoing' }])
     expect(fetchMock).toHaveBeenCalledWith('/data/shutdowns.json')
   })
 })

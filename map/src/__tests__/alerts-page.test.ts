@@ -611,7 +611,7 @@ describe('alerts page markup', () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
-  it('renders upcoming shutdown notices in a collapsed, linked disclosure', async () => {
+  it('renders ongoing shutdown notices in a collapsed, linked disclosure', async () => {
     readStore()
     const uiState = Alpine.store<ReturnType<typeof createUiStoreState>>('ui')
     const root = mountPage()
@@ -623,10 +623,10 @@ describe('alerts page markup', () => {
 
       uiState.banner.shutdowns = [
         {
-          id: 'red-line-nov20',
-          message: 'Red Line service change Nov 20-22.',
-          start: '2026-11-20T00:00:00-05:00',
-          end: '2026-11-23T03:00:00-05:00',
+          id: 'red-line-nov7',
+          message: 'Red Line service change Nov 7-15.',
+          start: '2026-11-07T00:00:00-05:00',
+          end: '2026-11-16T03:00:00-05:00',
           link: 'https://www.mbta.com/planned-work'
         }
       ]
@@ -637,7 +637,7 @@ describe('alerts page markup', () => {
       expect(disclosure).not.toBeNull()
       expect(disclosure?.open).toBe(false)
       expect(disclosure?.textContent).toContain(
-        'Red Line service change Nov 20-22.'
+        'Red Line service change Nov 7-15.'
       )
       expect(
         disclosure?.querySelector('.app-shutdowns-link')?.getAttribute('href')

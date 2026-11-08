@@ -13,8 +13,8 @@ interface ShutdownData {
   shutdowns: ShutdownEvent[]
 }
 
-/** Returns valid shutdowns that are active or scheduled to start later. */
-export function getUpcomingShutdowns(
+/** Returns valid shutdowns currently in progress. */
+export function getOngoingShutdowns(
   events: ShutdownEvent[],
   now = Date.now()
 ): ShutdownEvent[] {
@@ -22,20 +22,25 @@ export function getUpcomingShutdowns(
     .filter((event) => {
       const start = Date.parse(event.start)
       const end = Date.parse(event.end)
-      return Number.isFinite(start) && Number.isFinite(end) && end > now
+      return (
+        Number.isFinite(start) &&
+        Number.isFinite(end) &&
+        start <= now &&
+        end > now
+      )
     })
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
 }
 
-/** Fetches current and upcoming shutdowns, failing soft when unavailable. */
-export async function fetchUpcomingShutdowns(
+/** Fetches ongoing shutdowns, failing soft when unavailable. */
+export async function fetchOngoingShutdowns(
   now = Date.now()
 ): Promise<ShutdownEvent[]> {
   try {
     const response = await fetch(SHUTDOWNS_URL)
     if (!response.ok) return []
     const data = (await response.json()) as ShutdownData
-    return getUpcomingShutdowns(
+    return getOngoingShutdowns(
       Array.isArray(data.shutdowns) ? data.shutdowns : [],
       now
     )
@@ -114,7 +119,7 @@ function configureTicker(track: HTMLElement): void {
 
 export async function initBanner(): Promise<void> {
   const state = getUiStoreState()
-  const shutdowns = await fetchUpcomingShutdowns()
+  const shutdowns = await fetchOngoingShutdowns()
   state.banner.shutdowns = shutdowns
   const active = shutdowns.filter(isActive)
   if (active.length === 0) return
