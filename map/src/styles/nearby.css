@@ -130,10 +130,6 @@ body:has(.nearby-page) {
   .nearby-panel .app-nearby-headsign {
     flex-basis: 100%;
   }
-
-  .nearby-panel .nearby-details {
-    margin-top: 3rem;
-  }
 }
 
 .nearby-load-more {
@@ -174,22 +170,9 @@ body:has(.nearby-page) {
 }
 
 @media (min-width: 960px) {
-  .nearby-panel .nearby-item {
-    grid-template-columns: var(--nearby-columns);
-    column-gap: 0.75rem;
-  }
-
-  .nearby-panel .nearby-row {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .nearby-panel .nearby-details {
-    grid-column: 4;
-    grid-row: 1;
-    justify-self: center;
-    margin: 0.375rem 0 0;
-    transform: translateX(4.5rem);
+  .nearby-panel .nearby-details-body,
+  .nearby-panel .nearby-details-track {
+    margin-inline: 0.5rem;
   }
 
   .nearby-panel {
@@ -249,6 +232,7 @@ body:has(.nearby-page) {
   }
   .nearby-panel .app-nearby-stop-name {
     grid-column: 4;
+    align-self: stretch;
   }
   .nearby-panel .app-nearby-eta {
     grid-column: 5;

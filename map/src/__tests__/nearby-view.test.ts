@@ -11,11 +11,11 @@ describe('nearby live clock', () => {
     document.body.innerHTML = ''
   })
 
-  it('renders frequent buses without map selection while keeping Silver Line selectable', async () => {
-    const root = document.createElement('main')
-    document.body.append(root)
+  it('expands frequent-bus rows and keeps map tracking in the details action', async () => {
+    const viewRoot = document.createElement('main')
+    document.body.append(viewRoot)
     const view = createNearbyView(
-      root,
+      viewRoot,
       () =>
         ['39', 'SL1', 'Red'].map((route) => ({
           id: route,
@@ -27,44 +27,50 @@ describe('nearby live clock', () => {
     )
     view.start({ lat: 42.36, lng: -71.06 })
     view.stop()
+
     const parsed = new DOMParser().parseFromString(
       readFileSync('../layouts/partials/nearby-list.html', 'utf8'),
       'text/html'
     )
-    const template = parsed.querySelector('template')!
-    const vehicles = getUiStoreState().nearbyVehicles
+    const list = document.importNode(
+      parsed.getElementById('nearby-list')!,
+      true
+    )
+    const root = document.createElement('div')
+    root.setAttribute('x-data', '')
+    root.append(list)
+    document.body.append(root)
+    Alpine.store('ui', getUiStoreState())
+    Alpine.initTree(root)
+    await Alpine.nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
     const select = vi.fn()
     root.addEventListener('click', (event) => {
       if ((event.target as HTMLElement).closest('[data-vehicle-id]')) select()
     })
-    for (const vehicle of vehicles) {
-      const row = document.importNode(
-        template.content.querySelector('button')!,
-        true
+    for (const vehicle of getUiStoreState().nearbyVehicles) {
+      const item = root.querySelector<HTMLElement>(
+        `[data-vehicle-key="${vehicle.id}"]`
+      )!
+      const row = item.querySelector<HTMLElement>('summary.nearby-row')!
+      expect(row.hasAttribute('data-vehicle-id')).toBe(false)
+      row.click()
+      expect((item as HTMLDetailsElement).open).toBe(true)
+      const track = item.querySelector<HTMLButtonElement>(
+        'button[data-vehicle-id]'
       )
-      row.setAttribute('x-data', JSON.stringify({ v: vehicle }))
-      root.append(row)
-      try {
-        Alpine.initTree(row)
-        await Alpine.nextTick()
-        const isBus = vehicle.route === '39'
-        expect(row.disabled).toBe(isBus)
-        expect(row.dataset.vehicleId).toBe(isBus ? undefined : vehicle.id)
-        if (isBus) {
-          expect(row.getAttribute('aria-label')).toContain(
-            'unavailable on the map'
-          )
-          row.click()
-          expect(select).not.toHaveBeenCalled()
-        } else {
-          row.click()
-          expect(select).toHaveBeenCalled()
-        }
-      } finally {
-        Alpine.destroyTree(row)
-        row.remove()
+      if (vehicle.route === '39') {
+        expect(track).toBeNull()
+        expect(select).not.toHaveBeenCalled()
+      } else {
+        expect(track?.dataset.vehicleId).toBe(vehicle.id)
+        track!.click()
+        expect(select).toHaveBeenCalled()
       }
     }
+    Alpine.destroyTree(root)
+    viewRoot.remove()
   })
 
   it('shows Boston time immediately, ticks without vehicle data and stops with the view', () => {
@@ -89,7 +95,7 @@ describe('nearby live clock', () => {
   })
 })
 
-describe('nearby additional info disclosure', () => {
+describe('nearby row disclosure', () => {
   afterEach(() => {
     document.body.innerHTML = ''
   })
@@ -152,7 +158,7 @@ describe('nearby additional info disclosure', () => {
     Alpine.destroyTree(root)
   })
 
-  it('renders a collapsed disclosure with vehicle ID, stop ID and platform name', async () => {
+  it('expands vehicle details from the whole row without an info icon', async () => {
     const root = await renderRows([
       {
         ...base,
@@ -163,21 +169,26 @@ describe('nearby additional info disclosure', () => {
         platformName: 'Track 1'
       }
     ])
-    const details = root.querySelector<HTMLDetailsElement>('.nearby-details')!
-    expect(details.open).toBe(false)
-    expect(details.querySelector('summary')?.textContent).toContain(
-      'Vehicle details'
-    )
-    const text = details.querySelector('.nearby-details-body')!.textContent
+    const item = root.querySelector<HTMLDetailsElement>('.nearby-item')!
+    const summary = item.querySelector<HTMLElement>('summary.nearby-row')!
+    expect(item.open).toBe(false)
+    expect(
+      [...summary.querySelectorAll('.material-symbols-rounded')].some(
+        (icon) => icon.textContent?.trim() === 'info'
+      )
+    ).toBe(false)
+    expect(summary.textContent).not.toContain('Vehicle details')
+    expect(summary.hasAttribute('data-vehicle-id')).toBe(false)
+    summary.click()
+    expect(item.open).toBe(true)
+    const text = item.querySelector('.nearby-details-body')!.textContent
     expect(text).toContain('Vehicle ID')
     expect(text).toContain('R-123')
     expect(text).toContain('Stop ID')
     expect(text).toContain('place-pktrm')
     expect(text).toContain('Platform name')
     expect(text).toContain('Track 1')
-    const item = root.querySelector<HTMLElement>('[data-vehicle-key]')!
-    expect(item.querySelector('button.nearby-row')).not.toBeNull()
-    expect(item.contains(details)).toBe(true)
+    expect(item.querySelector('button[data-vehicle-id]')).not.toBeNull()
     Alpine.destroyTree(root)
   })
 

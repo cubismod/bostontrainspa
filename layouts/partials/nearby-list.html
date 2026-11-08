@@ -9,13 +9,10 @@
     No vehicles available yet
   </p>
   <template x-for="v in $store.ui.nearbyVehicles" :key="v.id">
-    <div class="nearby-item" :data-vehicle-key="v.id">
-      <button
-        type="button"
+    <details class="nearby-item" :data-vehicle-key="v.id">
+      <summary
         class="nearby-row"
-        :disabled="v.canTrackOnMap === false"
-        :aria-label="`${v.canTrackOnMap === false ? 'Bus' : 'Track'} ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}${v.canTrackOnMap === false ? ', unavailable on the map' : ''}`"
-        :data-vehicle-id="v.canTrackOnMap === false ? null : v.id"
+        :aria-label="`${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}. Show vehicle details`"
         :data-lat="v.lat"
         :data-lng="v.lng"
       >
@@ -88,31 +85,36 @@
             x-text="v.speed + ' mph'"
           ></span>
         </span>
-      </button>
-      <details class="nearby-details">
-        <summary class="nearby-details-summary">
-          <span class="material-symbols-rounded" aria-hidden="true">info</span>
-          <span class="sr-only">Vehicle details</span>
-        </summary>
-        <dl class="nearby-details-body">
+      </summary>
+      <dl class="nearby-details-body">
+        <div>
+          <dt>Vehicle ID</dt>
+          <dd x-text="v.id"></dd>
+        </div>
+        <template x-if="v.stopId">
           <div>
-            <dt>Vehicle ID</dt>
-            <dd x-text="v.id"></dd>
+            <dt>Stop ID</dt>
+            <dd x-text="v.stopId"></dd>
           </div>
-          <template x-if="v.stopId">
-            <div>
-              <dt>Stop ID</dt>
-              <dd x-text="v.stopId"></dd>
-            </div>
-          </template>
-          <template x-if="v.platformName">
-            <div>
-              <dt>Platform name</dt>
-              <dd x-text="v.platformName"></dd>
-            </div>
-          </template>
-        </dl>
-      </details>
-    </div>
+        </template>
+        <template x-if="v.platformName">
+          <div>
+            <dt>Platform name</dt>
+            <dd x-text="v.platformName"></dd>
+          </div>
+        </template>
+      </dl>
+      <template x-if="v.canTrackOnMap !== false">
+        <button
+          type="button"
+          class="nearby-details-track"
+          :data-vehicle-id="v.id"
+          :data-lat="v.lat"
+          :data-lng="v.lng"
+        >
+          Track on map
+        </button>
+      </template>
+    </details>
   </template>
 </div>

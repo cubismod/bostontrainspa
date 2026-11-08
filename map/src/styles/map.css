@@ -1976,8 +1976,7 @@ body:has(.app-policy-page) {
 }
 
 .nearby-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: block;
   border-bottom: 1px solid var(--app-chrome-border);
 }
 
@@ -1986,8 +1985,6 @@ body:has(.app-policy-page) {
 }
 
 .nearby-row {
-  grid-column: 1;
-  grid-row: 1;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -2108,52 +2105,25 @@ body:has(.app-policy-page) {
   font-size: 0.6875rem;
 }
 
-/* Vehicle ID, stop and platform details sit under each row, collapsed by default. */
-.nearby-details {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-  align-self: start;
-  z-index: 1;
-  margin: 1.8rem 0 0;
-  padding: 0;
-}
-
-.nearby-details-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  width: fit-content;
-  padding: 0.15rem 0;
-  color: var(--app-chrome-muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  cursor: pointer;
+/* Vehicle details expand from the entire row; keep the summary marker hidden. */
+.nearby-item > .nearby-row {
+  width: 100%;
   list-style: none;
 }
 
-.nearby-details-summary::-webkit-details-marker {
+.nearby-item > .nearby-row::-webkit-details-marker {
   display: none;
 }
 
-.nearby-details-summary:hover {
-  color: var(--app-chrome-text);
+.nearby-item[open] > .nearby-row {
+  background: var(--app-chrome-raised);
 }
 
-.nearby-details-summary:focus-visible {
-  outline: 2px solid var(--app-chrome-text);
-  outline-offset: 2px;
-}
-
-.nearby-details-summary .material-symbols-rounded {
-  font-size: 1rem;
-}
-
-.nearby-details-body {
+.nearby-item[open] > .nearby-details-body {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.25rem 0.75rem;
-  margin: 0.35rem 0 0;
+  margin: 0 0.5rem 0.5rem;
   padding-top: 0.5rem;
   border-top: 1px dashed var(--app-chrome-border);
   font-size: 0.6875rem;
@@ -2173,6 +2143,26 @@ body:has(.app-policy-page) {
   color: var(--app-chrome-text);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.nearby-details-track {
+  justify-self: start;
+  margin: 0 0.5rem 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: 0.375rem;
+  color: var(--app-chrome-text);
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+.nearby-details-track:hover {
+  background: var(--app-chrome-raised);
+}
+
+.nearby-details-track:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 2px;
 }
 
 @media (min-width: 640px) {
