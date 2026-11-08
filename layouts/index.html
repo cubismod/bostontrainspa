@@ -1091,9 +1091,9 @@
                   x-for="shutdown in $store.ui.banner.shutdowns"
                   :key="shutdown.id"
                 >
-                  <li class="app-shutdowns-item">
+                  <li class="app-shutdowns-item app-alert-card">
                     <p
-                      class="app-shutdowns-message"
+                      class="app-alert-heading"
                       x-text="shutdown.message"
                     ></p>
                     <template x-if="shutdown.link">

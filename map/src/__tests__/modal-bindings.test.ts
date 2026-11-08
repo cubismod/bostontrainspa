@@ -273,6 +273,14 @@ describe('app chrome bindings', () => {
       expect(
         disclosure?.querySelector('.app-shutdowns-link')?.getAttribute('href')
       ).toBe('https://www.mbta.com/planned-work')
+      expect(
+        disclosure
+          ?.querySelector('.app-shutdowns-item')
+          ?.classList.contains('app-alert-card')
+      ).toBe(true)
+      expect(
+        disclosure?.querySelector('.app-shutdowns-item .app-alert-heading')
+      ).not.toBeNull()
 
       disclosure?.querySelector('summary')?.click()
       expect(disclosure?.open).toBe(true)
@@ -300,5 +308,14 @@ describe('app chrome bindings', () => {
     expect(html).toContain('$store.ui.alerts.toggleSortDirection()')
     expect(html).toContain('$store.ui.alerts.sortLabel')
     expect(readStyles()).toContain('.app-alerts-sort-direction')
+  })
+
+  it('lets the desktop alerts dialog use nearly the full viewport height', () => {
+    const styles = readStyles()
+    const desktopRule = styles.match(
+      /@media\s*\(min-width:\s*768px\)\s*\{\s*#alerts-modal\s*>\s*\[role='document'\]\s*\{([^}]*)\}/
+    )?.[1]
+
+    expect(desktopRule).toMatch(/max-height:\s*min\(92dvh,\s*100%\)/)
   })
 })

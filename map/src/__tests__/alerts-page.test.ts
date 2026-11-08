@@ -642,6 +642,19 @@ describe('alerts page markup', () => {
       expect(
         disclosure?.querySelector('.app-shutdowns-link')?.getAttribute('href')
       ).toBe('https://www.mbta.com/planned-work')
+      expect(
+        disclosure
+          ?.querySelector('.app-shutdowns-item')
+          ?.classList.contains('app-alert-card')
+      ).toBe(true)
+      expect(
+        disclosure
+          ?.querySelector('.app-shutdowns-item')
+          ?.classList.contains('alerts-card')
+      ).toBe(true)
+      expect(
+        disclosure?.querySelector('.app-shutdowns-item .app-alert-heading')
+      ).not.toBeNull()
 
       disclosure?.querySelector('summary')?.click()
       expect(disclosure?.open).toBe(true)
