@@ -139,6 +139,13 @@
       "start": "2026-11-14T00:00:00-05:00",
       "end": "2026-11-16T03:00:00-05:00",
       "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
+    },
+    {
+      "id": "green-line-hawes-inbound-nov16",
+      "message": "Green Line: Inbound trains bypass Hawes Street Nov 16-Dec 10. Use Saint Mary's Street or Kent Street instead.",
+      "start": "2026-11-16T00:00:00-05:00",
+      "end": "2026-12-11T03:00:00-05:00",
+      "link": "https://www.mbta.com/news/2026-10-16/mbta-continues-modernizing-and-investing-improve-reliability-accessibility-and-more"
     }
   ]
 }
