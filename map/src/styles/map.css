@@ -1975,6 +1975,15 @@ body:has(.app-policy-page) {
   gap: 0;
 }
 
+.nearby-item {
+  display: block;
+  border-bottom: 1px solid var(--app-chrome-border);
+}
+
+.nearby-item:last-child {
+  border-bottom-color: transparent;
+}
+
 .nearby-row {
   display: flex;
   align-items: center;
@@ -1982,15 +1991,10 @@ body:has(.app-policy-page) {
   width: 100%;
   min-height: 44px;
   padding: 0.5rem;
-  border-bottom: 1px solid var(--app-chrome-border);
   border-radius: 0.375rem;
   text-align: left;
   cursor: pointer;
   transition: background 0.15s ease;
-}
-
-.nearby-row:last-child {
-  border-bottom-color: transparent;
 }
 
 .nearby-row:hover {
@@ -2047,6 +2051,16 @@ body:has(.app-policy-page) {
   white-space: nowrap;
 }
 
+.app-nearby-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.app-nearby-platform {
+  color: var(--app-chrome-muted);
+}
+
 .app-nearby-stop-name {
   overflow: hidden;
   min-width: 0;
@@ -2089,6 +2103,66 @@ body:has(.app-policy-page) {
 .app-nearby-speed {
   color: var(--app-chrome-muted);
   font-size: 0.6875rem;
+}
+
+/* Vehicle details expand from the entire row; keep the summary marker hidden. */
+.nearby-item > .nearby-row {
+  width: 100%;
+  list-style: none;
+}
+
+.nearby-item > .nearby-row::-webkit-details-marker {
+  display: none;
+}
+
+.nearby-item[open] > .nearby-row {
+  background: var(--app-chrome-raised);
+}
+
+.nearby-item[open] > .nearby-details-body {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin: 0 0.5rem 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--app-chrome-border);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.nearby-details-body > div {
+  display: contents;
+}
+
+.nearby-details-body dt {
+  color: var(--app-chrome-muted);
+}
+
+.nearby-details-body dd {
+  margin: 0;
+  color: var(--app-chrome-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.nearby-details-track {
+  justify-self: start;
+  margin: 0 0.5rem 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: 0.375rem;
+  color: var(--app-chrome-text);
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+.nearby-details-track:hover {
+  background: var(--app-chrome-raised);
+}
+
+.nearby-details-track:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 2px;
 }
 
 @media (min-width: 640px) {

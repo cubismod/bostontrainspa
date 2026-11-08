@@ -9,82 +9,118 @@
     No vehicles available yet
   </p>
   <template x-for="v in $store.ui.nearbyVehicles" :key="v.id">
-    <button
-      type="button"
-      class="nearby-row"
-      :disabled="v.canTrackOnMap === false"
-      :data-vehicle-key="v.id"
-      :aria-label="`${v.canTrackOnMap === false ? 'Bus' : 'Track'} ${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}${v.canTrackOnMap === false ? ', unavailable on the map' : ''}`"
-      :data-vehicle-id="v.canTrackOnMap === false ? null : v.id"
-      :data-lat="v.lat"
-      :data-lng="v.lng"
-    >
-      <span
-        class="app-nearby-route-dot"
-        :style="`background-color: ${v.markerColor}`"
-      ></span>
-      <span class="app-nearby-details min-w-0 flex-1">
-        <span class="app-nearby-destination">
-          <span
-            class="app-nearby-route"
-            :title="v.route"
-            x-text="v.route"
-          ></span>
-          <span
-            class="app-nearby-headsign"
-            x-show="v.headsign"
-            :title="v.headsign"
-            x-text="v.headsign"
-          ></span>
-        </span>
+    <details class="nearby-item" :data-vehicle-key="v.id">
+      <summary
+        class="nearby-row"
+        :aria-label="`${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}. Show vehicle details`"
+        :data-lat="v.lat"
+        :data-lng="v.lng"
+      >
         <span
-          class="app-nearby-stop"
-          x-show="v.stop || v.stopEta || v.platformCode"
-        >
-          <span
-            x-show="v.platformCode"
-            x-text="`Platform ${v.platformCode}`"
-          ></span>
-          <span
-            x-show="v.stop"
-            class="app-nearby-stop-name"
-            data-nearby-field="stop"
-            :data-nearby-value="`${v.status}|${v.stop}|${v.lastStop || ''}`"
-            :title="`${v.stopPrefix} ${v.stop}${v.lastStop ? ' from ' + v.lastStop : ''}`"
-          >
-            <span x-text="v.stopPrefix + ' '"></span>
-            <span class="text-slate-200" x-text="v.stop"></span>
-            <span x-show="v.lastStop">
-              from <span class="text-slate-200" x-text="v.lastStop"></span
+          class="app-nearby-route-dot"
+          :style="`background-color: ${v.markerColor}`"
+        ></span>
+        <span class="app-nearby-details min-w-0 flex-1">
+          <span class="app-nearby-destination">
+            <span
+              class="app-nearby-route"
+              :title="v.route"
+              x-text="v.route"
+            ></span>
+            <span
+              class="app-nearby-headsign"
+              x-show="v.headsign"
+              :title="v.headsign"
+              x-text="v.headsign"
             ></span>
           </span>
           <span
-            class="app-nearby-eta"
-            data-nearby-field="arrival"
-            :data-nearby-value="v.stopEta"
-            x-show="v.stopEta"
-            :title="v.stopEta"
-            ><span class="material-symbols-rounded" aria-hidden="true"
-              >schedule</span
-            ><span x-text="v.stopEta"></span
+            class="app-nearby-stop"
+            x-show="v.stop || v.stopEta || v.platformCode"
+          >
+            <span class="app-nearby-status">
+              <span
+                x-show="v.stop"
+                class="app-nearby-stop-name"
+                data-nearby-field="stop"
+                :data-nearby-value="`${v.status}|${v.stop}|${v.lastStop || ''}`"
+                :title="`${v.stopPrefix} ${v.stop}${v.lastStop ? ' from ' + v.lastStop : ''}`"
+              >
+                <span x-text="v.stopPrefix + ' '"></span>
+                <span class="text-slate-200" x-text="v.stop"></span>
+                <span x-show="v.lastStop">
+                  from <span class="text-slate-200" x-text="v.lastStop"></span
+                ></span>
+              </span>
+              <span
+                class="app-nearby-platform"
+                x-show="v.platformCode"
+                x-text="`Platform ${v.platformCode}`"
+              ></span>
+            </span>
+            <span
+              class="app-nearby-eta"
+              data-nearby-field="arrival"
+              :data-nearby-value="v.stopEta"
+              x-show="v.stopEta"
+              :title="v.stopEta"
+              ><span class="material-symbols-rounded" aria-hidden="true"
+                >schedule</span
+              ><span x-text="v.stopEta"></span
+            ></span>
+          </span>
+        </span>
+        <span
+          class="app-nearby-measures"
+          data-nearby-field="measures"
+          :data-nearby-value="`${v.distance.toFixed(1)}|${v.status === 'STOPPED_AT' ? '' : v.speed}`"
+        >
+          <span
+            class="app-nearby-distance"
+            x-text="v.distance.toFixed(1) + ' mi'"
+          ></span>
+          <span
+            class="app-nearby-speed"
+            x-show="v.speed > 0 && v.status !== 'STOPPED_AT'"
+            x-text="v.speed + ' mph'"
           ></span>
         </span>
-      </span>
-      <span
-        class="app-nearby-measures"
-        data-nearby-field="measures"
-        :data-nearby-value="`${v.distance.toFixed(1)}|${v.status === 'STOPPED_AT' ? '' : v.speed}`"
-      >
-        <span
-          class="app-nearby-distance"
-          x-text="v.distance.toFixed(1) + ' mi'"
-        ></span>
-        <span
-          class="app-nearby-speed"
-          x-show="v.speed > 0 && v.status !== 'STOPPED_AT'"
-          x-text="v.speed + ' mph'"
-        ></span>
-      </span>
-    </button>
+      </summary>
+      <dl class="nearby-details-body">
+        <div>
+          <dt>Vehicle ID</dt>
+          <dd x-text="v.id"></dd>
+        </div>
+        <template x-if="v.stopId">
+          <div>
+            <dt>Stop ID</dt>
+            <dd x-text="v.stopId"></dd>
+          </div>
+        </template>
+        <template x-if="v.platformName">
+          <div>
+            <dt>Platform name</dt>
+            <dd x-text="v.platformName"></dd>
+          </div>
+        </template>
+        <template x-if="v.updatedAt">
+          <div>
+            <dt>Updated</dt>
+            <dd x-text="v.updatedAt"></dd>
+          </div>
+        </template>
+      </dl>
+      <template x-if="v.canTrackOnMap !== false">
+        <button
+          type="button"
+          class="nearby-details-track"
+          :data-vehicle-id="v.id"
+          :data-lat="v.lat"
+          :data-lng="v.lng"
+        >
+          Track on map
+        </button>
+      </template>
+    </details>
   </template>
 </div>

@@ -23,6 +23,8 @@ export interface VehicleFeature {
     headsign?: string
     platform_prediction?: string
     platform_code?: string
+    platform_name?: string
+    stop_id?: string
     direction?: number
     bearing?: number
   }
