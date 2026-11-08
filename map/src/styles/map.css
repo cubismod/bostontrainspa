@@ -2127,11 +2127,6 @@ body:has(.app-policy-page) {
 
 .nearby-details-summary .material-symbols-rounded {
   font-size: 1rem;
-  transition: transform 0.15s ease;
-}
-
-.nearby-details[open] .nearby-details-summary .material-symbols-rounded {
-  transform: rotate(180deg);
 }
 
 .nearby-details-body {

@@ -144,7 +144,7 @@ describe('nearby additional info disclosure', () => {
     const details = root.querySelector<HTMLDetailsElement>('.nearby-details')!
     expect(details.open).toBe(false)
     expect(details.querySelector('summary')?.textContent).toContain(
-      'Additional info'
+      'Vehicle details'
     )
     const text = details.querySelector('.nearby-details-body')!.textContent
     expect(text).toContain('Vehicle ID')
