@@ -130,6 +130,21 @@ describe('nearby additional info disclosure', () => {
     status: 'IN_TRANSIT_TO'
   }
 
+  it('marks platform labels for centered placement in the wide status column', async () => {
+    const root = await renderRows([
+      {
+        ...base,
+        id: 'R-123',
+        route: 'Red',
+        canTrackOnMap: true,
+        platformCode: '1'
+      }
+    ])
+    const platform = root.querySelector('.app-nearby-platform')
+    expect(platform?.textContent).toBe('Platform 1')
+    Alpine.destroyTree(root)
+  })
+
   it('renders a collapsed disclosure with vehicle ID, stop ID and platform name', async () => {
     const root = await renderRows([
       {

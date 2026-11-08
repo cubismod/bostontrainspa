@@ -204,6 +204,17 @@ body:has(.nearby-page) {
     display: contents;
   }
 
+  .nearby-panel .app-nearby-status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    grid-column: 4;
+    grid-row: 1;
+    min-width: 0;
+    text-align: center;
+  }
+
   .nearby-panel .app-nearby-route-dot {
     grid-column: 1;
   }

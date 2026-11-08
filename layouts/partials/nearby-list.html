@@ -41,22 +41,25 @@
             class="app-nearby-stop"
             x-show="v.stop || v.stopEta || v.platformCode"
           >
-            <span
-              x-show="v.platformCode"
-              x-text="`Platform ${v.platformCode}`"
-            ></span>
-            <span
-              x-show="v.stop"
-              class="app-nearby-stop-name"
-              data-nearby-field="stop"
-              :data-nearby-value="`${v.status}|${v.stop}|${v.lastStop || ''}`"
-              :title="`${v.stopPrefix} ${v.stop}${v.lastStop ? ' from ' + v.lastStop : ''}`"
-            >
-              <span x-text="v.stopPrefix + ' '"></span>
-              <span class="text-slate-200" x-text="v.stop"></span>
-              <span x-show="v.lastStop">
-                from <span class="text-slate-200" x-text="v.lastStop"></span
+            <span class="app-nearby-status">
+              <span
+                class="app-nearby-platform"
+                x-show="v.platformCode"
+                x-text="`Platform ${v.platformCode}`"
               ></span>
+              <span
+                x-show="v.stop"
+                class="app-nearby-stop-name"
+                data-nearby-field="stop"
+                :data-nearby-value="`${v.status}|${v.stop}|${v.lastStop || ''}`"
+                :title="`${v.stopPrefix} ${v.stop}${v.lastStop ? ' from ' + v.lastStop : ''}`"
+              >
+                <span x-text="v.stopPrefix + ' '"></span>
+                <span class="text-slate-200" x-text="v.stop"></span>
+                <span x-show="v.lastStop">
+                  from <span class="text-slate-200" x-text="v.lastStop"></span
+                ></span>
+              </span>
             </span>
             <span
               class="app-nearby-eta"

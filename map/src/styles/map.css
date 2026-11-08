@@ -2050,6 +2050,10 @@ body:has(.app-policy-page) {
   white-space: nowrap;
 }
 
+.app-nearby-status {
+  display: contents;
+}
+
 .app-nearby-stop-name {
   overflow: hidden;
   min-width: 0;
