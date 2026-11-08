@@ -595,7 +595,7 @@ describe('alerts page markup', () => {
     expect(parsed.body.textContent).not.toContain('refreshes every minute')
   })
 
-  it('places planned service changes at the top of the alerts list', () => {
+  it('places shutdowns at the top of the alerts list', () => {
     const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
     const list = parsed.getElementById('alerts-list')!
     const disclosure = list.querySelector<HTMLTemplateElement>(

@@ -219,7 +219,7 @@ describe('app chrome bindings', () => {
     expect(html).not.toContain('display-modal-backdrop')
   })
 
-  it('places planned service changes at the top of the alerts list', () => {
+  it('places shutdowns at the top of the alerts list', () => {
     const document = new DOMParser().parseFromString(
       readTemplate(),
       'text/html'
