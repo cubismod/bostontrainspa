@@ -1075,7 +1075,7 @@
                 <span class="material-symbols-rounded" aria-hidden="true"
                   >construction</span
                 >
-                <span>Planned service changes</span>
+                <span>Shutdowns</span>
                 <span
                   class="app-shutdowns-count"
                   x-text="$store.ui.banner.shutdowns.length === 1 ? '1 notice' : `${$store.ui.banner.shutdowns.length} notices`"
@@ -1092,10 +1092,7 @@
                   :key="shutdown.id"
                 >
                   <li class="app-shutdowns-item app-alert-card">
-                    <p
-                      class="app-alert-heading"
-                      x-text="shutdown.message"
-                    ></p>
+                    <p class="app-alert-heading" x-text="shutdown.message"></p>
                     <template x-if="shutdown.link">
                       <a
                         class="app-shutdowns-link"

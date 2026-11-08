@@ -603,7 +603,7 @@ describe('alerts page markup', () => {
     )
 
     expect(disclosure).not.toBeNull()
-    expect(disclosure?.content.textContent).toContain('Planned service changes')
+    expect(disclosure?.content.textContent).toContain('Shutdowns')
     expect(
       disclosure?.compareDocumentPosition(
         list.querySelector('.alerts-message')!
