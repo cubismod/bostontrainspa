@@ -4,6 +4,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import Alpine from 'alpinejs'
 
+import { createUiStoreState } from '../ui-store'
+
 const templatePath = resolve(process.cwd(), '../layouts/index.html')
 const stylesPath = resolve(process.cwd(), 'src/styles/map.css')
 
@@ -217,6 +219,83 @@ describe('app chrome bindings', () => {
     expect(html).not.toContain('display-modal-backdrop')
   })
 
+  it('places shutdowns at the top of the alerts list', () => {
+    const document = new DOMParser().parseFromString(
+      readTemplate(),
+      'text/html'
+    )
+    const list = document.getElementById('alerts-list')!
+    const disclosure = list.querySelector<HTMLTemplateElement>(
+      'template[x-if="$store.ui.banner.shutdowns.length > 0"]'
+    )
+
+    expect(disclosure).not.toBeNull()
+    expect(disclosure?.content.textContent).toContain('Shutdowns')
+    expect(
+      disclosure?.compareDocumentPosition(
+        list.querySelector('.app-alerts-filter')!
+      )
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('renders shutdowns expanded by default and removes them when empty', async () => {
+    const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const root = document.createElement('div')
+    root.setAttribute('x-data', '')
+    root.append(
+      document.importNode(parsed.getElementById('alerts-list')!, true)
+    )
+    const state = createUiStoreState()
+    state.banner.shutdowns = [
+      {
+        id: 'green-line-nov7',
+        message: 'Green Line service change Nov 7-15.',
+        start: '2026-11-07T00:00:00-05:00',
+        end: '2026-11-16T03:00:00-05:00',
+        link: 'https://www.mbta.com/planned-work'
+      }
+    ]
+    Alpine.store('ui', state)
+    const liveState = Alpine.store<typeof state>('ui')
+    document.body.append(root)
+
+    try {
+      Alpine.initTree(root)
+      await Alpine.nextTick()
+
+      const disclosure =
+        root.querySelector<HTMLDetailsElement>('.app-shutdowns')
+      expect(disclosure).not.toBeNull()
+      expect(disclosure?.open).toBe(true)
+      expect(disclosure?.textContent).toContain(
+        'Green Line service change Nov 7-15.'
+      )
+      expect(
+        disclosure?.querySelector('.app-shutdowns-link')?.getAttribute('href')
+      ).toBe('https://www.mbta.com/planned-work')
+      expect(
+        disclosure
+          ?.querySelector('.app-shutdowns-item')
+          ?.classList.contains('app-alert-card')
+      ).toBe(true)
+      expect(
+        disclosure?.querySelector('.app-shutdowns-item .app-alert-heading')
+      ).not.toBeNull()
+
+      disclosure?.querySelector('summary')?.click()
+      expect(disclosure?.open).toBe(false)
+      disclosure?.querySelector('summary')?.click()
+      expect(disclosure?.open).toBe(true)
+
+      liveState.banner.shutdowns = []
+      await Alpine.nextTick()
+      expect(root.querySelector('.app-shutdowns')).toBeNull()
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
+  })
+
   it('defines alert sorting controls', () => {
     const html = readTemplate()
 
@@ -231,5 +310,29 @@ describe('app chrome bindings', () => {
     expect(html).toContain('$store.ui.alerts.toggleSortDirection()')
     expect(html).toContain('$store.ui.alerts.sortLabel')
     expect(readStyles()).toContain('.app-alerts-sort-direction')
+  })
+
+  it('uses the selected accent theme throughout the shutdown section', () => {
+    const styles = readStyles()
+    const summaryRule = styles.match(
+      /\.app-shutdowns-summary\s*\{([^}]*)\}/
+    )?.[1]
+    const itemAccentRule = styles.match(
+      /\.app-shutdowns-item::before\s*\{([^}]*)\}/
+    )?.[1]
+    const linkRule = styles.match(/\.app-shutdowns-link\s*\{([^}]*)\}/)?.[1]
+
+    expect(summaryRule).toMatch(/var\(--app-theme-rgb\)/)
+    expect(itemAccentRule).toContain('var(--app-theme-accent-surface)')
+    expect(linkRule).toContain('var(--app-theme-color)')
+  })
+
+  it('lets the desktop alerts dialog use nearly the full viewport height', () => {
+    const styles = readStyles()
+    const desktopRule = styles.match(
+      /@media\s*\(min-width:\s*768px\)\s*\{\s*#alerts-modal\s*>\s*\[role='document'\]\s*\{([^}]*)\}/
+    )?.[1]
+
+    expect(desktopRule).toMatch(/max-height:\s*min\(92dvh,\s*100%\)/)
   })
 })

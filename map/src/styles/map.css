@@ -1591,6 +1591,153 @@ body:has(.app-policy-page) {
   gap: 0.5rem;
 }
 
+.app-shutdowns {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.app-shutdowns-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--app-theme-color) 36%, var(--app-chrome-border));
+  background: linear-gradient(
+    90deg,
+    rgb(var(--app-theme-rgb) / 0.12),
+    transparent 76%
+  );
+  color: var(--app-chrome-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.app-shutdowns-summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-shutdowns-summary:hover {
+  color: var(--app-chrome-text);
+}
+
+.app-shutdowns-summary:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 2px;
+}
+
+.app-shutdowns-summary > .material-symbols-rounded {
+  flex: none;
+  font-size: 1rem;
+}
+
+.app-shutdowns-summary > .material-symbols-rounded:first-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  background: var(--app-theme-accent-surface);
+  color: var(--app-theme-foreground);
+}
+
+.app-shutdowns-count {
+  margin-left: auto;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--app-theme-color) 32%, transparent);
+  border-radius: 999px;
+  background: rgb(var(--app-theme-rgb) / 0.1);
+  color: var(--app-chrome-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.app-shutdowns-chevron {
+  color: var(--app-chrome-muted);
+  transition: transform 0.15s ease;
+}
+
+.app-shutdowns[open] .app-shutdowns-chevron {
+  transform: rotate(180deg);
+}
+
+.app-shutdowns-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.5rem 0 0;
+  list-style: none;
+}
+
+.app-alert-card.app-shutdowns-item {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 1rem;
+  border-color: color-mix(
+    in srgb,
+    var(--app-theme-color) 28%,
+    var(--app-chrome-border)
+  );
+  background: color-mix(
+    in srgb,
+    var(--app-theme-color) 7%,
+    var(--app-chrome-surface)
+  );
+}
+
+.app-shutdowns-item::before {
+  position: absolute;
+  top: 0.625rem;
+  bottom: 0.625rem;
+  left: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--app-theme-accent-surface);
+  content: '';
+  pointer-events: none;
+}
+
+.app-shutdowns-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  margin-top: 0.1rem;
+  color: var(--app-chrome-text);
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--app-theme-color) 60%,
+    var(--app-chrome-text)
+  );
+  text-underline-offset: 3px;
+}
+
+.app-shutdowns-link:hover {
+  text-decoration-color: var(--app-theme-color);
+}
+
+.app-shutdowns-link:focus-visible {
+  outline: 2px solid var(--app-theme-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.app-shutdowns-link .material-symbols-rounded {
+  font-size: 0.9375rem;
+  color: color-mix(in srgb, var(--app-theme-color) 60%, var(--app-chrome-text));
+}
+
+.alerts-card.app-shutdowns-item {
+  padding-left: 1.15rem;
+}
+
 .app-alerts-filter {
   display: grid;
   gap: 0.5rem;
@@ -2609,6 +2756,12 @@ body:has(.app-policy-page) {
 
 #map .leaflet-control-layers-expanded .leaflet-control-layers-toggle {
   display: none;
+}
+
+@media (min-width: 768px) {
+  #alerts-modal > [role='document'] {
+    max-height: min(92dvh, 100%);
+  }
 }
 
 @media (max-width: 767px) {

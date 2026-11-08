@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  fetchOngoingShutdowns,
   hasUndismissedShutdowns,
   initBanner,
+  getOngoingShutdowns,
   type ShutdownEvent
 } from '../banner'
 
@@ -14,6 +16,86 @@ const shutdowns: ShutdownEvent[] = [
     end: '2026-08-18T03:00:00-04:00'
   }
 ]
+
+describe('ongoing shutdowns', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps only ongoing changes, removes ended or invalid events, and sorts by start', () => {
+    const active = {
+      id: 'active',
+      message: 'Active service change',
+      start: '2026-11-07T00:00:00-05:00',
+      end: '2026-11-16T03:00:00-05:00'
+    }
+    const activeLater = {
+      id: 'active-later',
+      message: 'Later active service change',
+      start: '2026-11-07T06:00:00-05:00',
+      end: '2026-11-16T03:00:00-05:00'
+    }
+    const future = {
+      id: 'future',
+      message: 'Future service change',
+      start: '2026-11-20T00:00:00-05:00',
+      end: '2026-11-23T03:00:00-05:00'
+    }
+    const ended = {
+      id: 'ended',
+      message: 'Ended service change',
+      start: '2026-11-01T00:00:00-04:00',
+      end: '2026-11-07T00:00:00-05:00'
+    }
+    const invalid = {
+      id: 'invalid',
+      message: 'Invalid service change',
+      start: 'invalid',
+      end: '2026-11-23T03:00:00-05:00'
+    }
+
+    expect(
+      getOngoingShutdowns(
+        [future, invalid, ended, activeLater, active] satisfies ShutdownEvent[],
+        Date.parse('2026-11-07T12:00:00-05:00')
+      )
+    ).toEqual([active, activeLater])
+  })
+
+  it('loads the shutdown data endpoint and returns only ongoing items', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        shutdowns: [
+          {
+            id: 'ongoing',
+            message: 'Ongoing service change',
+            start: '2026-11-07T00:00:00-05:00',
+            end: '2026-11-16T03:00:00-05:00'
+          },
+          {
+            id: 'future',
+            message: 'Future service change',
+            start: '2026-11-20T00:00:00-05:00',
+            end: '2026-11-23T03:00:00-05:00'
+          },
+          {
+            id: 'past',
+            message: 'Past service change',
+            start: '2026-11-01T00:00:00-04:00',
+            end: '2026-11-07T00:00:00-05:00'
+          }
+        ]
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      fetchOngoingShutdowns(Date.parse('2026-11-07T12:00:00-05:00'))
+    ).resolves.toMatchObject([{ id: 'ongoing' }])
+    expect(fetchMock).toHaveBeenCalledWith('/data/shutdowns.json')
+  })
+})
 
 describe('shutdown banner visibility', () => {
   it('shows an active shutdown when an old boolean dismissal cookie exists', () => {

@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs'
+import type { ShutdownEvent } from './banner'
 
 import { APP_THEME_PRESET_GROUPS } from './app-theme'
 import {
@@ -147,6 +148,7 @@ export interface UiStoreState {
   nearbyVehicles: NearestVehicleView[]
   banner: {
     messages: string[]
+    shutdowns: ShutdownEvent[]
     visible: boolean
     hasActive: boolean
   }
@@ -373,6 +375,7 @@ export function createUiStoreState(): UiStoreState {
     nearbyVehicles: [],
     banner: {
       messages: [],
+      shutdowns: [],
       visible: false,
       hasActive: false
     }

@@ -1069,6 +1069,50 @@
       </div>
       <div class="app-modal-body">
         <div id="alerts-list" class="app-alerts-list">
+          <template x-if="$store.ui.banner.shutdowns.length > 0">
+            <details class="app-shutdowns" open>
+              <summary class="app-shutdowns-summary">
+                <span class="material-symbols-rounded" aria-hidden="true"
+                  >construction</span
+                >
+                <span>Shutdowns</span>
+                <span
+                  class="app-shutdowns-count"
+                  x-text="$store.ui.banner.shutdowns.length === 1 ? '1 notice' : `${$store.ui.banner.shutdowns.length} notices`"
+                ></span>
+                <span
+                  class="material-symbols-rounded app-shutdowns-chevron"
+                  aria-hidden="true"
+                  >expand_more</span
+                >
+              </summary>
+              <ul class="app-shutdowns-list">
+                <template
+                  x-for="shutdown in $store.ui.banner.shutdowns"
+                  :key="shutdown.id"
+                >
+                  <li class="app-shutdowns-item app-alert-card">
+                    <p class="app-alert-heading" x-text="shutdown.message"></p>
+                    <template x-if="shutdown.link">
+                      <a
+                        class="app-shutdowns-link"
+                        :href="shutdown.link"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        More details on mbta.com
+                        <span
+                          class="material-symbols-rounded"
+                          aria-hidden="true"
+                          >open_in_new</span
+                        >
+                      </a>
+                    </template>
+                  </li>
+                </template>
+              </ul>
+            </details>
+          </template>
           <div class="app-alerts-filter">
             <div class="app-alerts-filter-heading">
               <label for="alerts-route">Filter by route</label>

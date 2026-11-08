@@ -13,6 +13,42 @@ interface ShutdownData {
   shutdowns: ShutdownEvent[]
 }
 
+/** Returns valid shutdowns currently in progress. */
+export function getOngoingShutdowns(
+  events: ShutdownEvent[],
+  now = Date.now()
+): ShutdownEvent[] {
+  return events
+    .filter((event) => {
+      const start = Date.parse(event.start)
+      const end = Date.parse(event.end)
+      return (
+        Number.isFinite(start) &&
+        Number.isFinite(end) &&
+        start <= now &&
+        end > now
+      )
+    })
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+}
+
+/** Fetches ongoing shutdowns, failing soft when unavailable. */
+export async function fetchOngoingShutdowns(
+  now = Date.now()
+): Promise<ShutdownEvent[]> {
+  try {
+    const response = await fetch(SHUTDOWNS_URL)
+    if (!response.ok) return []
+    const data = (await response.json()) as ShutdownData
+    return getOngoingShutdowns(
+      Array.isArray(data.shutdowns) ? data.shutdowns : [],
+      now
+    )
+  } catch {
+    return []
+  }
+}
+
 const DISMISS_COOKIE = 'news-ticker-dismissed'
 const SHUTDOWNS_URL = '/data/shutdowns.json'
 
@@ -83,17 +119,9 @@ function configureTicker(track: HTMLElement): void {
 
 export async function initBanner(): Promise<void> {
   const state = getUiStoreState()
-
-  let data: ShutdownData
-  try {
-    const res = await fetch(SHUTDOWNS_URL)
-    if (!res.ok) return
-    data = await res.json()
-  } catch {
-    return
-  }
-
-  const active = data.shutdowns.filter(isActive)
+  const shutdowns = await fetchOngoingShutdowns()
+  state.banner.shutdowns = shutdowns
+  const active = shutdowns.filter(isActive)
   if (active.length === 0) return
 
   const messages = active.map((s) => s.message)
