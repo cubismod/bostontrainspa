@@ -611,7 +611,7 @@ describe('alerts page markup', () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
-  it('renders ongoing shutdown notices in a collapsed, linked disclosure', async () => {
+  it('renders ongoing shutdown notices expanded by default in a linked disclosure', async () => {
     readStore()
     const uiState = Alpine.store<ReturnType<typeof createUiStoreState>>('ui')
     const root = mountPage()
@@ -635,7 +635,7 @@ describe('alerts page markup', () => {
       const disclosure =
         root.querySelector<HTMLDetailsElement>('.app-shutdowns')
       expect(disclosure).not.toBeNull()
-      expect(disclosure?.open).toBe(false)
+      expect(disclosure?.open).toBe(true)
       expect(disclosure?.textContent).toContain(
         'Red Line service change Nov 7-15.'
       )
@@ -657,7 +657,7 @@ describe('alerts page markup', () => {
       ).not.toBeNull()
 
       disclosure?.querySelector('summary')?.click()
-      expect(disclosure?.open).toBe(true)
+      expect(disclosure?.open).toBe(false)
     } finally {
       Alpine.destroyTree(root)
       root.remove()

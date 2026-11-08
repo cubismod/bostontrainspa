@@ -238,7 +238,7 @@ describe('app chrome bindings', () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
-  it('renders shutdowns in a collapsed disclosure and removes it when empty', async () => {
+  it('renders shutdowns expanded by default and removes them when empty', async () => {
     const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
     const root = document.createElement('div')
     root.setAttribute('x-data', '')
@@ -266,7 +266,7 @@ describe('app chrome bindings', () => {
       const disclosure =
         root.querySelector<HTMLDetailsElement>('.app-shutdowns')
       expect(disclosure).not.toBeNull()
-      expect(disclosure?.open).toBe(false)
+      expect(disclosure?.open).toBe(true)
       expect(disclosure?.textContent).toContain(
         'Green Line service change Nov 7-15.'
       )
@@ -282,6 +282,8 @@ describe('app chrome bindings', () => {
         disclosure?.querySelector('.app-shutdowns-item .app-alert-heading')
       ).not.toBeNull()
 
+      disclosure?.querySelector('summary')?.click()
+      expect(disclosure?.open).toBe(false)
       disclosure?.querySelector('summary')?.click()
       expect(disclosure?.open).toBe(true)
 

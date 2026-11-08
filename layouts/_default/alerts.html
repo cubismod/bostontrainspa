@@ -204,7 +204,7 @@
         :aria-busy="$store.alertsPage.loading ? 'true' : 'false'"
       >
         <template x-if="$store.ui.banner.shutdowns.length > 0">
-          <details class="app-shutdowns">
+          <details class="app-shutdowns" open>
             <summary class="app-shutdowns-summary">
               <span class="material-symbols-rounded" aria-hidden="true"
                 >construction</span
