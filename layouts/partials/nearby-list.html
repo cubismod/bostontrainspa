@@ -103,6 +103,12 @@
             <dd x-text="v.platformName"></dd>
           </div>
         </template>
+        <template x-if="v.updatedAt">
+          <div>
+            <dt>Updated</dt>
+            <dd x-text="v.updatedAt"></dd>
+          </div>
+        </template>
       </dl>
       <template x-if="v.canTrackOnMap !== false">
         <button

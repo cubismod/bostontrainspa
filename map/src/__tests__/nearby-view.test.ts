@@ -11,6 +11,26 @@ describe('nearby live clock', () => {
     document.body.innerHTML = ''
   })
 
+  it('formats the vehicle feed update time for nearby details', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-08T15:00:00Z'))
+    const view = createNearbyView(document.createElement('main'), () => [
+      {
+        id: 'R-123',
+        geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
+        properties: {
+          route: 'Red',
+          update_time: '2026-11-08T14:58:00Z'
+        }
+      }
+    ])
+
+    view.start({ lat: 42.36, lng: -71.06 })
+    view.stop()
+
+    expect(getUiStoreState().nearbyVehicles[0].updatedAt).toBe('2 minutes ago')
+  })
+
   it('expands frequent-bus rows and keeps map tracking in the details action', async () => {
     const viewRoot = document.createElement('main')
     document.body.append(viewRoot)
@@ -166,7 +186,8 @@ describe('nearby row disclosure', () => {
         route: 'Red',
         canTrackOnMap: true,
         stopId: 'place-pktrm',
-        platformName: 'Track 1'
+        platformName: 'Track 1',
+        updatedAt: '2 minutes ago'
       }
     ])
     const item = root.querySelector<HTMLDetailsElement>('.nearby-item')!
@@ -188,6 +209,8 @@ describe('nearby row disclosure', () => {
     expect(text).toContain('place-pktrm')
     expect(text).toContain('Platform name')
     expect(text).toContain('Track 1')
+    expect(text).toContain('Updated')
+    expect(text).toContain('2 minutes ago')
     expect(item.querySelector('button[data-vehicle-id]')).not.toBeNull()
     Alpine.destroyTree(root)
   })

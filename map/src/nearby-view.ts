@@ -1,4 +1,5 @@
 import distance from '@turf/distance'
+import { formatDistanceToNow } from 'date-fns'
 import type { LatLng } from 'leaflet'
 
 import type { VehicleFeature } from './types'
@@ -43,6 +44,8 @@ function toVehicleView(
   const dist = distance([center.lng, center.lat], [lng, lat], {
     units: 'miles'
   })
+  const updateTime = feature.properties?.update_time
+  const updatedAtMs = updateTime ? Date.parse(updateTime) : NaN
 
   return {
     id: String(feature.id),
@@ -58,6 +61,9 @@ function toVehicleView(
         : undefined,
     stopId: feature.properties?.stop_id || '',
     platformName: feature.properties?.platform_name || '',
+    updatedAt: Number.isFinite(updatedAtMs)
+      ? formatDistanceToNow(updatedAtMs, { addSuffix: true })
+      : '',
     stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
     lastStop: formatStopName(vehicleLastStop(feature)),
     lat,
