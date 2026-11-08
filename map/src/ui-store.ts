@@ -57,6 +57,8 @@ export interface NearestVehicleView {
   stop: string
   stopEta: string
   platformCode?: string
+  platformName?: string
+  stopId?: string
   stopPrefix?: string
   lastStop?: string
   lat: number

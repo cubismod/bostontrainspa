@@ -56,6 +56,8 @@ function toVehicleView(
       feature.properties?.status === 'STOPPED_AT'
         ? feature.properties.platform_code || undefined
         : undefined,
+    stopId: feature.properties?.stop_id || '',
+    platformName: feature.properties?.platform_name || '',
     stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
     lastStop: formatStopName(vehicleLastStop(feature)),
     lat,

@@ -1975,6 +1975,14 @@ body:has(.app-policy-page) {
   gap: 0;
 }
 
+.nearby-item {
+  border-bottom: 1px solid var(--app-chrome-border);
+}
+
+.nearby-item:last-child {
+  border-bottom-color: transparent;
+}
+
 .nearby-row {
   display: flex;
   align-items: center;
@@ -1982,15 +1990,10 @@ body:has(.app-policy-page) {
   width: 100%;
   min-height: 44px;
   padding: 0.5rem;
-  border-bottom: 1px solid var(--app-chrome-border);
   border-radius: 0.375rem;
   text-align: left;
   cursor: pointer;
   transition: background 0.15s ease;
-}
-
-.nearby-row:last-child {
-  border-bottom-color: transparent;
 }
 
 .nearby-row:hover {
@@ -2089,6 +2092,72 @@ body:has(.app-policy-page) {
 .app-nearby-speed {
   color: var(--app-chrome-muted);
   font-size: 0.6875rem;
+}
+
+/* Vehicle ID, stop and platform details sit under each row, collapsed by default. */
+.nearby-details {
+  padding: 0 0.5rem 0.4rem 1.5rem;
+}
+
+.nearby-details-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  padding: 0.15rem 0;
+  color: var(--app-chrome-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.nearby-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.nearby-details-summary:hover {
+  color: var(--app-chrome-text);
+}
+
+.nearby-details-summary:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 2px;
+}
+
+.nearby-details-summary .material-symbols-rounded {
+  font-size: 1rem;
+  transition: transform 0.15s ease;
+}
+
+.nearby-details[open] .nearby-details-summary .material-symbols-rounded {
+  transform: rotate(180deg);
+}
+
+.nearby-details-body {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin: 0.35rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--app-chrome-border);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.nearby-details-body > div {
+  display: contents;
+}
+
+.nearby-details-body dt {
+  color: var(--app-chrome-muted);
+}
+
+.nearby-details-body dd {
+  margin: 0;
+  color: var(--app-chrome-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 640px) {
