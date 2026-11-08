@@ -203,6 +203,51 @@
         class="alerts-list"
         :aria-busy="$store.alertsPage.loading ? 'true' : 'false'"
       >
+        <template x-if="$store.ui.banner.shutdowns.length > 0">
+          <details class="app-shutdowns">
+            <summary class="app-shutdowns-summary">
+              <span class="material-symbols-rounded" aria-hidden="true"
+                >construction</span
+              >
+              <span>Planned service changes</span>
+              <span
+                class="app-shutdowns-count"
+                x-text="$store.ui.banner.shutdowns.length === 1 ? '1 notice' : `${$store.ui.banner.shutdowns.length} notices`"
+              ></span>
+              <span
+                class="material-symbols-rounded app-shutdowns-chevron"
+                aria-hidden="true"
+                >expand_more</span
+              >
+            </summary>
+            <ul class="app-shutdowns-list">
+              <template
+                x-for="shutdown in $store.ui.banner.shutdowns"
+                :key="shutdown.id"
+              >
+                <li class="app-shutdowns-item">
+                  <p
+                    class="app-shutdowns-message"
+                    x-text="shutdown.message"
+                  ></p>
+                  <template x-if="shutdown.link">
+                    <a
+                      class="app-shutdowns-link"
+                      :href="shutdown.link"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      More details on mbta.com
+                      <span class="material-symbols-rounded" aria-hidden="true"
+                        >open_in_new</span
+                      >
+                    </a>
+                  </template>
+                </li>
+              </template>
+            </ul>
+          </details>
+        </template>
         <p
           class="alerts-message alerts-message--error"
           x-show="$store.alertsPage.error"

@@ -13,6 +13,7 @@ import {
 } from '../alerts-page'
 import { toAlertsPageItem, type AlertsPageItem } from '../alerts-page-view'
 import { resetConfigCache } from '../config'
+import { createUiStoreState } from '../ui-store'
 import type { Alert } from '../alerts'
 
 const NOW = Date.parse('2026-11-02T19:30:00-05:00')
@@ -543,6 +544,7 @@ describe('alerts page feed', () => {
 
 describe('alerts page markup', () => {
   const readStore = (): ReturnType<typeof createAlertsPageState> => {
+    Alpine.store('ui', createUiStoreState())
     Alpine.store('alertsPage', createAlertsPageState())
     return Alpine.store<ReturnType<typeof createAlertsPageState>>('alertsPage')
   }
@@ -591,6 +593,62 @@ describe('alerts page markup', () => {
     // The live badge is gone: the page no longer advertises a refresh cadence.
     expect(parsed.querySelector('.alerts-live')).toBeNull()
     expect(parsed.body.textContent).not.toContain('refreshes every minute')
+  })
+
+  it('places planned service changes at the top of the alerts list', () => {
+    const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const list = parsed.getElementById('alerts-list')!
+    const disclosure = list.querySelector<HTMLTemplateElement>(
+      'template[x-if="$store.ui.banner.shutdowns.length > 0"]'
+    )
+
+    expect(disclosure).not.toBeNull()
+    expect(disclosure?.content.textContent).toContain('Planned service changes')
+    expect(
+      disclosure?.compareDocumentPosition(
+        list.querySelector('.alerts-message')!
+      )
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('renders upcoming shutdown notices in a collapsed, linked disclosure', async () => {
+    readStore()
+    const uiState = Alpine.store<ReturnType<typeof createUiStoreState>>('ui')
+    const root = mountPage()
+
+    try {
+      Alpine.initTree(root)
+      await Alpine.nextTick()
+      expect(root.querySelector('.app-shutdowns')).toBeNull()
+
+      uiState.banner.shutdowns = [
+        {
+          id: 'red-line-nov20',
+          message: 'Red Line service change Nov 20-22.',
+          start: '2026-11-20T00:00:00-05:00',
+          end: '2026-11-23T03:00:00-05:00',
+          link: 'https://www.mbta.com/planned-work'
+        }
+      ]
+      await Alpine.nextTick()
+
+      const disclosure =
+        root.querySelector<HTMLDetailsElement>('.app-shutdowns')
+      expect(disclosure).not.toBeNull()
+      expect(disclosure?.open).toBe(false)
+      expect(disclosure?.textContent).toContain(
+        'Red Line service change Nov 20-22.'
+      )
+      expect(
+        disclosure?.querySelector('.app-shutdowns-link')?.getAttribute('href')
+      ).toBe('https://www.mbta.com/planned-work')
+
+      disclosure?.querySelector('summary')?.click()
+      expect(disclosure?.open).toBe(true)
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
   })
 
   it('does not repeat service-effect or mode labels on alert cards', () => {
