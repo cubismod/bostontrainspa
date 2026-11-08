@@ -142,6 +142,13 @@ describe('nearby additional info disclosure', () => {
     ])
     const platform = root.querySelector('.app-nearby-platform')
     expect(platform?.textContent).toBe('Platform 1')
+    const status = root.querySelector('.app-nearby-status')!
+    expect(status.children[0].classList.contains('app-nearby-stop-name')).toBe(
+      true
+    )
+    expect(status.children[1].classList.contains('app-nearby-platform')).toBe(
+      true
+    )
     Alpine.destroyTree(root)
   })
 

@@ -1976,6 +1976,8 @@ body:has(.app-policy-page) {
 }
 
 .nearby-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   border-bottom: 1px solid var(--app-chrome-border);
 }
 
@@ -1984,6 +1986,8 @@ body:has(.app-policy-page) {
 }
 
 .nearby-row {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -2051,7 +2055,13 @@ body:has(.app-policy-page) {
 }
 
 .app-nearby-status {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.app-nearby-platform {
+  color: var(--app-chrome-muted);
 }
 
 .app-nearby-stop-name {
@@ -2100,7 +2110,13 @@ body:has(.app-policy-page) {
 
 /* Vehicle ID, stop and platform details sit under each row, collapsed by default. */
 .nearby-details {
-  padding: 0 0.5rem 0.4rem 1.5rem;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  align-self: start;
+  z-index: 1;
+  margin: 1.8rem 0 0;
+  padding: 0;
 }
 
 .nearby-details-summary {
