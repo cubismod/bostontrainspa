@@ -2850,3 +2850,77 @@ body:has(.app-policy-page) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* ===== Accessibility options (map/src/accessibility.ts) =====
+ * Classes are set on <html> before first paint by the inline script in
+ * layouts/_default/baseof.html. Keep the class names in sync with A11Y_KEYS. */
+
+/* Reduce motion: stop CSS transitions and animations, including the map pane
+ * zoom and pan transitions. Leaflet pans also pass animate: false. */
+.a11y-reduce-motion *,
+.a11y-reduce-motion *::before,
+.a11y-reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+.a11y-reduce-motion .leaflet-zoom-anim .leaflet-zoom-animated {
+  transition: none !important;
+}
+
+/* High contrast: solid surfaces, white text and borders, and a visible focus ring. */
+.a11y-high-contrast {
+  --app-chrome-surface: #000000 !important;
+  --app-chrome-raised: #1a1a1a !important;
+  --app-chrome-text: #ffffff !important;
+  --app-chrome-muted: #ffffff !important;
+  --app-chrome-border: #ffffff !important;
+  --app-theme-surface: #000000 !important;
+  --app-theme-accent-surface: #000000 !important;
+  --app-theme-foreground: #ffffff !important;
+  --app-theme-foreground-rgb: 255 255 255 !important;
+}
+
+.a11y-high-contrast
+  :is(.text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500) {
+  color: #ffffff !important;
+}
+
+.a11y-high-contrast .app-setting-control,
+.a11y-high-contrast .app-map-style,
+.a11y-high-contrast .app-chrome-button,
+.a11y-high-contrast .app-modal-action {
+  border-color: #ffffff !important;
+}
+
+/* Larger text: scale the root font size. rem-based sizes follow it. */
+html.a11y-larger-text {
+  font-size: 118.75%;
+}
+
+/* Stronger focus outlines for every focusable control. */
+.a11y-strong-focus
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--app-chrome-text) !important;
+  outline-offset: 3px !important;
+}
+
+/* Reduce transparency: solid surfaces in place of blur and translucent fills. */
+.a11y-reduce-transparency *,
+.a11y-reduce-transparency *::before,
+.a11y-reduce-transparency *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.a11y-reduce-transparency
+  :is(.app-top-chrome, .app-bottom-actions, .app-modal, .app-setting-control) {
+  background-color: var(--app-chrome-surface) !important;
+  background-image: none !important;
+}
+
+.a11y-reduce-transparency body:has(dialog[open])::before {
+  background: rgb(0 0 0 / 0.85) !important;
+}

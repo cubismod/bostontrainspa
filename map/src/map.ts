@@ -122,6 +122,11 @@ import {
 } from './ui-store'
 import { closeDialog } from './dialogs'
 import { getCookie, return_colors, setCookie } from './utils'
+import {
+  initAccessibilityControls,
+  mapMotionArgs,
+  mapMotionOptions
+} from './accessibility'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
@@ -135,6 +140,7 @@ const map = L.map('map', {
 }).setView([42.36565, -71.05236], 13)
 
 initUiStore()
+initAccessibilityControls(getUiStoreState())
 
 let currentAppThemeSelection = getInitialAppThemeSelection()
 applyCurrentAppTheme()
@@ -355,7 +361,11 @@ function navigateToVehicle(id: string): void {
     currentMarkers.get(id as unknown as number)
   if (!marker) return
 
-  map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16))
+  map.setView(
+    marker.getLatLng(),
+    Math.max(map.getZoom(), 16),
+    ...mapMotionArgs()
+  )
   marker.openPopup()
 }
 
@@ -602,7 +612,8 @@ function processVehicleData(
           currentMarkers.get(id as unknown as number)
         if (marker) {
           const latlng = marker.getLatLng()
-          if (!map.getBounds().pad(-0.2).contains(latlng)) map.panTo(latlng)
+          if (!map.getBounds().pad(-0.2).contains(latlng))
+            map.panTo(latlng, mapMotionOptions())
           updateTrackedOverlays(map, marker, trackedFeature)
         }
         updateTrackingStatusUI()
@@ -868,7 +879,7 @@ function hideMapLoading(): void {
 // Event-delegated popup actions (replaces window globals)
 initPopupActions(document.getElementById('map')!, {
   moveToStop: (lat, lng) =>
-    map.setView([lat, lng], Math.max(map.getZoom(), 16)),
+    map.setView([lat, lng], Math.max(map.getZoom(), 16), ...mapMotionArgs()),
   trackVehicle: (id) => startManualTracking(id),
   untrackVehicle: () => {
     stopTracking()
@@ -1070,7 +1081,7 @@ const locationWatch = createLocationWatch(
       accuracy,
       timestamp: position.timestamp
     } as L.LocationEvent)
-    map.setView([lat, lng], Math.max(map.getZoom(), 15))
+    map.setView([lat, lng], Math.max(map.getZoom(), 15), ...mapMotionArgs())
   },
   (error) => {
     console.warn('Location watch error:', error.message)

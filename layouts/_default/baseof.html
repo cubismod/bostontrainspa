@@ -65,6 +65,43 @@
         compressionEnabled: {{ site.Params.compression_enabled | default "false" }},
       };
     </script>
+    <script>
+      // Applies accessibility options before first paint. Cookie and class names
+      // mirror map/src/accessibility.ts; keep them in sync.
+      (function () {
+        var root = document.documentElement;
+        function cookie(name) {
+          var match = document.cookie.match("(?:^|; )" + name + "=([^;]*)");
+          return match ? match[1] : null;
+        }
+        function systemPrefers(query) {
+          return !!(window.matchMedia && window.matchMedia(query).matches);
+        }
+        var mode = cookie("a11y-mode") === "on";
+        var system = {
+          "a11y-reduce-motion": systemPrefers(
+            "(prefers-reduced-motion: reduce)",
+          ),
+          "a11y-high-contrast": systemPrefers("(prefers-contrast: more)"),
+        };
+        [
+          "a11y-reduce-motion",
+          "a11y-high-contrast",
+          "a11y-larger-text",
+          "a11y-strong-focus",
+          "a11y-reduce-transparency",
+        ].forEach(function (key) {
+          var value = cookie(key);
+          var on =
+            value === "on"
+              ? true
+              : value === "off"
+                ? false
+                : mode || !!system[key];
+          if (on) root.classList.add(key);
+        });
+      })();
+    </script>
     {{ block "head" . }}{{ end }}
   </head>
   <body class="text-gray-100">

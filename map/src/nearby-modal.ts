@@ -2,6 +2,7 @@ import * as L from 'leaflet'
 import type { VehicleFeature } from './types'
 import { closeDialog, openDialog } from './dialogs'
 import { createNearbyView } from './nearby-view'
+import { mapMotionArgs } from './accessibility'
 
 export function initNearbyModal(
   map: L.Map,
@@ -19,7 +20,11 @@ export function initNearbyModal(
   modal.addEventListener('close', nearby.stop)
   button.addEventListener('click', () => {
     const show = (center: L.LatLng): void => {
-      map.setView([center.lat, center.lng], Math.max(map.getZoom(), 15))
+      map.setView(
+        [center.lat, center.lng],
+        Math.max(map.getZoom(), 15),
+        ...mapMotionArgs()
+      )
       openDialog('nearbyOpen')
       nearby.start(center)
     }
@@ -48,7 +53,7 @@ export function initNearbyModal(
     const vehicleId = row.getAttribute('data-vehicle-id')
     if (!vehicleId) return
 
-    map.setView([lat, lng], Math.max(map.getZoom(), 16))
+    map.setView([lat, lng], Math.max(map.getZoom(), 16), ...mapMotionArgs())
     closeDialog('nearbyOpen')
     onTrackVehicle(vehicleId)
   })

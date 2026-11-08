@@ -8,6 +8,7 @@ import {
 import type { VehicleFeature } from './types'
 import { formatStopName } from './vehicle-stop'
 import { getRouteDisplayName, return_colors } from './utils'
+import { mapMotionOptions } from './accessibility'
 
 type GetFeaturesFn = () => VehicleFeature[]
 
@@ -211,7 +212,7 @@ export function trackById(
   )
   if (marker) {
     detachMarkerFromCluster(id)
-    map.panTo(marker.getLatLng())
+    map.panTo(marker.getLatLng(), mapMotionOptions())
     updateTrackedOverlays(map, marker, feature ?? null)
     startOverlayBoost(() => refreshTrackedOverlays(map, getFeatures))
   }
