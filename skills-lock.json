@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "modern-web-guidance": {
+      "source": "GoogleChrome/modern-web-guidance",
+      "ref": "next",
+      "sourceType": "github",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "computedHash": "14b895ce42cc6aa9826e5fa85c3e8f6759654365427971222bcf42915383372e"
+    }
+  }
+}
