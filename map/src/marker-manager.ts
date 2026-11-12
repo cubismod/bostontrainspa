@@ -108,7 +108,15 @@ export function updateMarkers(
     const renderState = getVehicleRenderState(feature, latlng)
 
     if (existingMarker) {
-      if (markerKey !== skipPositionUpdateId) {
+      const currentPosition = existingMarker.getLatLng()
+      // setLatLng fires a move event, which also makes marker clusters rebuild.
+      // Compare the displayed position so a marker frozen by an open popup can
+      // still catch up once position updates resume.
+      if (
+        markerKey !== skipPositionUpdateId &&
+        (currentPosition.lat !== renderState.latlng.lat ||
+          currentPosition.lng !== renderState.latlng.lng)
+      ) {
         existingMarker.setLatLng(renderState.latlng)
       }
 

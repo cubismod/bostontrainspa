@@ -287,6 +287,8 @@ export function getVehicleRenderState(
   latlng: L.LatLng
 ): { feature: VehicleFeature; latlng: L.LatLng } {
   if (
+    vehicleIconMode === 'triangle' &&
+    !hasVehicleBearing(feature) &&
     feature.properties.route &&
     feature.properties['marker-symbol'] !== 'building' &&
     feature.properties.status !== 'STOPPED_AT'
