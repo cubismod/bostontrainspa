@@ -193,12 +193,12 @@ describe('accessibility controls', () => {
     const root = document.createElement('div')
     root.id = 'a11y-root'
     root.innerHTML = [
-      '<button id="toggle-a11y-mode"></button>',
+      '<input type="checkbox" id="toggle-a11y-mode" />',
       ...A11Y_OPTIONS.map(
         (option) =>
-          `<button id="toggle-a11y-${option
+          `<input type="checkbox" id="toggle-a11y-${option
             .replace(/([A-Z])/g, '-$1')
-            .toLowerCase()}"></button>`
+            .toLowerCase()}" />`
       )
     ].join('')
     document.body.appendChild(root)
@@ -222,29 +222,45 @@ describe('accessibility controls', () => {
     ).toBe(true)
   })
 
-  it('turns the mode on from its button and clears individual overrides', () => {
+  it('selects all options from the group checkbox and clears individual overrides', () => {
     const root = buildDisplayModal()
     setCookies({ [A11Y_KEYS.largerText]: 'off' })
     initAccessibilityControls(state, document)
 
-    root.querySelector<HTMLButtonElement>('#toggle-a11y-mode')?.click()
+    root.querySelector<HTMLInputElement>('#toggle-a11y-mode')?.click()
 
     expect(state.a11yMode).toBe(true)
     expect(getSavedA11yOverride('largerText')).toBeNull()
     expect(state.a11yOptions.largerText).toBe(true)
   })
 
+  it('selects a partially enabled group, then clears every option', () => {
+    const root = buildDisplayModal()
+    setCookies({ [A11Y_MODE_COOKIE]: 'on', [A11Y_KEYS.largerText]: 'off' })
+    initAccessibilityControls(state, document)
+    const group = root.querySelector<HTMLInputElement>('#toggle-a11y-mode')!
+
+    group.click()
+    expect(Object.values(state.a11yOptions).every(Boolean)).toBe(true)
+
+    group.click()
+    expect(state.a11yOptions).toEqual(ALL_OFF)
+    for (const option of A11Y_OPTIONS) {
+      expect(getSavedA11yOverride(option)).toBe(false)
+    }
+  })
+
   it('flips one option without changing the mode', () => {
     const root = buildDisplayModal()
     initAccessibilityControls(state, document)
 
-    root.querySelector<HTMLButtonElement>('#toggle-a11y-high-contrast')?.click()
+    root.querySelector<HTMLInputElement>('#toggle-a11y-high-contrast')?.click()
 
     expect(getSavedA11yOverride('highContrast')).toBe(true)
     expect(state.a11yMode).toBe(false)
     expect(state.a11yOptions.highContrast).toBe(true)
 
-    root.querySelector<HTMLButtonElement>('#toggle-a11y-high-contrast')?.click()
+    root.querySelector<HTMLInputElement>('#toggle-a11y-high-contrast')?.click()
     expect(getSavedA11yOverride('highContrast')).toBe(false)
     expect(state.a11yOptions.highContrast).toBe(false)
   })
@@ -262,27 +278,28 @@ describe('accessibility markup and styles', () => {
   const baseTemplate = (): string => readFile(baseTemplatePath)
   const styles = (): string => readFile(stylesPath)
 
-  it('adds an Accessibility section to the Display modal with a mode switch', () => {
+  it('adds an Accessibility section with a select-all checkbox', () => {
     const markup = html()
     expect(markup).toContain('id="display-modal-details"')
     expect(markup).toContain('>Accessibility</h3>')
     expect(markup).toContain('id="toggle-a11y-mode"')
-    expect(markup).toContain(':aria-pressed="$store.ui.a11yMode.toString()"')
+    expect(markup).toContain(
+      ':checked="Object.values($store.ui.a11yOptions).every(Boolean)"'
+    )
+    expect(markup).toContain('x-effect="$el.indeterminate =')
   })
 
-  it('renders a labeled switch for each accessibility option', () => {
+  it('renders a labeled checkbox for each accessibility option', () => {
     const markup = html()
     expect(markup).toContain('id="toggle-a11y-reduce-motion"')
     expect(markup).toContain('id="toggle-a11y-high-contrast"')
     expect(markup).toContain('id="toggle-a11y-larger-text"')
     expect(markup).toContain('id="toggle-a11y-strong-focus"')
     expect(markup).toContain('id="toggle-a11y-reduce-transparency"')
-    expect(markup).toContain(
-      ':aria-pressed="$store.ui.a11yOptions.reduceMotion.toString()"'
-    )
+    expect(markup).toContain(':checked="$store.ui.a11yOptions.reduceMotion"')
   })
 
-  it('names every accessibility switch with its visible label', () => {
+  it('names every accessibility checkbox with its visible label', () => {
     const markup = html()
     const keys = [
       'mode',
