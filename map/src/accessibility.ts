@@ -133,7 +133,14 @@ export function initAccessibilityControls(
   doc: Document = document
 ): void {
   doc.getElementById('toggle-a11y-mode')?.addEventListener('click', () => {
-    saveA11yMode(!getSavedA11yMode())
+    const allEnabled = A11Y_OPTIONS.every(
+      (option) => resolveA11yOptions()[option]
+    )
+    saveA11yMode(!allEnabled)
+    // Clearing the group also clears options inherited from system preferences.
+    if (allEnabled) {
+      for (const option of A11Y_OPTIONS) saveA11yOption(option, false)
+    }
     syncAccessibilityState(state)
   })
 

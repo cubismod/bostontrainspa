@@ -423,11 +423,8 @@
       <div class="app-modal-header">
         <div class="min-w-0">
           <h2 id="info-modal-title" class="app-modal-title">
-            About the tracker
+            About Boston Train Tracker
           </h2>
-          <p class="app-modal-description">
-            Live MBTA vehicle positions, data sources, and credits.
-          </p>
         </div>
         <button
           id="info-modal-close"
@@ -442,8 +439,11 @@
       </div>
       <div class="app-modal-body">
         <div id="info-modal-details" class="app-info-details">
-          <section class="app-info-section">
-            <h3 class="app-modal-section-title">Data and credits</h3>
+          <p class="app-info-copy">
+            Boston Train Tracker is an independent project and is not affiliated
+            with the Massachusetts Bay Transportation Authority (MBTA).
+          </p>
+          <div class="app-info-section">
             <dl class="app-info-credits">
               <div>
                 <dt>Live transit data</dt>
@@ -452,11 +452,7 @@
                     href="https://www.mbta.com/developers/v3-api"
                     target="_blank"
                     rel="noreferrer"
-                    >MBTA V3 API<span
-                      class="material-symbols-rounded"
-                      aria-hidden="true"
-                      >north_east</span
-                    ></a
+                    >MBTA V3 API</a
                   >
                 </dd>
               </div>
@@ -484,50 +480,31 @@
                     href="https://ryanwallace.cloud"
                     target="_blank"
                     rel="noreferrer"
-                    >Ryan Wallace<span
-                      class="material-symbols-rounded"
-                      aria-hidden="true"
-                      >north_east</span
-                    ></a
+                    >Ryan Wallace</a
+                  >
+                </dd>
+              </div>
+              <div>
+                <dt>Contact</dt>
+                <dd>
+                  <a
+                    href="mailto:traintracker@hexa.mozmail.com?subject=Boston%20Train%20Tracker"
+                    >Email me</a
                   >
                 </dd>
               </div>
             </dl>
-          </section>
-          <section
-            class="app-info-support"
-            aria-labelledby="info-support-title"
-          >
-            <div>
-              <h3 id="info-support-title">Report a problem</h3>
-            </div>
-            <a
-              class="app-chrome-button app-modal-action"
-              href="mailto:traintracker@hexa.mozmail.com?subject=Boston%20Train%20Tracker"
-              target="_blank"
-              rel="noreferrer"
-              ><span class="material-symbols-rounded" aria-hidden="true"
-                >mail</span
-              >Email support</a
-            >
-          </section>
-          <section
-            class="app-info-section"
-            aria-labelledby="info-privacy-title"
-          >
-            <h3 id="info-privacy-title" class="app-modal-section-title">
-              Cookies and privacy
-            </h3>
-            <p class="app-info-privacy">
-              This site uses functional cookies to remember map display
-              settings. Analytics are collected with Rybbit and are not used to
-              identify visitors.
+          </div>
+          <div class="app-info-section">
+            <p class="app-info-copy">
+              Cookies remember your map settings. This site uses Rybbit for
+              analytics, which are not used to identify visitors.
             </p>
             <div class="app-info-policy-links">
               <a href="/cookies/">Cookie policy</a
               ><a href="/privacy/">Privacy policy</a>
             </div>
-          </section>
+          </div>
         </div>
       </div>
     </div>
@@ -543,9 +520,6 @@
       <div class="app-modal-header">
         <div class="min-w-0">
           <h2 id="display-modal-title" class="app-modal-title">Display</h2>
-          <p class="app-modal-description">
-            Choose your map style and how vehicles appear.
-          </p>
         </div>
         <button
           id="display-modal-close"
@@ -708,159 +682,113 @@
             </div>
           </section>
 
-          <section class="app-settings-section">
+          <section class="app-settings-section app-accessibility">
             <h3 class="app-modal-section-title">Accessibility</h3>
-            <p class="mt-1 text-xs leading-5 text-slate-400">
-              Turning the mode on or off resets every option below.
-            </p>
             <div class="app-settings-list">
-              <div class="app-setting-row">
-                <div class="min-w-0">
-                  <p
+              <label class="app-setting-row app-checkbox-row">
+                <input
+                  id="toggle-a11y-mode"
+                  class="app-setting-checkbox"
+                  aria-labelledby="a11y-label-mode"
+                  :checked="Object.values($store.ui.a11yOptions).every(Boolean)"
+                  x-effect="$el.indeterminate = Object.values($store.ui.a11yOptions).some(Boolean) && !Object.values($store.ui.a11yOptions).every(Boolean)"
+                  type="checkbox"
+                />
+                <span class="min-w-0">
+                  <span
                     id="a11y-label-mode"
                     class="text-sm font-medium text-slate-100"
                   >
-                    Accessibility mode
-                  </p>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">
-                    Turn on every option below.
-                  </p>
-                </div>
-                <button
-                  id="toggle-a11y-mode"
-                  class="app-setting-control"
-                  aria-labelledby="a11y-label-mode"
-                  :aria-pressed="$store.ui.a11yMode.toString()"
-                  type="button"
-                >
-                  <span x-text="$store.ui.a11yMode ? 'On' : 'Off'">Off</span>
-                </button>
-              </div>
+                    All options
+                  </span>
+                </span>
+              </label>
 
-              <div class="app-setting-row">
-                <div class="min-w-0">
-                  <p
+              <label class="app-setting-row app-checkbox-row">
+                <input
+                  id="toggle-a11y-reduce-motion"
+                  class="app-setting-checkbox"
+                  aria-labelledby="a11y-label-reduce-motion"
+                  :checked="$store.ui.a11yOptions.reduceMotion"
+                  type="checkbox"
+                />
+                <span class="min-w-0">
+                  <span
                     id="a11y-label-reduce-motion"
                     class="text-sm font-medium text-slate-100"
                   >
                     Reduce motion
-                  </p>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">
-                    Stop map pans, zooms, and fades from animating.
-                  </p>
-                </div>
-                <button
-                  id="toggle-a11y-reduce-motion"
-                  class="app-setting-control"
-                  aria-labelledby="a11y-label-reduce-motion"
-                  :aria-pressed="$store.ui.a11yOptions.reduceMotion.toString()"
-                  type="button"
-                >
+                  </span>
+                </span>
+              </label>
+              <label class="app-setting-row app-checkbox-row">
+                <input
+                  id="toggle-a11y-high-contrast"
+                  class="app-setting-checkbox"
+                  aria-labelledby="a11y-label-high-contrast"
+                  :checked="$store.ui.a11yOptions.highContrast"
+                  type="checkbox"
+                />
+                <span class="min-w-0">
                   <span
-                    x-text="$store.ui.a11yOptions.reduceMotion ? 'On' : 'Off'"
-                    >Off</span
-                  >
-                </button>
-              </div>
-              <div class="app-setting-row">
-                <div class="min-w-0">
-                  <p
                     id="a11y-label-high-contrast"
                     class="text-sm font-medium text-slate-100"
                   >
                     High contrast
-                  </p>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">
-                    Use black surfaces, white text, and stronger borders.
-                  </p>
-                </div>
-                <button
-                  id="toggle-a11y-high-contrast"
-                  class="app-setting-control"
-                  aria-labelledby="a11y-label-high-contrast"
-                  :aria-pressed="$store.ui.a11yOptions.highContrast.toString()"
-                  type="button"
-                >
+                  </span>
+                </span>
+              </label>
+              <label class="app-setting-row app-checkbox-row">
+                <input
+                  id="toggle-a11y-larger-text"
+                  class="app-setting-checkbox"
+                  aria-labelledby="a11y-label-larger-text"
+                  :checked="$store.ui.a11yOptions.largerText"
+                  type="checkbox"
+                />
+                <span class="min-w-0">
                   <span
-                    x-text="$store.ui.a11yOptions.highContrast ? 'On' : 'Off'"
-                    >Off</span
-                  >
-                </button>
-              </div>
-              <div class="app-setting-row">
-                <div class="min-w-0">
-                  <p
                     id="a11y-label-larger-text"
                     class="text-sm font-medium text-slate-100"
                   >
                     Larger text
-                  </p>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">
-                    Scale up text across the app.
-                  </p>
-                </div>
-                <button
-                  id="toggle-a11y-larger-text"
-                  class="app-setting-control"
-                  aria-labelledby="a11y-label-larger-text"
-                  :aria-pressed="$store.ui.a11yOptions.largerText.toString()"
-                  type="button"
-                >
-                  <span x-text="$store.ui.a11yOptions.largerText ? 'On' : 'Off'"
-                    >Off</span
-                  >
-                </button>
-              </div>
-              <div class="app-setting-row">
-                <div class="min-w-0">
-                  <p
+                  </span>
+                </span>
+              </label>
+              <label class="app-setting-row app-checkbox-row">
+                <input
+                  id="toggle-a11y-strong-focus"
+                  class="app-setting-checkbox"
+                  aria-labelledby="a11y-label-strong-focus"
+                  :checked="$store.ui.a11yOptions.strongFocus"
+                  type="checkbox"
+                />
+                <span class="min-w-0">
+                  <span
                     id="a11y-label-strong-focus"
                     class="text-sm font-medium text-slate-100"
                   >
                     Stronger focus outlines
-                  </p>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">
-                    Draw thicker outlines around the focused control.
-                  </p>
-                </div>
-                <button
-                  id="toggle-a11y-strong-focus"
-                  class="app-setting-control"
-                  aria-labelledby="a11y-label-strong-focus"
-                  :aria-pressed="$store.ui.a11yOptions.strongFocus.toString()"
-                  type="button"
-                >
+                  </span>
+                </span>
+              </label>
+              <label class="app-setting-row app-checkbox-row">
+                <input
+                  id="toggle-a11y-reduce-transparency"
+                  class="app-setting-checkbox"
+                  aria-labelledby="a11y-label-reduce-transparency"
+                  :checked="$store.ui.a11yOptions.reduceTransparency"
+                  type="checkbox"
+                />
+                <span class="min-w-0">
                   <span
-                    x-text="$store.ui.a11yOptions.strongFocus ? 'On' : 'Off'"
-                    >Off</span
-                  >
-                </button>
-              </div>
-              <div class="app-setting-row">
-                <div class="min-w-0">
-                  <p
                     id="a11y-label-reduce-transparency"
                     class="text-sm font-medium text-slate-100"
                   >
                     Reduce transparency
-                  </p>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">
-                    Replace blurred and translucent surfaces with solid ones.
-                  </p>
-                </div>
-                <button
-                  id="toggle-a11y-reduce-transparency"
-                  class="app-setting-control"
-                  aria-labelledby="a11y-label-reduce-transparency"
-                  :aria-pressed="$store.ui.a11yOptions.reduceTransparency.toString()"
-                  type="button"
-                >
-                  <span
-                    x-text="$store.ui.a11yOptions.reduceTransparency ? 'On' : 'Off'"
-                    >Off</span
-                  >
-                </button>
-              </div>
+                  </span>
+                </span>
+              </label>
             </div>
           </section>
         </div>
@@ -992,9 +920,6 @@
           <h2 id="counts-modal-title" class="app-modal-title">
             Vehicle counts
           </h2>
-          <p class="app-modal-description">
-            Vehicles currently reporting by line and type.
-          </p>
         </div>
         <button
           id="counts-modal-close"

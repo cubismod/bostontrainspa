@@ -1105,9 +1105,108 @@ body:has(dialog[open]) {
 }
 
 .app-map-style[aria-pressed='true'],
-.app-setting-control[aria-pressed='true'] {
-  border-color: rgb(255 255 255 / 0.4);
+.app-setting-control[aria-pressed='true'],
+.app-theme-preset:has(input:checked) {
+  border-color: var(--app-chrome-text);
+  background: var(--app-chrome-text);
+  color: var(--app-chrome-surface);
+  box-shadow: inset 0 0 0 1px var(--app-chrome-text);
+}
+
+.app-setting-control[aria-pressed='true']::before,
+.app-theme-preset:has(input:checked)::after {
+  content: '✓';
+  font-family: var(--app-font-sans);
+  font-weight: 700;
+}
+
+.app-setting-control[aria-pressed='true']::before {
+  margin-right: 0.375rem;
+}
+
+.app-theme-preset:has(input:checked)::after {
+  margin-left: auto;
+}
+
+.app-map-style[aria-pressed='true']:hover,
+.app-setting-control[aria-pressed='true']:hover,
+.app-theme-preset:has(input:checked):hover {
+  background: var(--app-chrome-text);
+}
+
+.app-accessibility {
+  color-scheme: dark;
+  padding: 1rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: var(--app-control-radius);
   background: var(--app-chrome-raised);
+}
+
+.app-accessibility > .app-modal-section-title {
+  color: var(--app-chrome-text);
+  font-size: 1rem;
+}
+
+.app-checkbox-row {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.app-checkbox-row span {
+  display: block;
+}
+
+.app-accessibility .app-checkbox-row:first-child {
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--app-chrome-border);
+}
+
+.app-setting-checkbox {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 1.5px solid var(--app-chrome-muted);
+  border-radius: 0.25rem;
+  background: var(--app-chrome-surface);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.app-setting-checkbox:checked,
+.app-setting-checkbox:indeterminate {
+  border-color: #3b82f6;
+  background: #2563eb;
+}
+
+.app-setting-checkbox::before {
+  content: '';
+  width: 0.625rem;
+  height: 0.375rem;
+}
+
+.app-setting-checkbox:checked::before {
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.0625rem) rotate(-45deg);
+}
+
+.app-setting-checkbox:indeterminate::before {
+  height: 0;
+  border-bottom: 2px solid currentColor;
+}
+
+@media (forced-colors: active) {
+  .app-setting-checkbox {
+    appearance: auto;
+  }
+
+  .app-setting-checkbox::before {
+    content: none;
+  }
 }
 
 .app-settings-list {
@@ -1125,6 +1224,17 @@ body:has(dialog[open]) {
 
 .app-setting-row:last-child {
   padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.app-accessibility .app-checkbox-row {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  align-items: center;
+  justify-content: start;
+  column-gap: 0.75rem;
+  min-height: 44px;
+  padding-block: 0.5rem;
   border-bottom: 0;
 }
 
@@ -1231,7 +1341,7 @@ body:has(dialog[open]) {
   overflow-wrap: anywhere;
 }
 
-.app-info-details a:not(.app-modal-action) {
+.app-info-details a {
   color: var(--app-chrome-text);
   text-decoration: underline;
   text-decoration-color: var(--app-chrome-border);
@@ -1239,7 +1349,7 @@ body:has(dialog[open]) {
   transition: text-decoration-color 0.15s ease;
 }
 
-.app-info-details a:not(.app-modal-action):hover {
+.app-info-details a:hover {
   text-decoration-color: var(--app-chrome-muted);
 }
 
@@ -1249,43 +1359,11 @@ body:has(dialog[open]) {
   border-radius: 0.25rem;
 }
 
-.app-info-credits a > .material-symbols-rounded {
-  margin-left: 0.25rem;
-  font-size: 0.875rem;
-  vertical-align: -0.125rem;
-  color: var(--app-chrome-muted);
-}
-
-.app-info-support {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--app-chrome-border);
-  border-radius: var(--app-control-radius);
-  background: var(--app-chrome-raised);
-}
-
-.app-info-support h3 {
-  color: var(--app-chrome-text);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.app-info-privacy {
-  margin-top: 0.375rem;
+.app-info-copy {
+  margin: 0;
   color: var(--app-chrome-muted);
   font-size: 0.8125rem;
   line-height: 1.6;
-}
-
-.app-info-support .app-modal-action {
-  gap: 0.5rem;
-  border-color: var(--app-chrome-border);
-  background: var(--app-chrome-surface);
-  font-size: 0.8125rem;
 }
 
 .app-info-policy-links {
