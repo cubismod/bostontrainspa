@@ -104,6 +104,7 @@ interface AppThemeDisplayState {
 
 export interface UiStoreState {
   modals: {
+    searchOpen: boolean
     infoOpen: boolean
     countsOpen: boolean
     alertsOpen: boolean
@@ -340,6 +341,7 @@ function createAlertsState(): UiStoreState['alerts'] {
 export function createUiStoreState(): UiStoreState {
   return {
     modals: {
+      searchOpen: false,
       infoOpen: false,
       countsOpen: false,
       alertsOpen: false,
@@ -434,14 +436,7 @@ export function setSseState(state: UiStoreState, next: SseState): boolean {
 
 export function setModalState(
   state: UiStoreState,
-  modal:
-    | 'infoOpen'
-    | 'countsOpen'
-    | 'alertsOpen'
-    | 'themeOpen'
-    | 'displayOpen'
-    | 'resumeTrackingOpen'
-    | 'nearbyOpen',
+  modal: keyof UiStoreState['modals'],
   isOpen: boolean
 ): boolean {
   if (state.modals[modal] === isOpen) return false

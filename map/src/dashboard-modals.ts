@@ -1,4 +1,5 @@
 import { formatDistanceToNow } from 'date-fns'
+import Alpine from 'alpinejs'
 import {
   getUiStoreState,
   setAlertsError,
@@ -10,7 +11,7 @@ import {
   type CountsTotals,
   type PrideVehicleView
 } from './ui-store'
-import { bindDialogTrigger, initDialogs } from './dialogs'
+import { bindDialogTrigger, initDialogs, openDialog } from './dialogs'
 import { isPrideVehicle } from './markers'
 import { getRouteDisplayName, getRouteBadgesHtml, niceStatus } from './utils'
 import type { VehicleFeature } from './types'
@@ -201,4 +202,17 @@ export function initDashboardModals(vehiclesUrl: string): void {
   bindDialogTrigger('theme-button', 'themeOpen')
   initCountsModal(vehiclesUrl)
   initAlertsModal(vehiclesUrl)
+}
+
+/** Open a search-selected alert without retaining a route filter that hides it. */
+export function openAlert(id: string): void {
+  getUiStoreState().alerts.selectedRoute = ''
+  openDialog('alertsOpen')
+  void Alpine.nextTick().then(() => {
+    const card = Array.from(
+      document.querySelectorAll<HTMLElement>('#alerts-list [data-alert-id]')
+    ).find((element) => element.dataset.alertId === id)
+    card?.focus({ preventScroll: true })
+    card?.scrollIntoView({ block: 'center' })
+  })
 }

@@ -20,7 +20,11 @@ if (isTouchDevice) {
 }
 
 import { getConfig } from './config'
-import { buildPrideVehicleViews, initDashboardModals } from './dashboard-modals'
+import {
+  buildPrideVehicleViews,
+  initDashboardModals,
+  openAlert
+} from './dashboard-modals'
 import { initNearbyModal } from './nearby-modal'
 import { createStopsLayer } from './stops'
 import { getDomRefs } from './dom-refs'
@@ -1001,13 +1005,17 @@ initSearch({
   getVehicles: () => latestFeatures,
   getStops: () => stopsLayer.getStops(),
   getAlerts: () => getUiStoreState().alerts.items,
-  requestStops: () => stopsLayer.requestStops(),
+  requestStops: () => {
+    stopsLayer.requestStops()
+    void loadShapesOnce()
+  },
   onStopsChanged: (listener) => stopsLayer.onStopsChanged(listener),
   showStop: (id) => stopsLayer.showStop(id),
   showVehicle: (id) => {
+    startManualTracking(id)
     navigateToVehicle(id)
-    startTracking(id)
-  }
+  },
+  showAlert: openAlert
 })
 getUiStoreState().stopsEnabled = getSavedStops()
 stopsLayer.setEnabled(getUiStoreState().stopsEnabled)

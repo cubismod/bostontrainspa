@@ -71,6 +71,7 @@
   </header>
   <dialog
     id="search-modal"
+    data-dialog-key="searchOpen"
     class="app-modal app-modal--wide app-modal--sheet"
     aria-labelledby="search-modal-title"
   >
@@ -81,6 +82,7 @@
         </div>
         <button
           id="search-modal-close"
+          data-dialog-close
           class="app-chrome-button app-modal-close"
           type="button"
           aria-label="Close search"
@@ -1389,6 +1391,8 @@
           >
             <div
               class="app-alert-card"
+              :data-alert-id="alert.id"
+              tabindex="-1"
               :class="{ 'app-alert-card--route': alert.routeHighlight }"
               :style="alert.routeHighlight ? { '--app-alert-route-highlight': alert.routeHighlight } : {}"
             >

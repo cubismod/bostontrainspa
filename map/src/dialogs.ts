@@ -1,6 +1,7 @@
 import { getUiStoreState, setModalState } from './ui-store'
 
 export type DialogKey =
+  | 'searchOpen'
   | 'infoOpen'
   | 'displayOpen'
   | 'themeOpen'

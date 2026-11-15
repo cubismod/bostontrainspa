@@ -5,6 +5,7 @@ import { getRouteBadgesHtml, getRouteDisplayName, niceStatus } from './utils'
 import { getVehicleTypeIcon } from './route-classification'
 import { toVehicleView } from './nearby-view'
 import { fuzzyScore } from './search-match'
+import { bindDialogTrigger, closeDialog } from './dialogs'
 
 type SearchResult = {
   kind: 'vehicle' | 'stop' | 'alert'
@@ -26,6 +27,7 @@ export function initSearch(options: {
   onStopsChanged: (listener: () => void) => void
   showStop: (id: string) => boolean
   showVehicle: (id: string) => void
+  showAlert: (id: string) => void
 }): void {
   const dialog = document.getElementById(
     'search-modal'
@@ -149,6 +151,7 @@ export function initSearch(options: {
       if (!matches.length) continue
       const section = document.createElement('details')
       section.className = 'search-group'
+      section.dataset.searchKind = kind
       section.open = !collapsed.has(kind)
       section.addEventListener('toggle', () => {
         if (section.open) collapsed.delete(kind)
@@ -169,23 +172,28 @@ export function initSearch(options: {
       results.append(section)
     }
     for (const { result } of visible) {
-      const row = document.createElement('button')
-      row.type = 'button'
-      row.className = 'nearby-row app-alert-card search-result'
+      const row = document.createElement('div')
+      row.className = 'app-alert-card search-result'
       const icon = document.createElement('span')
       icon.className = 'material-symbols-rounded search-result-icon'
       icon.textContent = result.icon
       icon.setAttribute('aria-hidden', 'true')
-      const copy = document.createElement('span')
+      const copy = document.createElement('div')
       copy.className = 'search-result-copy'
-      const title = document.createElement('strong')
+      const title = document.createElement('button')
+      title.type = 'button'
+      title.className = 'search-result-select'
       title.textContent = result.title
+      title.setAttribute(
+        'aria-label',
+        `${result.routes.map(getRouteDisplayName).join(', ')}. ${result.title}. ${result.detail}${result.stop ? `. ${result.stop}` : ''}`
+      )
       const detail = document.createElement('span')
       detail.textContent = result.detail
-      const badges = document.createElement('span')
+      const badges = document.createElement('div')
       badges.className = 'route-badges search-route-badges'
       badges.innerHTML = getRouteBadgesHtml(result.routes)
-      const heading = document.createElement('span')
+      const heading = document.createElement('div')
       heading.className = 'search-result-heading'
       heading.append(badges, title)
       copy.append(heading, detail)
@@ -196,12 +204,14 @@ export function initSearch(options: {
         copy.insertBefore(stop, detail)
       }
       row.append(icon, copy)
-      row.addEventListener('click', () => {
-        dialog.close()
+      title.addEventListener('click', () => {
+        if (result.kind === 'stop') {
+          if (options.showStop(result.id)) closeDialog('searchOpen')
+          return
+        }
+        closeDialog('searchOpen')
         if (result.kind === 'vehicle') options.showVehicle(result.id)
-        if (result.kind === 'stop') options.showStop(result.id)
-        if (result.kind === 'alert')
-          document.getElementById('alerts-button')?.click()
+        if (result.kind === 'alert') options.showAlert(result.id)
       })
       groups.get(result.kind)?.append(row)
     }
@@ -209,7 +219,7 @@ export function initSearch(options: {
   options.onStopsChanged(() => {
     if (dialog.open) render()
   })
-  trigger.addEventListener('click', () => {
+  bindDialogTrigger('search-button', 'searchOpen', () => {
     location = options.getLocation()
     if (!location && navigator.permissions && navigator.geolocation) {
       void navigator.permissions
@@ -231,13 +241,9 @@ export function initSearch(options: {
         .catch(() => {})
     }
     options.requestStops()
-    dialog.showModal()
     render()
     input.focus()
   })
-  document
-    .getElementById('search-modal-close')
-    ?.addEventListener('click', () => dialog.close())
   input.addEventListener('input', render)
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter')

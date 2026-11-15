@@ -6,6 +6,7 @@ import { getRouteBadgesHtml, getRouteDisplayName, return_colors } from './utils'
 import { getLeafletBottomOffset } from './leaflet-offset'
 import { getVehicleTypeIcon } from './route-classification'
 import { createStopPositioner, type StopRouteShape } from './stop-position'
+import { mapMotionArgs } from './accessibility'
 
 const MAJOR_STATION_IDS = new Set(['place-north', 'place-sstat', 'place-bbsta'])
 
@@ -226,6 +227,7 @@ export function createStopsLayer(options: {
   const stopListeners = new Set<() => void>()
   let positionStop = createStopPositioner([])
   let enabled = false
+  let selectedStopId: string | null = null
   let searchRequested = false
   let activeRequests = 0
   let openStop: MapStop | null = null
@@ -250,7 +252,7 @@ export function createStopsLayer(options: {
   }
 
   function updateZoomVisibility(zoom = map.getZoom()): void {
-    const opacity = enabled ? zoomOpacity(zoom) : 0
+    const opacity = selectedStopId ? 1 : enabled ? zoomOpacity(zoom) : 0
     if (opacity === lastOpacity) return
     if (fadeTimer !== undefined) clearTimeout(fadeTimer)
     fadeTimer = undefined
@@ -286,7 +288,13 @@ export function createStopsLayer(options: {
   updateZoomVisibility()
 
   function visibleStop(stop: MapStop): MapStop {
-    return { ...stop, routes: stop.routes.filter(options.isRouteVisible) }
+    return {
+      ...stop,
+      routes:
+        selectedStopId === stop.id
+          ? stop.routes
+          : stop.routes.filter(options.isRouteVisible)
+    }
   }
 
   function getPopupHash(stop: MapStop, vehicles: NearestVehicleView[]): string {
@@ -413,6 +421,11 @@ export function createStopsLayer(options: {
         openRoot = null
         popupHash = ''
       }
+      if (selectedStopId === stop.id) {
+        selectedStopId = null
+        updateZoomVisibility()
+        scheduleVisibility()
+      }
     })
     markers.set(stop.id, marker)
     return marker
@@ -420,7 +433,10 @@ export function createStopsLayer(options: {
 
   function syncVisibility(): void {
     if (disposed) return
-    if (!enabled || (zoomOpacity() === 0 && fadeTimer === undefined)) {
+    if (
+      !selectedStopId &&
+      (!enabled || (zoomOpacity() === 0 && fadeTimer === undefined))
+    ) {
       for (const marker of markers.values()) {
         if (map.hasLayer(marker)) map.removeLayer(marker)
       }
@@ -430,6 +446,14 @@ export function createStopsLayer(options: {
     // without doing work on every animation frame or pointer move.
     const bounds = map.getBounds().pad(0.4)
     for (const [id, stop] of stops) {
+      if (
+        id !== selectedStopId &&
+        (!enabled || (zoomOpacity() === 0 && fadeTimer === undefined))
+      ) {
+        const marker = markers.get(id)
+        if (marker && map.hasLayer(marker)) map.removeLayer(marker)
+        continue
+      }
       const visible = visibleStop(stop)
       let marker = markers.get(id)
       if (!visible.routes.length) {
@@ -438,7 +462,9 @@ export function createStopsLayer(options: {
       }
       const latlng = getStopPosition(stop, visible.routes)
       const keepOpen =
-        marker?.isPopupOpen() || marker?.getElement() === document.activeElement
+        id === selectedStopId ||
+        marker?.isPopupOpen() ||
+        marker?.getElement() === document.activeElement
       if (!bounds.contains(latlng) && !keepOpen) {
         if (marker && map.hasLayer(marker)) map.removeLayer(marker)
         continue
@@ -511,7 +537,7 @@ export function createStopsLayer(options: {
         loaded.has(route) ||
         pending.has(route) ||
         failed.has(route) ||
-        !options.isRouteVisible(route)
+        (!searchRequested && !options.isRouteVisible(route))
       )
         continue
       pending.add(route)
@@ -556,16 +582,15 @@ export function createStopsLayer(options: {
     showStop(id: string): boolean {
       const stop = stops.get(id)
       if (!stop) return false
-      enabled = true
+      selectedStopId = id
       updateZoomVisibility()
-      const visible = visibleStop(stop)
-      const marker =
-        markers.get(id) ??
-        createMarker(stop, getStopPosition(stop, visible.routes))
-      if (!visible.routes.length) return false
-      marker.addTo(map)
-      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16))
-      marker.openPopup()
+      map.setView(
+        getStopPosition(stop, stop.routes),
+        Math.max(map.getZoom(), 16),
+        ...mapMotionArgs()
+      )
+      syncVisibility()
+      markers.get(id)?.openPopup()
       return true
     },
     setShapes(shapes: StopRouteShape[]): void {
@@ -576,6 +601,10 @@ export function createStopsLayer(options: {
     },
     setEnabled(next: boolean): void {
       enabled = next
+      if (!next && selectedStopId) {
+        markers.get(selectedStopId)?.closePopup()
+        selectedStopId = null
+      }
       updateZoomVisibility()
       if (next) failed.clear()
       syncVisibility()

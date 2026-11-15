@@ -20,6 +20,7 @@ const alpineRenderer = Alpine as typeof Alpine & {
 }
 
 const DIALOG_KEYS = [
+  'searchOpen',
   'infoOpen',
   'displayOpen',
   'themeOpen',

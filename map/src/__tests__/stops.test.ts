@@ -184,6 +184,85 @@ describe('stop nearby vehicles', () => {
 })
 
 describe('stop layer lifecycle', () => {
+  it('searches hidden routes and opens their stops without enabling their layers', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ data: [stop] }) })
+    )
+    const { layer, markers } = setup(() => false)
+    layer.addRoutes(['Red'])
+    layer.setEnabled(true)
+    expect(fetch).not.toHaveBeenCalled()
+    layer.requestStops()
+    await settle()
+    expect(fetch).toHaveBeenCalledWith('https://example.com/stops/Red')
+    expect(markers()).toHaveLength(0)
+    expect(layer.showStop(stop.id)).toBe(true)
+    expect(markers()).toHaveLength(1)
+    expect(markers()[0].isPopupOpen()).toBe(true)
+    expect(markers()[0].getElement()?.getAttribute('aria-label')).toContain(
+      'Red Line'
+    )
+    markers()[0].closePopup()
+    layer.syncVisibility()
+    expect(markers()).toHaveLength(0)
+  })
+
+  it('shows only the selected stop with Stops off, then removes it on close', async () => {
+    const other = {
+      ...stop,
+      id: 'place-other',
+      attributes: { ...stop.attributes, latitude: 42.3561 }
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [stop, other] })
+      })
+    )
+    const { layer, markers } = setup()
+    saveStops(false)
+    layer.setEnabled(false)
+    layer.addRoutes(['Red'])
+    layer.requestStops()
+    await settle()
+    expect(layer.showStop(stop.id)).toBe(true)
+    layer.syncVisibility()
+    expect(markers()).toHaveLength(1)
+    expect(markers()[0].isPopupOpen()).toBe(true)
+    expect(getSavedStops()).toBe(false)
+    const first = markers()[0]
+    expect(layer.showStop(other.id)).toBe(true)
+    layer.syncVisibility()
+    expect(markers()).toHaveLength(1)
+    expect(markers()[0]).not.toBe(first)
+    markers()[0].closePopup()
+    layer.syncVisibility()
+    expect(markers()).toHaveLength(0)
+    expect(map!.getPane('stops')!.inert).toBe(true)
+    expect(getSavedStops()).toBe(false)
+  })
+
+  it('can turn off stops while a search-selected popup is open', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ data: [stop] }) })
+    )
+    const { layer, markers } = setup()
+    layer.addRoutes(['Red'])
+    layer.requestStops()
+    await settle()
+    layer.showStop(stop.id)
+    expect(markers()[0].isPopupOpen()).toBe(true)
+    layer.setEnabled(false)
+    expect(markers()).toHaveLength(0)
+  })
+
   it.each([false, true])(
     'loads search stops at low zoom with the stop layer enabled=%s and notifies results',
     async (enabled) => {
