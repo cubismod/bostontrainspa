@@ -29,6 +29,15 @@
       {{ partial "app-brand-mark.html" . }}
     </a>
     <div class="app-header-actions">
+      <button
+        id="search-button"
+        class="app-chrome-button app-header-button"
+        type="button"
+        aria-label="Search vehicles, stops, and alerts"
+        title="Search"
+      >
+        <span class="material-symbols-rounded" aria-hidden="true">search</span>
+      </button>
       <span
         id="sse-status"
         class="app-live-status"
@@ -60,6 +69,47 @@
       </button>
     </div>
   </header>
+  <dialog
+    id="search-modal"
+    class="app-modal app-modal--wide app-modal--sheet"
+    aria-labelledby="search-modal-title"
+  >
+    <div role="document">
+      <div class="app-modal-header">
+        <div class="min-w-0">
+          <h2 id="search-modal-title" class="app-modal-title">Search</h2>
+        </div>
+        <button
+          id="search-modal-close"
+          class="app-chrome-button app-modal-close"
+          type="button"
+          aria-label="Close search"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="app-modal-body search-modal-body">
+        <label class="sr-only" for="search-input"
+          >Search vehicles, stops, and alerts</label
+        >
+        <div class="search-field">
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >search</span
+          >
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search vehicles, stops, alerts…"
+            autocomplete="off"
+            autofocus
+          />
+        </div>
+        <p id="search-summary" class="app-modal-description" role="status"></p>
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </div>
+  </dialog>
   <div class="fixed inset-0">
     <div
       id="shutdown-banner"

@@ -131,6 +131,7 @@ import {
   mapMotionOptions
 } from './accessibility'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
+import { initSearch } from './search'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 initStandalonePwaClass()
@@ -993,6 +994,19 @@ const stopsLayer = createStopsLayer({
     layerStates[getVehicleLayerKeyForRoute(route)] !== false,
   onStatus: (message) => {
     getUiStoreState().stopsStatus = message
+  }
+})
+initSearch({
+  getLocation: () => userLocationCircle?.getLatLng() ?? null,
+  getVehicles: () => latestFeatures,
+  getStops: () => stopsLayer.getStops(),
+  getAlerts: () => getUiStoreState().alerts.items,
+  requestStops: () => stopsLayer.requestStops(),
+  onStopsChanged: (listener) => stopsLayer.onStopsChanged(listener),
+  showStop: (id) => stopsLayer.showStop(id),
+  showVehicle: (id) => {
+    navigateToVehicle(id)
+    startTracking(id)
   }
 })
 getUiStoreState().stopsEnabled = getSavedStops()

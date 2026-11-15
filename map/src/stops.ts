@@ -223,8 +223,10 @@ export function createStopsLayer(options: {
   const loaded = new Set<string>()
   const pending = new Set<string>()
   const failed = new Set<string>()
+  const stopListeners = new Set<() => void>()
   let positionStop = createStopPositioner([])
   let enabled = false
+  let searchRequested = false
   let activeRequests = 0
   let openStop: MapStop | null = null
   let openRoot: HTMLElement | null = null
@@ -485,6 +487,7 @@ export function createStopsLayer(options: {
       stops.set(stop.id, stop)
     }
     scheduleVisibility()
+    for (const listener of stopListeners) listener()
   }
 
   function reportStatus(): void {
@@ -500,7 +503,8 @@ export function createStopsLayer(options: {
   }
 
   function loadRoutes(): void {
-    if (disposed || !enabled || zoomOpacity() === 0) return
+    if (disposed || (!searchRequested && (!enabled || zoomOpacity() === 0)))
+      return
     for (const route of routes) {
       if (activeRequests >= 4) break
       if (
@@ -538,6 +542,32 @@ export function createStopsLayer(options: {
   }
 
   return {
+    requestStops(): void {
+      searchRequested = true
+      failed.clear()
+      loadRoutes()
+    },
+    onStopsChanged(listener: () => void): void {
+      stopListeners.add(listener)
+    },
+    getStops(): MapStop[] {
+      return [...stops.values()]
+    },
+    showStop(id: string): boolean {
+      const stop = stops.get(id)
+      if (!stop) return false
+      enabled = true
+      updateZoomVisibility()
+      const visible = visibleStop(stop)
+      const marker =
+        markers.get(id) ??
+        createMarker(stop, getStopPosition(stop, visible.routes))
+      if (!visible.routes.length) return false
+      marker.addTo(map)
+      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16))
+      marker.openPopup()
+      return true
+    },
     setShapes(shapes: StopRouteShape[]): void {
       positionStop = createStopPositioner(shapes)
       markerRoutes.clear()

@@ -184,6 +184,32 @@ describe('stop nearby vehicles', () => {
 })
 
 describe('stop layer lifecycle', () => {
+  it.each([false, true])(
+    'loads search stops at low zoom with the stop layer enabled=%s and notifies results',
+    async (enabled) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => ({ data: [stop] })
+        })
+      )
+      const { layer, markers } = setup()
+      map!.setZoom(12)
+      layer.setEnabled(enabled)
+      layer.addRoutes(['Red'])
+      const changed = vi.fn()
+      layer.onStopsChanged(changed)
+      expect(fetch).not.toHaveBeenCalled()
+      layer.requestStops()
+      await settle()
+      expect(fetch).toHaveBeenCalledWith('https://example.com/stops/Red')
+      expect(layer.getStops()).toEqual([{ ...stop, routes: ['Red'] }])
+      expect(changed).toHaveBeenCalled()
+      expect(markers()).toHaveLength(0)
+    }
+  )
+
   it('loads lazily, merges shared stops, skips null coordinates and reuses cached requests', async () => {
     vi.stubGlobal(
       'fetch',
