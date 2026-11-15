@@ -639,6 +639,39 @@
 
               <div class="app-setting-row">
                 <div class="min-w-0">
+                  <p
+                    id="stops-setting-label"
+                    class="text-sm font-medium text-slate-100"
+                  >
+                    Transit stops
+                  </p>
+                  <p
+                    id="stops-setting-description"
+                    class="mt-1 text-xs leading-5 text-slate-400"
+                  >
+                    Show line-colored stops as you zoom in, with arriving and
+                    stopped vehicles.
+                  </p>
+                  <p
+                    class="mt-1 text-xs leading-5 text-slate-400"
+                    role="status"
+                    x-text="$store.ui.stopsStatus"
+                  ></p>
+                </div>
+                <button
+                  id="toggle-stops"
+                  class="app-setting-control"
+                  type="button"
+                  aria-labelledby="stops-setting-label"
+                  aria-describedby="stops-setting-description"
+                  :aria-pressed="$store.ui.stopsEnabled.toString()"
+                >
+                  <span x-text="$store.ui.stopsEnabled ? 'On' : 'Off'">On</span>
+                </button>
+              </div>
+
+              <div class="app-setting-row">
+                <div class="min-w-0">
                   <p class="text-sm font-medium text-slate-100">Clustering</p>
                   <p class="mt-1 text-xs leading-5 text-slate-400">
                     Group nearby vehicles when the map is zoomed out.
@@ -1310,15 +1343,11 @@
               :style="alert.routeHighlight ? { '--app-alert-route-highlight': alert.routeHighlight } : {}"
             >
               <div class="app-alert-content">
-                <div class="app-alert-routes" x-show="alert.routes.length > 0">
-                  <template x-for="route in alert.routes" :key="route.id">
-                    <span
-                      class="app-alert-route-chip"
-                      :style="{ '--app-alert-route-color': route.color }"
-                      x-text="route.label"
-                    ></span>
-                  </template>
-                </div>
+                <div
+                  class="route-badges"
+                  x-show="alert.routes.length > 0"
+                  x-html="alert.routeBadgesHtml"
+                ></div>
                 <span class="app-alert-heading" x-text="alert.header"></span>
                 <span
                   class="app-alert-updated"

@@ -1,5 +1,5 @@
 import { sanitizePopupFragmentHtml, sanitizePopupText } from './popup-sanitizer'
-import { getRouteDisplayName, return_colors } from './utils'
+import { getRouteDisplayName, getRouteBadgeColor } from './utils'
 import { isBusRoute } from './route-classification'
 
 export interface AlertActivePeriod {
@@ -68,16 +68,15 @@ export function getAlertRouteHighlight(
   const colors = new Set<string>()
   for (const entity of entities) {
     if (entity.route) {
-      const color = return_colors(entity.route)
-      if (color !== '#3e2426') colors.add(color)
-      else if (isBusRoute(entity.route)) colors.add('#FFFF00')
+      const color = getRouteBadgeColor(entity.route)
+      if (color !== '#b5c0cf') colors.add(color)
     } else {
       // Heavy rail alone does not identify a line color.
       const modeColors: Record<number, string> = {
-        [ROUTE_TYPES.LIGHT_RAIL]: return_colors('Green'),
-        [ROUTE_TYPES.COMMUTER_RAIL]: return_colors('CR'),
-        [ROUTE_TYPES.BUS]: '#FFFF00',
-        [ROUTE_TYPES.FERRY]: return_colors('Boat')
+        [ROUTE_TYPES.LIGHT_RAIL]: getRouteBadgeColor('Green'),
+        [ROUTE_TYPES.COMMUTER_RAIL]: getRouteBadgeColor('CR'),
+        [ROUTE_TYPES.BUS]: getRouteBadgeColor('1'),
+        [ROUTE_TYPES.FERRY]: getRouteBadgeColor('Boat')
       }
       const color = modeColors[entity.route_type ?? -1]
       if (color) colors.add(color)
@@ -112,12 +111,7 @@ export function buildAlertRoutes(
     (id) => ({
       id,
       label: alertRouteLabel(id),
-      color:
-        return_colors(id) !== '#3e2426'
-          ? return_colors(id)
-          : /^\d+$/.test(id)
-            ? '#FFFF00'
-            : '#b5c0cf'
+      color: getRouteBadgeColor(id)
     })
   )
 }

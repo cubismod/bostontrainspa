@@ -1,0 +1,327 @@
+{
+  "captured": "2026-11-15T02:06:39.374Z",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 1200,
+    "height": 900,
+    "dpr": 1
+  },
+  "scenario": "1000x600 map; zoom 15; Green B/C/D/E + Red/Orange/Blue; 100 syncs; 60 pan frames; no tiles",
+  "summary": {
+    "current": {
+      "setup": {
+        "median": 25,
+        "p95": 27
+      },
+      "sync": {
+        "median": 2.699999988079071,
+        "p95": 4.699999988079071
+      },
+      "popupRefresh": {
+        "median": 0.20000004768371582,
+        "p95": 0.7999999523162842
+      },
+      "popupMutations": {
+        "median": 0,
+        "p95": 0
+      },
+      "mounted": {
+        "median": 42,
+        "p95": 42
+      },
+      "panCpu": {
+        "median": 13.800000011920929,
+        "p95": 17.399999916553497
+      },
+      "panP95": {
+        "median": 9.199999988079071,
+        "p95": 10
+      },
+      "panOver25": {
+        "median": 0,
+        "p95": 0
+      }
+    },
+    "before": {
+      "setup": {
+        "median": 25,
+        "p95": 27.099999964237213
+      },
+      "sync": {
+        "median": 1.600000023841858,
+        "p95": 2.5
+      },
+      "popupRefresh": {
+        "median": 3.5,
+        "p95": 4.100000023841858
+      },
+      "popupMutations": {
+        "median": 100,
+        "p95": 100
+      },
+      "mounted": {
+        "median": 118,
+        "p95": 118
+      },
+      "panCpu": {
+        "median": 13.799999833106995,
+        "p95": 22.299999952316284
+      },
+      "panP95": {
+        "median": 9.199999988079071,
+        "p95": 10
+      },
+      "panOver25": {
+        "median": 0,
+        "p95": 0
+      }
+    }
+  },
+  "samples": {
+    "current": [
+      {
+        "setup": 25.600000023841858,
+        "sync": 2.899999976158142,
+        "popupRefresh": 0.30000001192092896,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 13.699999928474426,
+        "panP95": 9,
+        "panOver25": 0
+      },
+      {
+        "setup": 25.899999976158142,
+        "sync": 4.699999988079071,
+        "popupRefresh": 0.7999999523162842,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 17.399999916553497,
+        "panP95": 10,
+        "panOver25": 0
+      },
+      {
+        "setup": 25.399999976158142,
+        "sync": 3.399999976158142,
+        "popupRefresh": 0.2999999523162842,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 14.899999976158142,
+        "panP95": 9.099999964237213,
+        "panOver25": 0
+      },
+      {
+        "setup": 25.100000023841858,
+        "sync": 2.599999964237213,
+        "popupRefresh": 0.5,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 14.099999964237213,
+        "panP95": 9.199999988079071,
+        "panOver25": 0
+      },
+      {
+        "setup": 25,
+        "sync": 2.800000011920929,
+        "popupRefresh": 0.3999999761581421,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 14.200000286102295,
+        "panP95": 9,
+        "panOver25": 0
+      },
+      {
+        "setup": 25,
+        "sync": 2.199999988079071,
+        "popupRefresh": 0.20000004768371582,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 13.000000178813934,
+        "panP95": 9.300000011920929,
+        "panOver25": 0
+      },
+      {
+        "setup": 27,
+        "sync": 2.300000011920929,
+        "popupRefresh": 0.30000001192092896,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 13.299999952316284,
+        "panP95": 9.300000011920929,
+        "panOver25": 0
+      },
+      {
+        "setup": 25,
+        "sync": 2.5,
+        "popupRefresh": 0.19999998807907104,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 13.699999809265137,
+        "panP95": 9.099999964237213,
+        "panOver25": 0
+      },
+      {
+        "setup": 24.5,
+        "sync": 2.699999988079071,
+        "popupRefresh": 0.19999998807907104,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 14.199999928474426,
+        "panP95": 9.100000023841858,
+        "panOver25": 0
+      },
+      {
+        "setup": 24.399999976158142,
+        "sync": 2.899999976158142,
+        "popupRefresh": 0.10000002384185791,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 13.800000011920929,
+        "panP95": 9.199999988079071,
+        "panOver25": 0
+      },
+      {
+        "setup": 24.899999976158142,
+        "sync": 2.699999988079071,
+        "popupRefresh": 0.19999998807907104,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 14.50000011920929,
+        "panP95": 9.299999952316284,
+        "panOver25": 0
+      },
+      {
+        "setup": 25.899999976158142,
+        "sync": 2.5,
+        "popupRefresh": 0.10000002384185791,
+        "popupMutations": 0,
+        "mounted": 42,
+        "panCpu": 13.199999868869781,
+        "panP95": 9.300000011920929,
+        "panOver25": 0
+      }
+    ],
+    "before": [
+      {
+        "setup": 25.100000023841858,
+        "sync": 2.5,
+        "popupRefresh": 3.799999952316284,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 13.999999940395355,
+        "panP95": 9,
+        "panOver25": 0
+      },
+      {
+        "setup": 24.19999998807907,
+        "sync": 2.199999988079071,
+        "popupRefresh": 4.100000023841858,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 22.299999952316284,
+        "panP95": 10,
+        "panOver25": 0
+      },
+      {
+        "setup": 25,
+        "sync": 1.399999976158142,
+        "popupRefresh": 3.899999976158142,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 14.599999904632568,
+        "panP95": 9.199999988079071,
+        "panOver25": 0
+      },
+      {
+        "setup": 25.19999998807907,
+        "sync": 2.199999988079071,
+        "popupRefresh": 3.699999988079071,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 13.700000166893005,
+        "panP95": 9.199999988079071,
+        "panOver25": 0
+      },
+      {
+        "setup": 25,
+        "sync": 2.099999964237213,
+        "popupRefresh": 3.099999964237213,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 13.799999833106995,
+        "panP95": 9.199999988079071,
+        "panOver25": 0
+      },
+      {
+        "setup": 25,
+        "sync": 2.5,
+        "popupRefresh": 3.199999988079071,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 13.500000059604645,
+        "panP95": 9,
+        "panOver25": 0
+      },
+      {
+        "setup": 25,
+        "sync": 1.5,
+        "popupRefresh": 3.600000023841858,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 12.100000202655792,
+        "panP95": 9.099999964237213,
+        "panOver25": 0
+      },
+      {
+        "setup": 24.100000023841858,
+        "sync": 2,
+        "popupRefresh": 3.099999964237213,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 13.399999976158142,
+        "panP95": 9.100000023841858,
+        "panOver25": 0
+      },
+      {
+        "setup": 25,
+        "sync": 1.399999976158142,
+        "popupRefresh": 3.5,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 12.199999749660492,
+        "panP95": 9.200000047683716,
+        "panOver25": 0
+      },
+      {
+        "setup": 25.19999998807907,
+        "sync": 1.600000023841858,
+        "popupRefresh": 3.199999988079071,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 13.800000131130219,
+        "panP95": 9.299999952316284,
+        "panOver25": 0
+      },
+      {
+        "setup": 24.900000035762787,
+        "sync": 1.199999988079071,
+        "popupRefresh": 3.599999964237213,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 16.100000023841858,
+        "panP95": 9.199999988079071,
+        "panOver25": 0
+      },
+      {
+        "setup": 27.099999964237213,
+        "sync": 1.2000000476837158,
+        "popupRefresh": 3.199999988079071,
+        "popupMutations": 100,
+        "mounted": 118,
+        "panCpu": 16.199999749660492,
+        "panP95": 9.099999964237213,
+        "panOver25": 0
+      }
+    ]
+  },
+  "baselineSha256": "73a7f8cda60f1a3071b1a11d7822f3646eb8b2b041339be4ea5e1444d9dd5cb4"
+}

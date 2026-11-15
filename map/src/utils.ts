@@ -1,3 +1,5 @@
+import { isBusRoute } from './route-classification'
+
 export function setCookie(
   name: string,
   value: string,
@@ -110,10 +112,10 @@ export function getRouteDisplayName(route: string): string {
   return LINE_ROUTE_NAMES[route] || route
 }
 
-const DARK_TEXT_ROUTES = new Set(['#FD8A03', '#9A9C9D', '#FFFF00'])
+const DARK_TEXT_ROUTES = new Set(['#FD8A03', '#9A9C9D', '#FFFF00', '#b5c0cf'])
 
-function getRouteBadgeColor(route: string): string {
-  if (/^\d/.test(route)) return '#FFFF00'
+export function getRouteBadgeColor(route: string): string {
+  if (isBusRoute(route) && !route.startsWith('SL')) return '#FFFF00'
   if (
     route === 'Amtrak' ||
     route.startsWith('Acela') ||
@@ -122,7 +124,8 @@ function getRouteBadgeColor(route: string): string {
   ) {
     return '#00537e'
   }
-  return return_colors(route)
+  const color = return_colors(route)
+  return color === '#3e2426' ? '#b5c0cf' : color
 }
 
 function getRouteTextColor(route: string): string {
@@ -130,14 +133,75 @@ function getRouteTextColor(route: string): string {
   return DARK_TEXT_ROUTES.has(bg) ? '#000000' : '#FFFFFF'
 }
 
-export function getRouteBadgeHtml(route: string): string {
-  const label = getRouteDisplayName(route)
-  const bg = getRouteBadgeColor(route)
-  const fg = getRouteTextColor(route)
-  const escaped = label
+function escapeBadgeText(text: string): string {
+  return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-  return `<span class="route-badge" style="background-color:${bg};color:${fg};">${escaped}</span>`
+}
+
+function renderRouteBadge(
+  route: string,
+  content: string,
+  grouped = false,
+  tag: 'span' | 'summary' = 'span'
+): string {
+  return `<${tag} class="route-badge${grouped ? ' route-badge--group' : ''}" style="background-color:${getRouteBadgeColor(route)};color:${getRouteTextColor(route)};">${content}</${tag}>`
+}
+
+/** Shared route badge markup for vehicle popups, stops and alerts. */
+export function getRouteBadgeHtml(
+  route: string,
+  label = getRouteDisplayName(route)
+): string {
+  return renderRouteBadge(route, escapeBadgeText(label))
+}
+
+/** Shared compact route groups: branch pills and expandable commuter rail lines. */
+export function getRouteBadgesHtml(
+  routes: string[],
+  labelForRoute = getRouteDisplayName
+): string {
+  const unique = [...new Set(routes)]
+  const branches = unique.filter((route) => /^Green-[BCDE]$/.test(route)).sort()
+  const commuter = unique.filter((route) => route.startsWith('CR-'))
+  let commuterAdded = false
+  let greenAdded = false
+  return unique
+    .map((route) => {
+      if (
+        commuter.length >= 3 &&
+        (route === 'CR' || commuter.includes(route))
+      ) {
+        if (commuterAdded) return ''
+        commuterAdded = true
+        const summary = renderRouteBadge(
+          'CR',
+          `<span>Commuter Rail</span><span class="route-badge-count">${commuter.length} lines</span><span class="material-symbols-rounded route-badge-chevron" aria-hidden="true">expand_more</span>`,
+          false,
+          'summary'
+        )
+        const lines = commuter
+          .map((id) => `<li>${escapeBadgeText(labelForRoute(id))}</li>`)
+          .join('')
+        return `<details class="route-badge-disclosure" data-route-group="commuter">${summary}<ul class="route-badge-lines" role="list">${lines}</ul></details>`
+      }
+      if (
+        branches.length > 1 &&
+        (route === 'Green' || branches.includes(route))
+      ) {
+        if (greenAdded) return ''
+        greenAdded = true
+        const pills = branches
+          .map(
+            (branch) =>
+              `<span class="route-badge-branch">${branch.slice(-1)}</span>`
+          )
+          .join('')
+        return renderRouteBadge('Green', `<span>Green</span>${pills}`, true)
+      }
+      return getRouteBadgeHtml(route, labelForRoute(route))
+    })
+    .join('')
 }

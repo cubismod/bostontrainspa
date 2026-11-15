@@ -308,15 +308,11 @@
                 ></span>
               </div>
 
-              <div class="app-alert-routes" x-show="alert.routes.length > 0">
-                <template x-for="route in alert.routes" :key="route.id">
-                  <span
-                    class="app-alert-route-chip"
-                    :style="{ '--app-alert-route-color': route.color }"
-                    x-text="route.label"
-                  ></span>
-                </template>
-              </div>
+              <div
+                class="route-badges"
+                x-show="alert.routes.length > 0"
+                x-html="alert.routeBadgesHtml"
+              ></div>
               <span
                 class="alerts-systemwide"
                 x-show="alert.routes.length === 0"

@@ -837,9 +837,9 @@ describe('alerts page markup', () => {
       expect(root.querySelector('#alerts-results-status')?.textContent).toBe(
         'Showing 2 of 2 alerts'
       )
-      expect(
-        root.querySelectorAll('.app-alert-route-chip')[1]?.textContent
-      ).toBe('Red Line')
+      expect(root.querySelectorAll('.route-badge')[1]?.textContent).toBe(
+        'Red Line'
+      )
 
       const search = root.querySelector<HTMLInputElement>('#alerts-search')!
       search.value = 'signal'
@@ -859,9 +859,9 @@ describe('alerts page markup', () => {
       expect(state.sortBy).toBe('route')
       expect(headers()).toEqual(['Red Line signal problem', 'Bus 39 detour'])
 
-      const redChip = Array.from(
-        root.querySelectorAll('.app-alert-route-chip')
-      ).find((chip) => chip.textContent === 'Red Line')!
+      const redChip = Array.from(root.querySelectorAll('.route-badge')).find(
+        (chip) => chip.textContent === 'Red Line'
+      )!
       // Route chips label the card only; filtering lives in the Route picker.
       expect(redChip.tagName).toBe('SPAN')
       expect(redChip.getAttribute('aria-label')).toBeNull()

@@ -25,6 +25,7 @@ import {
   sanitizePopupText
 } from './popup-sanitizer'
 import { VehicleFeature } from './types'
+import { getVehicleTypeIcon } from './route-classification'
 import {
   getRouteBadgeHtml,
   getRouteDisplayName,
@@ -287,6 +288,8 @@ export function getVehicleRenderState(
   latlng: L.LatLng
 ): { feature: VehicleFeature; latlng: L.LatLng } {
   if (
+    vehicleIconMode === 'triangle' &&
+    !hasVehicleBearing(feature) &&
     feature.properties.route &&
     feature.properties['marker-symbol'] !== 'building' &&
     feature.properties.status !== 'STOPPED_AT'
@@ -763,6 +766,7 @@ export function buildVehiclePopupContent(
 
   return sanitizePopupTemplate(`<div class="${popupShellClass}" x-data="window.__popupState('${encodedState}')">
     <div class="popup-heading">
+      <span class="material-symbols-rounded popup-vehicle-type" aria-hidden="true">${getVehicleTypeIcon(feature.properties.route || '')}</span>
       <span class="popup-route" x-html="routeBadge"></span>
       <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
       <div class="popup-destination" x-show="destination">

@@ -12,11 +12,12 @@ import {
 } from './ui-store'
 import { bindDialogTrigger, initDialogs } from './dialogs'
 import { isPrideVehicle } from './markers'
-import { getRouteDisplayName, niceStatus } from './utils'
+import { getRouteDisplayName, getRouteBadgesHtml, niceStatus } from './utils'
 import type { VehicleFeature } from './types'
 import { formatStopName } from './vehicle-stop'
 import {
   buildAlertRoutes,
+  alertRouteLabel,
   getAlertRouteHighlight,
   parseAlertTimestamp,
   type Alert
@@ -122,7 +123,12 @@ export function toAlertView(alert: AlertEntity): AlertView {
     updatedAtMs === null
       ? ''
       : formatDistanceToNow(updatedAtMs, { addSuffix: true })
+  const routes = buildAlertRoutes(alert.attributes?.informed_entity || [])
   return {
+    routeBadgesHtml: getRouteBadgesHtml(
+      routes.map((route) => route.id),
+      alertRouteLabel
+    ),
     id: alert.id || `${alert.attributes?.header || 'alert'}-${updatedAt}`,
     header: alert.attributes?.header || 'Alert',
     effect: alert.attributes?.effect || '',
@@ -130,7 +136,7 @@ export function toAlertView(alert: AlertEntity): AlertView {
     severity: toAlertSeverity(alert.attributes?.severity),
     updatedAtMs,
     informedEntities: alert.attributes?.informed_entity || [],
-    routes: buildAlertRoutes(alert.attributes?.informed_entity || []),
+    routes,
     routeHighlight: getAlertRouteHighlight(
       alert.attributes?.informed_entity || []
     )

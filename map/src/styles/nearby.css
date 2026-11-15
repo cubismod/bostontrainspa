@@ -102,13 +102,8 @@ body:has(.nearby-page) {
     padding-block: 0.625rem;
   }
 
-  .nearby-panel .app-nearby-route-dot {
+  .nearby-panel .app-nearby-type {
     margin-top: 0.375rem;
-  }
-
-  .nearby-panel .app-nearby-destination {
-    flex-wrap: wrap;
-    gap: 0.125rem 0.5rem;
   }
 
   .nearby-panel .app-nearby-route,
@@ -176,7 +171,7 @@ body:has(.nearby-page) {
   }
 
   .nearby-panel {
-    --nearby-columns: 0.5rem minmax(8rem, 1fr) minmax(8rem, 1.25fr)
+    --nearby-columns: 1.25rem minmax(8rem, 1fr) minmax(8rem, 1.25fr)
       minmax(9rem, 1.5fr) 5.5rem 4.5rem 4.5rem;
     padding: 0.25rem 0.5rem;
   }
@@ -220,8 +215,9 @@ body:has(.nearby-page) {
     text-align: center;
   }
 
-  .nearby-panel .app-nearby-route-dot {
+  .nearby-panel .app-nearby-type {
     grid-column: 1;
+    grid-row: 1;
   }
   .nearby-panel .app-nearby-route {
     grid-column: 2;
@@ -247,7 +243,7 @@ body:has(.nearby-page) {
     text-align: right;
   }
 
-  .nearby-panel .nearby-row > span,
+  .nearby-panel .nearby-row > span:not(.app-nearby-type),
   .nearby-panel .app-nearby-route,
   .nearby-panel .app-nearby-headsign,
   .nearby-panel .app-nearby-stop-name,

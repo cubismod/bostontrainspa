@@ -2,6 +2,7 @@ import { formatDistance } from 'date-fns'
 
 import {
   buildAlertRoutes,
+  alertRouteLabel,
   getAlertRouteHighlight,
   parseAlertTimestamp,
   ROUTE_TYPES,
@@ -9,6 +10,7 @@ import {
   type AlertInformedEntity
 } from './alerts'
 import { isBusRoute } from './route-classification'
+import { getRouteBadgesHtml } from './utils'
 
 /** Transit mode filters offered by the standalone alerts page. */
 export type AlertMode =
@@ -71,6 +73,7 @@ export interface AlertsPageItem {
   updatedAt: string
   updatedAtMs: number | null
   routes: Array<{ id: string; label: string; color: string }>
+  routeBadgesHtml: string
   routeHighlight: string
   modes: AlertMode[]
   modeLabels: string[]
@@ -254,6 +257,10 @@ export function toAlertsPageItem(
         : formatDistance(updatedAtMs, now, { addSuffix: true }),
     updatedAtMs,
     routes,
+    routeBadgesHtml: getRouteBadgesHtml(
+      routes.map((route) => route.id),
+      alertRouteLabel
+    ),
     routeHighlight: getAlertRouteHighlight(entities),
     modes: effectiveModes,
     modeLabels,

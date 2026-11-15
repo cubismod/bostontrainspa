@@ -1,0 +1,439 @@
+import * as L from 'leaflet'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  buildStopPopup,
+  createStopsLayer,
+  getStopVehicles,
+  type MapStop
+} from '../stops'
+import { getSavedStops, saveStops } from '../map-preferences'
+import type { VehicleFeature } from '../types'
+
+const stop: MapStop = {
+  id: 'place-pktrm',
+  attributes: { name: 'Park Street', latitude: 42.356, longitude: -71.062 },
+  routes: ['Red', 'Green-B']
+}
+
+function vehicle(id: string, route: string, lng = -71.062): VehicleFeature {
+  return {
+    id,
+    geometry: { type: 'Point', coordinates: [lng, 42.356] },
+    properties: {
+      route,
+      headsign: 'Alewife',
+      stop: 'Park Street',
+      parent_stop_id: 'place-pktrm',
+      stop_eta: '2 minutes',
+      status: 'IN_TRANSIT_TO'
+    }
+  }
+}
+
+let map: L.Map | undefined
+function setup(
+  isRouteVisible = (_route: string) => true,
+  getFeatures = () => [vehicle('R1', 'Red')]
+) {
+  const host = document.createElement('div')
+  document.body.append(host)
+  Object.defineProperties(host, {
+    clientWidth: { value: 800 },
+    clientHeight: { value: 600 }
+  })
+  map = L.map(host)
+  map.setView([42.356, -71.062], 14)
+  const onStatus = vi.fn()
+  const layer = createStopsLayer({
+    map,
+    baseUrl: 'https://example.com',
+    getFeatures,
+    isRouteVisible,
+    onStatus
+  })
+  const markers = () => {
+    const result: L.Marker[] = []
+    map!.eachLayer((item) => {
+      if (item instanceof L.Marker) result.push(item)
+    })
+    return result
+  }
+  return { layer, onStatus, markers }
+}
+
+async function settle() {
+  await vi.waitFor(() =>
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.settledResults.every((result) => result.type === 'fulfilled')
+    ).toBe(true)
+  )
+  await new Promise<void>((resolve) => L.Util.requestAnimFrame(() => resolve()))
+}
+
+afterEach(() => {
+  map?.remove()
+  map = undefined
+  document.body.replaceChildren()
+  document.cookie = ''
+  vi.unstubAllGlobals()
+})
+
+describe('stop nearby vehicles', () => {
+  it('filters to serving routes, ranks by distance and uses nearby ETA rules', () => {
+    const results = getStopVehicles(stop, [
+      vehicle('far', 'Red', -71.12),
+      vehicle('wrong-line', 'Orange'),
+      vehicle('near', 'Green-B'),
+      vehicle('wrong-branch', 'Green-E')
+    ])
+    expect(results.map((item) => item.id)).toEqual(['near', 'far'])
+    expect(results[0].stopEta).toBe('2 min')
+    expect(results[0].stop).toBe('Park Street')
+  })
+
+  it('labels next-stop ETAs and treats feed text as text', () => {
+    const malicious = vehicle('R1', 'Red')
+    malicious.properties.headsign = '<img src=x onerror=alert(1)>'
+    const root = buildStopPopup(stop, [malicious])
+    expect(root.querySelector('h2')?.textContent).toBe('Park Street')
+    expect(root.querySelectorAll('.route-badge')).toHaveLength(2)
+    expect(root.querySelector('img')).toBeNull()
+    expect(root.textContent).toContain('Arriving · 2 min')
+  })
+
+  it('matches current or next station IDs and excludes other stops and unknown statuses', () => {
+    const stopped = vehicle('stopped', 'Red')
+    stopped.properties.status = 'STOPPED_AT'
+    stopped.properties.stop_id = '70075'
+    const arriving = vehicle('arriving', 'Red')
+    arriving.properties.status = 'INCOMING_AT'
+    const elsewhere = vehicle('elsewhere', 'Red')
+    elsewhere.properties.parent_stop_id = 'place-davis'
+    const unknown = vehicle('unknown', 'Red')
+    unknown.properties.status = ''
+    expect(
+      getStopVehicles(stop, [stopped, arriving, elsewhere, unknown]).map(
+        (item) => item.id
+      )
+    ).toEqual(['stopped', 'arriving'])
+  })
+
+  it('uses exact stop IDs or name fallback only when station IDs are unavailable', () => {
+    const exact = vehicle('exact', 'Red')
+    exact.properties.stop_id = stop.id
+    exact.properties.parent_stop_id = null
+    exact.properties.stop = 'Different display name'
+    const legacy = vehicle('legacy', 'Red')
+    legacy.properties.parent_stop_id = null
+    legacy.properties.stop_id = '70075'
+    legacy.properties.stop = ' park   street '
+    const partial = vehicle('partial', 'Red')
+    partial.properties.parent_stop_id = null
+    partial.properties.stop = 'Park Street East'
+    expect(
+      getStopVehicles(stop, [exact, legacy, partial]).map((item) => item.id)
+    ).toEqual(['exact', 'legacy'])
+  })
+
+  it('highlights stopped and arriving vehicles with icons and opens selected vehicles', () => {
+    const stopped = vehicle('stopped', 'Red')
+    stopped.properties.status = 'STOPPED_AT'
+    const arriving = vehicle('arriving', 'Red')
+    arriving.properties.status = 'INCOMING_AT'
+    const select = vi.fn()
+    const root = buildStopPopup(stop, [stopped, arriving], select)
+    const buttons = root.querySelectorAll<HTMLButtonElement>('button')
+    expect(buttons[0].textContent).toContain('Stopped')
+    expect(buttons[0].textContent).not.toContain('2 min')
+    expect(buttons[1].textContent).toContain('Arriving · 2 min')
+    expect(
+      root.querySelectorAll('.stop-popup-status [aria-hidden="true"]')
+    ).toHaveLength(2)
+    buttons[0].click()
+    expect(select).toHaveBeenCalledWith('stopped')
+    buttons[1].click()
+    expect(select).toHaveBeenLastCalledWith('arriving')
+  })
+
+  it('shows only one status when the ETA is already Arriving', () => {
+    const arriving = vehicle('arriving', 'Red')
+    arriving.properties.status = 'INCOMING_AT'
+    arriving.properties.stop_eta = '13 seconds'
+    const root = buildStopPopup(stop, [arriving])
+    expect(
+      root.querySelector('.stop-popup-status > span:last-child')?.textContent
+    ).toBe('Arriving')
+    expect(root.querySelector('button')?.getAttribute('aria-label')).toMatch(
+      /^Arriving\. View/
+    )
+  })
+
+  it('shows only the stop name when empty and limits long vehicle lists', () => {
+    expect(buildStopPopup(stop, [vehicle('O1', 'Orange')]).textContent).toBe(
+      'Park Street'
+    )
+    expect(
+      getStopVehicles(
+        stop,
+        Array.from({ length: 10 }, (_, i) => vehicle(String(i), 'Red'))
+      )
+    ).toHaveLength(6)
+  })
+})
+
+describe('stop layer lifecycle', () => {
+  it('loads lazily, merges shared stops, skips null coordinates and reuses cached requests', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [
+            stop,
+            {
+              id: 'invalid',
+              attributes: { name: 'Invalid', latitude: null, longitude: null }
+            }
+          ]
+        })
+      })
+    )
+    const { layer, markers } = setup()
+    layer.addRoutes(['Red', 'Green-B'])
+    expect(fetch).not.toHaveBeenCalled()
+    layer.setEnabled(true)
+    await settle()
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch).toHaveBeenCalledWith('https://example.com/stops/Red')
+    expect(markers()).toHaveLength(1)
+    expect(markers()[0].getElement()?.getAttribute('aria-label')).toContain(
+      'Red Line, Green Line B'
+    )
+    markers()[0].openPopup()
+    expect(markers()[0].getPopup()?.getElement()?.textContent).toContain(
+      '2 min'
+    )
+    layer.setEnabled(false)
+    expect(markers()).toHaveLength(0)
+    layer.setEnabled(true)
+    await settle()
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(markers()).toHaveLength(1)
+  })
+
+  it('mounts only nearby stops, reuses icons, and restores culled stops when panning', async () => {
+    const nearby = Array.from({ length: 20 }, (_, i) => ({
+      ...stop,
+      id: `near-${i}`,
+      attributes: { ...stop.attributes, latitude: 42.356 + i * 0.00001 }
+    }))
+    const distant = Array.from({ length: 480 }, (_, i) => ({
+      ...stop,
+      id: `far-${i}`,
+      attributes: { ...stop.attributes, latitude: 42.8 + i * 0.00001 }
+    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [...nearby, ...distant] })
+      })
+    )
+    const { layer, markers } = setup()
+    layer.addRoutes(['Green-B'])
+    layer.setEnabled(true)
+    await settle()
+    expect(markers()).toHaveLength(20)
+    expect(document.querySelectorAll('.stop-marker')).toHaveLength(20)
+    expect(new Set(markers().map((marker) => marker.getIcon())).size).toBe(1)
+    const first = markers()[0]
+    const setIcon = vi.spyOn(first, 'setIcon')
+    const setPosition = vi.spyOn(first, 'setLatLng')
+    layer.syncVisibility()
+    expect(setIcon).not.toHaveBeenCalled()
+    expect(setPosition).not.toHaveBeenCalled()
+    map!.setView([42.802, -71.062], 14, { animate: false })
+    await settle()
+    expect(markers()).toHaveLength(480)
+    expect(map!.hasLayer(first)).toBe(false)
+    map!.setView([42.356, -71.062], 14, { animate: false })
+    await settle()
+    expect(markers()).toHaveLength(20)
+    expect(map!.hasLayer(first)).toBe(true)
+  })
+
+  it('does not rebuild unchanged popup content and updates changed vehicle details', async () => {
+    const current = vehicle('R1', 'Red')
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ data: [stop] }) })
+    )
+    const { layer, markers } = setup(undefined, () => [current])
+    layer.addRoutes(['Red'])
+    layer.setEnabled(true)
+    await settle()
+    markers()[0].openPopup()
+    const content = markers()[0]
+      .getPopup()!
+      .getElement()!
+      .querySelector<HTMLElement>('.popup-content-shell')!
+    const replace = vi.spyOn(content, 'replaceChildren')
+    for (let i = 0; i < 20; i++) layer.refreshPopup()
+    expect(replace).not.toHaveBeenCalled()
+    current.properties.headsign = 'Braintree'
+    layer.refreshPopup()
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(content.textContent).toContain('Red Line to Braintree')
+  })
+
+  it('keeps commuter rail line details expanded and focused during live popup updates', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ data: [stop] }) })
+    )
+    const current = vehicle('R1', 'Red')
+    const { layer, markers } = setup(undefined, () => [current])
+    layer.addRoutes(['Red', 'CR-Fairmount', 'CR-Needham', 'CR-Worcester'])
+    layer.setEnabled(true)
+    await settle()
+    markers()[0].openPopup()
+    const popup = markers()[0].getPopup()!.getElement()!
+    const summary = popup.querySelector('summary')!
+    summary.click()
+    summary.focus()
+    current.properties.headsign = 'Braintree'
+    layer.refreshPopup()
+    expect(popup.querySelector('details')?.open).toBe(true)
+    expect(document.activeElement).toBe(popup.querySelector('summary'))
+  })
+
+  it('realigns loaded markers when route geometry arrives and preserves station data', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ data: [stop] }) })
+    )
+    const { layer, markers } = setup()
+    layer.addRoutes(['Red'])
+    layer.setEnabled(true)
+    await settle()
+    expect(markers()[0].getLatLng().lat).toBe(stop.attributes.latitude)
+    layer.setShapes([
+      {
+        properties: { route: 'Red' },
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [-71.07, 42.3561],
+            [-71.05, 42.3561]
+          ]
+        }
+      }
+    ])
+    expect(markers()[0].getLatLng().lat).toBeCloseTo(42.3561, 7)
+    expect(stop.attributes.latitude).toBe(42.356)
+  })
+
+  it('follows route visibility and keeps in-flight responses hidden after disabling', async () => {
+    let visible = false
+    let respond!: (value: unknown) => void
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            respond = resolve
+          })
+      )
+    )
+    const { layer, markers } = setup(() => visible)
+    layer.addRoutes(['Red'])
+    layer.setEnabled(true)
+    expect(fetch).not.toHaveBeenCalled()
+    visible = true
+    layer.syncVisibility()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    layer.setEnabled(false)
+    respond({ ok: true, json: async () => ({ data: [stop] }) })
+    await settle()
+    expect(markers()).toHaveLength(0)
+    layer.setEnabled(true)
+    expect(markers()).toHaveLength(1)
+    visible = false
+    layer.syncVisibility()
+    expect(markers()).toHaveLength(0)
+  })
+
+  it('reports failed requests and retries them when re-enabled', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 502 })
+        .mockResolvedValue({ ok: true, json: async () => ({ data: [stop] }) })
+    )
+    const { layer, onStatus, markers } = setup()
+    layer.addRoutes(['Red'])
+    layer.setEnabled(true)
+    await settle()
+    expect(onStatus).toHaveBeenLastCalledWith(
+      expect.stringContaining('could not load')
+    )
+    layer.setEnabled(false)
+    layer.setEnabled(true)
+    await settle()
+    expect(markers()).toHaveLength(1)
+    expect(onStatus).toHaveBeenLastCalledWith('')
+    vi.restoreAllMocks()
+  })
+
+  it('loads on zoom-in and gradually fades markers out without invisible interaction targets', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ data: [stop] }) })
+    )
+    const { layer, markers } = setup()
+    map!.setZoom(13, { animate: false })
+    layer.addRoutes(['Red'])
+    layer.setEnabled(true)
+    const pane = map!.getPane('stops')!
+    expect(fetch).not.toHaveBeenCalled()
+    expect(pane.style.getPropertyValue('--stop-opacity')).toBe('0')
+    expect(pane.inert).toBe(true)
+    map!.setZoom(15, { animate: false })
+    await settle()
+    expect(markers()).toHaveLength(1)
+    expect(pane.style.getPropertyValue('--stop-opacity')).toBe('1')
+    expect(pane.inert).toBe(false)
+    map!.setZoom(14, { animate: false })
+    expect(pane.style.getPropertyValue('--stop-opacity')).toBe('0.5')
+    markers()[0].openPopup()
+    map!.setZoom(13, { animate: false })
+    expect(pane.style.getPropertyValue('--stop-opacity')).toBe('0')
+    expect(pane.dataset.hidden).toBe('true')
+    expect(pane.inert).toBe(true)
+    expect(markers()[0].isPopupOpen()).toBe(false)
+    layer.setEnabled(false)
+    map!.setZoom(16, { animate: false })
+    expect(markers()).toHaveLength(0)
+    expect(pane.inert).toBe(true)
+  })
+
+  it('defaults to enabled and persists an explicit hide setting', () => {
+    expect(getSavedStops()).toBe(true)
+    saveStops(true)
+    expect(getSavedStops()).toBe(true)
+    saveStops(false)
+    expect(getSavedStops()).toBe(false)
+  })
+})

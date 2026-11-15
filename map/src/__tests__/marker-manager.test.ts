@@ -77,6 +77,18 @@ describe('marker icon update optimization', () => {
     expect(spy).not.toHaveBeenCalled()
   })
 
+  it('does not emit marker moves for unchanged positions but moves updated coordinates', () => {
+    updateMarkers([feature()])
+    const marker = currentMarkers.get('veh-1')!
+    const move = vi.spyOn(marker, 'setLatLng')
+    updateMarkers([feature({ speed: 21 })])
+    expect(move).not.toHaveBeenCalled()
+    const changed = feature()
+    changed.geometry.coordinates = [-71.06, 42.361]
+    updateMarkers([changed])
+    expect(move).toHaveBeenCalledTimes(1)
+  })
+
   it('calls setIcon when marker color changes', () => {
     updateMarkers([feature()])
     const marker = currentMarkers.get('veh-1')!

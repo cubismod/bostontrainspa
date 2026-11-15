@@ -24,6 +24,7 @@ export interface VehicleFeature {
     platform_prediction?: string
     platform_code?: string
     platform_name?: string
+    parent_stop_id?: string | null
     stop_id?: string
     direction?: number
     bearing?: number

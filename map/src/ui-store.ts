@@ -44,6 +44,7 @@ export interface AlertView {
   severity: number | null
   updatedAtMs: number | null
   informedEntities: Alert['attributes']['informed_entity']
+  routeBadgesHtml: string
   routeHighlight: string
   routes: Array<{ id: string; label: string; color: string }>
 }
@@ -52,7 +53,8 @@ export interface NearestVehicleView {
   id: string
   canTrackOnMap?: boolean
   route: string
-  markerColor: string
+  routeBadgeHtml: string
+  vehicleTypeIcon: string
   headsign: string
   stop: string
   stopEta: string
@@ -123,6 +125,8 @@ export interface UiStoreState {
   mapLoadingLabel: string
   mapStyleToggleLabel: string
   vehicleIconToggleLabel: string
+  stopsEnabled: boolean
+  stopsStatus: string
   clusteringToggleLabel: string
   betaActive: boolean
   betaToggleLabel: string
@@ -357,6 +361,8 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
     vehicleIconToggleLabel: 'Use Direction Arrows',
+    stopsEnabled: true,
+    stopsStatus: '',
     clusteringToggleLabel: 'Disable Clustering',
     betaActive: false,
     betaToggleLabel: 'Enable Beta',

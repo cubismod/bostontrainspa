@@ -22,6 +22,7 @@ if (isTouchDevice) {
 import { getConfig } from './config'
 import { buildPrideVehicleViews, initDashboardModals } from './dashboard-modals'
 import { initNearbyModal } from './nearby-modal'
+import { createStopsLayer } from './stops'
 import { getDomRefs } from './dom-refs'
 import { syncMapStyleControls } from './map-style-controls'
 import {
@@ -43,6 +44,8 @@ import { createLoadingSequence } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
 import { createLocationWatch } from './location-watch'
 import {
+  getSavedStops,
+  saveStops,
   getSavedClustering,
   getSavedAppTheme,
   getSavedBeta,
@@ -308,6 +311,7 @@ function ensureVehicleLayerVisibleForFeature(
     layerStates[layerKey] = true
     if (routeLayerKey) layerStates[routeLayerKey] = true
     setCookie('layer-visibility', JSON.stringify(layerStates))
+    stopsLayer.syncVisibility()
   }
 }
 
@@ -532,6 +536,18 @@ function processVehicleData(
     featuresArray = getFreshVehicleFeatures(featuresArray)
     updateVehicleFeatures(featuresArray)
     latestFeatures = featuresArray
+    stopsLayer.addRoutes(
+      featuresArray
+        .map((feature) => feature.properties.route || '')
+        .filter(
+          (route) =>
+            route &&
+            !['Amtrak', 'Acela', 'Northeast Regional', 'Downeaster'].includes(
+              route
+            )
+        )
+    )
+    stopsLayer.refreshPopup()
     setCountsPrideVehicles(
       getUiStoreState(),
       buildPrideVehicleViews(featuresArray)
@@ -648,6 +664,12 @@ function loadShapesOnce(): Promise<void> {
     const res = await fetch(`${vehicles_url}/shapes`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json()
+    stopsLayer.setShapes(data.features)
+    stopsLayer.addRoutes(
+      data.features.map(
+        (feature: VehicleFeature) => feature.properties.route || ''
+      )
+    )
     L.geoJSON(data, {
       style: (feature) => {
         if (feature && feature.geometry.type === 'LineString') {
@@ -962,6 +984,28 @@ if (savedLayerStates) {
   }
 }
 
+const stopsLayer = createStopsLayer({
+  map,
+  baseUrl: vehicles_url,
+  onVehicleSelect: navigateToVehicle,
+  getFeatures: () => latestFeatures,
+  isRouteVisible: (route) =>
+    layerStates[getVehicleLayerKeyForRoute(route)] !== false,
+  onStatus: (message) => {
+    getUiStoreState().stopsStatus = message
+  }
+})
+getUiStoreState().stopsEnabled = getSavedStops()
+stopsLayer.setEnabled(getUiStoreState().stopsEnabled)
+document.getElementById('toggle-stops')?.addEventListener('click', () => {
+  const state = getUiStoreState()
+  state.stopsEnabled = !state.stopsEnabled
+  saveStops(state.stopsEnabled)
+  stopsLayer.setEnabled(state.stopsEnabled)
+  if (state.stopsEnabled) void loadShapesOnce()
+})
+if (getUiStoreState().stopsEnabled) void loadShapesOnce()
+
 // Apply layer visibility based on saved states or defaults (all visible except Amtrak)
 // Each entry toggles both vehicles and route shapes together.
 Object.entries(layerGroups).forEach(([key, group]) => {
@@ -1058,6 +1102,8 @@ map.on('overlayadd overlayremove', (e: L.LeafletEvent) => {
       }
     }
   }
+
+  stopsLayer.syncVisibility()
 
   // Lazy-load Amtrak data when layer is enabled
   if (layerName === '🚄 Amtrak' && isVisible) {
