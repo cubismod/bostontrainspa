@@ -86,6 +86,16 @@ afterEach(() => {
 })
 
 describe('search interactions', () => {
+  it('keeps station titles on one line in search results', () => {
+    const styles = readFileSync(
+      resolve(process.cwd(), 'src/styles/map.css'),
+      'utf8'
+    )
+    const titleRules =
+      styles.match(/\.search-result-select\s*\{[^}]*\}/g)?.join('\n') ?? ''
+    expect(titleRules).toContain('white-space: nowrap')
+    expect(titleRules).not.toContain('overflow-wrap: anywhere')
+  })
   it('uses the shared dialog store and close handler', () => {
     const { dialog, options } = setup()
     expect(dialog.open).toBe(true)
