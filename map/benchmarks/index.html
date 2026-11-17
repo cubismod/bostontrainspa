@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Stop rendering benchmark</title>
+  <link rel="stylesheet" href="/app.css" />
+  <link rel="stylesheet" href="/leaflet.css" />
+  <style>
+    body {
+      margin: 20px;
+      background: #181f29;
+      color: #eef2f7;
+      font: 16px system-ui;
+    }
+    #map {
+      width: 1000px;
+      height: 600px;
+      position: relative;
+      background: #252a30;
+    }
+    button {
+      padding: 12px 24px;
+      background: #2764b0;
+      color: white;
+      border-radius: 8px;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+  </style>
+  <h1>Stop rendering benchmark</h1>
+  <p>
+    Fixed MBTA subway data. No network tiles. Two warmups, twelve alternating
+    paired runs. Keep this tab visible.
+  </p>
+  <button id="run">Run benchmark</button>
+  <pre id="results" aria-live="polite">Ready</pre>
+  <div id="map"></div>
+  <script type="module" src="/client.js"></script>
+</html>

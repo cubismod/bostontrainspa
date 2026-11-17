@@ -108,7 +108,10 @@ export function updateMarkers(
     const renderState = getVehicleRenderState(feature, latlng)
 
     if (existingMarker) {
-      if (markerKey !== skipPositionUpdateId) {
+      if (
+        markerKey !== skipPositionUpdateId &&
+        !existingMarker.getLatLng().equals(renderState.latlng)
+      ) {
         existingMarker.setLatLng(renderState.latlng)
       }
 

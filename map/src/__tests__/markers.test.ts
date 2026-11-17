@@ -1,10 +1,11 @@
 import * as L from 'leaflet'
-import { describe, expect, it, beforeEach } from 'vitest'
+import { describe, expect, it, beforeEach, vi } from 'vitest'
 
 import {
   clearIconCache,
   createIconForFeature,
   getVehicleIconMode,
+  getVehicleRenderState,
   getIconName,
   isPrideVehicle,
   PRIDE_VEHICLE_POPUP_DESCRIPTION,
@@ -13,6 +14,7 @@ import {
   withRouteAlignedBearing
 } from '../markers'
 import type { VehicleFeature } from '../types'
+import { getShapesLayerGroupForRoute } from '../layer-groups'
 
 beforeEach(() => {
   setVehicleIconMode('vehicle')
@@ -190,6 +192,18 @@ describe('createIconForFeature caching', () => {
     const redIcon = createIconForFeature(redFeature)
 
     expect(slIcon).not.toBe(redIcon)
+  })
+
+  it('does not scan Green Line geometry when bearing alignment is unused', () => {
+    const scan = vi.spyOn(getShapesLayerGroupForRoute('Green-B'), 'eachLayer')
+    const feature = createTestFeature({ route: 'Green-B' })
+    getVehicleRenderState(feature, L.latLng(42.36, -71.06))
+    expect(scan).not.toHaveBeenCalled()
+    setVehicleIconMode('triangle')
+    feature.properties.bearing = 90
+    getVehicleRenderState(feature, L.latLng(42.36, -71.06))
+    expect(scan).not.toHaveBeenCalled()
+    scan.mockRestore()
   })
 
   it('creates colored triangle icons using vehicle bearing', () => {

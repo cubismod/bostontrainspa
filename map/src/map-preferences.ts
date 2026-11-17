@@ -18,6 +18,7 @@ const MAP_STYLE_COOKIE = 'map-style'
 const COLOR_MODE_COOKIE = 'map-color-mode'
 const VEHICLE_ICON_COOKIE = 'vehicle-icon-mode'
 const CLUSTERING_COOKIE = 'map-clustering'
+const STOPS_COOKIE = 'map-stops'
 const APP_THEME_COOKIE = 'app-theme'
 const APP_THEME_CUSTOM_COLOR_COOKIE = 'app-theme-custom-color'
 const BETA_COOKIE = 'beta'
@@ -74,6 +75,14 @@ export function getSavedClustering(): ClusteringPreference | null {
 
 export function saveClustering(mode: ClusteringPreference): void {
   setCookie(CLUSTERING_COOKIE, mode)
+}
+
+export function getSavedStops(): boolean {
+  return getCookie(STOPS_COOKIE) !== 'disabled'
+}
+
+export function saveStops(enabled: boolean): void {
+  setCookie(STOPS_COOKIE, enabled ? 'enabled' : 'disabled')
 }
 
 export function getSavedBeta(): BetaPreference | null {

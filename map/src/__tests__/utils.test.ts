@@ -6,7 +6,8 @@ import {
   niceStatus,
   return_colors,
   getRouteDisplayName,
-  getRouteBadgeHtml
+  getRouteBadgeHtml,
+  getRouteBadgesHtml
 } from '../utils'
 
 describe('Cookie utilities', () => {
@@ -199,5 +200,63 @@ describe('getRouteBadgeHtml', () => {
   it('escapes special characters in the label', () => {
     const html = getRouteBadgeHtml('<b>&"')
     expect(html).toContain('&lt;b&gt;&amp;&quot;')
+  })
+})
+
+describe('shared route badge groups', () => {
+  it('renders the same badge inside and outside a group', () => {
+    expect(getRouteBadgesHtml(['Orange'])).toBe(getRouteBadgeHtml('Orange'))
+  })
+
+  it('deduplicates and groups Green branches while preserving other line badges', () => {
+    const root = document.createElement('div')
+    root.innerHTML = getRouteBadgesHtml([
+      'Blue',
+      'Green-E',
+      'Green-B',
+      'Green-C',
+      'Green-D',
+      'Green-B'
+    ])
+    expect(root.querySelectorAll('.route-badge')).toHaveLength(2)
+    expect(root.querySelectorAll('.route-badge-branch')).toHaveLength(4)
+    expect(
+      [...root.querySelectorAll('.route-badge-branch')].map(
+        (branch) => branch.textContent
+      )
+    ).toEqual(['B', 'C', 'D', 'E'])
+    expect(root.querySelector('.route-badge')?.textContent).toBe('Blue Line')
+  })
+
+  it('collapses large commuter rail groups while keeping line names available on demand', () => {
+    const root = document.createElement('div')
+    root.innerHTML = getRouteBadgesHtml([
+      'CR-Fairmount',
+      'CR-Needham',
+      'CR-Worcester',
+      'Red',
+      'CR-Needham'
+    ])
+    const details = root.querySelector('details')!
+    expect(details.open).toBe(false)
+    expect(details.querySelector('summary')?.textContent).toContain(
+      'Commuter Rail3 lines'
+    )
+    expect(root.querySelectorAll('.route-badge')).toHaveLength(2)
+    expect(
+      [...details.querySelectorAll('li')].map((line) => line.textContent)
+    ).toEqual(['Fairmount Line', 'Needham Line', 'Framingham/Worcester Line'])
+    details.querySelector('summary')!.click()
+    expect(details.open).toBe(true)
+  })
+
+  it('escapes labels supplied by alert feeds', () => {
+    const root = document.createElement('div')
+    root.innerHTML = getRouteBadgesHtml(
+      ['Unknown'],
+      () => '<img src=x onerror=alert(1)>'
+    )
+    expect(root.querySelector('img')).toBeNull()
+    expect(root.textContent).toBe('<img src=x onerror=alert(1)>')
   })
 })

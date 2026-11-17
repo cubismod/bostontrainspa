@@ -1,3 +1,4 @@
+import { getRouteBadgeHtml } from '../utils'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -19,6 +20,7 @@ const alpineRenderer = Alpine as typeof Alpine & {
 }
 
 const DIALOG_KEYS = [
+  'searchOpen',
   'infoOpen',
   'displayOpen',
   'themeOpen',
@@ -48,6 +50,7 @@ describe('app chrome bindings', () => {
         JSON.stringify({
           alert: {
             routeHighlight,
+            routeBadgesHtml: getRouteBadgeHtml('CR-Worcester'),
             routes: [
               {
                 id: 'CR-Worcester',
@@ -68,7 +71,7 @@ describe('app chrome bindings', () => {
           Boolean(routeHighlight)
         )
         expect(card.className).not.toContain('[object Object]')
-        expect(card.querySelector('.app-alert-route-chip')?.textContent).toBe(
+        expect(card.querySelector('.route-badge')?.textContent).toBe(
           'Framingham/Worcester Line'
         )
         expect(card.style.getPropertyValue('--app-alert-route-highlight')).toBe(

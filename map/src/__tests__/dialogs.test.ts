@@ -76,6 +76,7 @@ describe('dialogs', () => {
   })
 
   it.each([
+    ['search', 'searchOpen'],
     ['info', 'infoOpen'],
     ['display', 'displayOpen'],
     ['theme', 'themeOpen'],

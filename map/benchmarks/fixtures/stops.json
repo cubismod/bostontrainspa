@@ -1,0 +1,1192 @@
+{
+  "Green-B": [
+    {
+      "id": "place-gover",
+      "attributes": {
+        "name": "Government Center",
+        "latitude": 42.359705,
+        "longitude": -71.059215
+      }
+    },
+    {
+      "id": "place-pktrm",
+      "attributes": {
+        "name": "Park Street",
+        "latitude": 42.3563946,
+        "longitude": -71.0624242
+      }
+    },
+    {
+      "id": "place-boyls",
+      "attributes": {
+        "name": "Boylston",
+        "latitude": 42.35302,
+        "longitude": -71.06459
+      }
+    },
+    {
+      "id": "place-armnl",
+      "attributes": {
+        "name": "Arlington",
+        "latitude": 42.351902,
+        "longitude": -71.070893
+      }
+    },
+    {
+      "id": "place-coecl",
+      "attributes": {
+        "name": "Copley",
+        "latitude": 42.349974,
+        "longitude": -71.077447
+      }
+    },
+    {
+      "id": "place-hymnl",
+      "attributes": {
+        "name": "Hynes Convention Center",
+        "latitude": 42.347888,
+        "longitude": -71.087903
+      }
+    },
+    {
+      "id": "place-kencl",
+      "attributes": {
+        "name": "Kenmore",
+        "latitude": 42.348949,
+        "longitude": -71.095169
+      }
+    },
+    {
+      "id": "place-bland",
+      "attributes": {
+        "name": "Blandford Street",
+        "latitude": 42.349293,
+        "longitude": -71.100258
+      }
+    },
+    {
+      "id": "place-buest",
+      "attributes": {
+        "name": "Boston University East",
+        "latitude": 42.349735,
+        "longitude": -71.103889
+      }
+    },
+    {
+      "id": "place-bucen",
+      "attributes": {
+        "name": "Boston University Central",
+        "latitude": 42.350082,
+        "longitude": -71.106865
+      }
+    },
+    {
+      "id": "place-amory",
+      "attributes": {
+        "name": "Amory Street",
+        "latitude": 42.350992,
+        "longitude": -71.114748
+      }
+    },
+    {
+      "id": "place-babck",
+      "attributes": {
+        "name": "Babcock Street",
+        "latitude": 42.351616,
+        "longitude": -71.119924
+      }
+    },
+    {
+      "id": "place-brico",
+      "attributes": {
+        "name": "Packard's Corner",
+        "latitude": 42.351967,
+        "longitude": -71.125031
+      }
+    },
+    {
+      "id": "place-harvd",
+      "attributes": {
+        "name": "Harvard Avenue",
+        "latitude": 42.350243,
+        "longitude": -71.131355
+      }
+    },
+    {
+      "id": "place-grigg",
+      "attributes": {
+        "name": "Griggs Street",
+        "latitude": 42.348545,
+        "longitude": -71.134949
+      }
+    },
+    {
+      "id": "place-alsgr",
+      "attributes": {
+        "name": "Allston Street",
+        "latitude": 42.348701,
+        "longitude": -71.137955
+      }
+    },
+    {
+      "id": "place-wrnst",
+      "attributes": {
+        "name": "Warren Street",
+        "latitude": 42.348343,
+        "longitude": -71.140457
+      }
+    },
+    {
+      "id": "place-wascm",
+      "attributes": {
+        "name": "Washington Street",
+        "latitude": 42.343864,
+        "longitude": -71.142853
+      }
+    },
+    {
+      "id": "place-sthld",
+      "attributes": {
+        "name": "Sutherland Road",
+        "latitude": 42.341614,
+        "longitude": -71.146202
+      }
+    },
+    {
+      "id": "place-chswk",
+      "attributes": {
+        "name": "Chiswick Road",
+        "latitude": 42.340805,
+        "longitude": -71.150711
+      }
+    },
+    {
+      "id": "place-chill",
+      "attributes": {
+        "name": "Chestnut Hill Avenue",
+        "latitude": 42.338169,
+        "longitude": -71.15316
+      }
+    },
+    {
+      "id": "place-sougr",
+      "attributes": {
+        "name": "South Street",
+        "latitude": 42.3396,
+        "longitude": -71.157661
+      }
+    },
+    {
+      "id": "place-lake",
+      "attributes": {
+        "name": "Boston College",
+        "latitude": 42.340081,
+        "longitude": -71.166769
+      }
+    }
+  ],
+  "Green-C": [
+    {
+      "id": "place-clmnl",
+      "attributes": {
+        "name": "Cleveland Circle",
+        "latitude": 42.336142,
+        "longitude": -71.149326
+      }
+    },
+    {
+      "id": "place-engav",
+      "attributes": {
+        "name": "Englewood Avenue",
+        "latitude": 42.337104,
+        "longitude": -71.144852
+      }
+    },
+    {
+      "id": "place-denrd",
+      "attributes": {
+        "name": "Dean Road",
+        "latitude": 42.337656,
+        "longitude": -71.142156
+      }
+    },
+    {
+      "id": "place-tapst",
+      "attributes": {
+        "name": "Tappan Street",
+        "latitude": 42.338459,
+        "longitude": -71.138702
+      }
+    },
+    {
+      "id": "place-bcnwa",
+      "attributes": {
+        "name": "Washington Square",
+        "latitude": 42.339394,
+        "longitude": -71.13533
+      }
+    },
+    {
+      "id": "place-fbkst",
+      "attributes": {
+        "name": "Fairbanks Street",
+        "latitude": 42.339725,
+        "longitude": -71.131073
+      }
+    },
+    {
+      "id": "place-bndhl",
+      "attributes": {
+        "name": "Brandon Hall",
+        "latitude": 42.340023,
+        "longitude": -71.129082
+      }
+    },
+    {
+      "id": "place-sumav",
+      "attributes": {
+        "name": "Summit Avenue",
+        "latitude": 42.34111,
+        "longitude": -71.12561
+      }
+    },
+    {
+      "id": "place-cool",
+      "attributes": {
+        "name": "Coolidge Corner",
+        "latitude": 42.342116,
+        "longitude": -71.121263
+      }
+    },
+    {
+      "id": "place-stpul",
+      "attributes": {
+        "name": "Saint Paul Street",
+        "latitude": 42.343327,
+        "longitude": -71.116997
+      }
+    },
+    {
+      "id": "place-kntst",
+      "attributes": {
+        "name": "Kent Street",
+        "latitude": 42.344074,
+        "longitude": -71.114197
+      }
+    },
+    {
+      "id": "place-hwsst",
+      "attributes": {
+        "name": "Hawes Street",
+        "latitude": 42.344906,
+        "longitude": -71.111145
+      }
+    },
+    {
+      "id": "place-smary",
+      "attributes": {
+        "name": "Saint Mary's Street",
+        "latitude": 42.345974,
+        "longitude": -71.107353
+      }
+    },
+    {
+      "id": "place-kencl",
+      "attributes": {
+        "name": "Kenmore",
+        "latitude": 42.348949,
+        "longitude": -71.095169
+      }
+    },
+    {
+      "id": "place-hymnl",
+      "attributes": {
+        "name": "Hynes Convention Center",
+        "latitude": 42.347888,
+        "longitude": -71.087903
+      }
+    },
+    {
+      "id": "place-coecl",
+      "attributes": {
+        "name": "Copley",
+        "latitude": 42.349974,
+        "longitude": -71.077447
+      }
+    },
+    {
+      "id": "place-armnl",
+      "attributes": {
+        "name": "Arlington",
+        "latitude": 42.351902,
+        "longitude": -71.070893
+      }
+    },
+    {
+      "id": "place-boyls",
+      "attributes": {
+        "name": "Boylston",
+        "latitude": 42.35302,
+        "longitude": -71.06459
+      }
+    },
+    {
+      "id": "place-pktrm",
+      "attributes": {
+        "name": "Park Street",
+        "latitude": 42.3563946,
+        "longitude": -71.0624242
+      }
+    },
+    {
+      "id": "place-gover",
+      "attributes": {
+        "name": "Government Center",
+        "latitude": 42.359705,
+        "longitude": -71.059215
+      }
+    }
+  ],
+  "Green-D": [
+    {
+      "id": "place-river",
+      "attributes": {
+        "name": "Riverside",
+        "latitude": 42.337352,
+        "longitude": -71.252685
+      }
+    },
+    {
+      "id": "place-woodl",
+      "attributes": {
+        "name": "Woodland",
+        "latitude": 42.332902,
+        "longitude": -71.243362
+      }
+    },
+    {
+      "id": "place-waban",
+      "attributes": {
+        "name": "Waban",
+        "latitude": 42.325845,
+        "longitude": -71.230609
+      }
+    },
+    {
+      "id": "place-eliot",
+      "attributes": {
+        "name": "Eliot",
+        "latitude": 42.319045,
+        "longitude": -71.216684
+      }
+    },
+    {
+      "id": "place-newtn",
+      "attributes": {
+        "name": "Newton Highlands",
+        "latitude": 42.322381,
+        "longitude": -71.205509
+      }
+    },
+    {
+      "id": "place-newto",
+      "attributes": {
+        "name": "Newton Centre",
+        "latitude": 42.329443,
+        "longitude": -71.192414
+      }
+    },
+    {
+      "id": "place-chhil",
+      "attributes": {
+        "name": "Chestnut Hill",
+        "latitude": 42.326753,
+        "longitude": -71.164699
+      }
+    },
+    {
+      "id": "place-rsmnl",
+      "attributes": {
+        "name": "Reservoir",
+        "latitude": 42.335088,
+        "longitude": -71.148758
+      }
+    },
+    {
+      "id": "place-bcnfd",
+      "attributes": {
+        "name": "Beaconsfield",
+        "latitude": 42.335765,
+        "longitude": -71.140455
+      }
+    },
+    {
+      "id": "place-brkhl",
+      "attributes": {
+        "name": "Brookline Hills",
+        "latitude": 42.331316,
+        "longitude": -71.126683
+      }
+    },
+    {
+      "id": "place-bvmnl",
+      "attributes": {
+        "name": "Brookline Village",
+        "latitude": 42.332608,
+        "longitude": -71.116857
+      }
+    },
+    {
+      "id": "place-longw",
+      "attributes": {
+        "name": "Longwood",
+        "latitude": 42.341702,
+        "longitude": -71.109956
+      }
+    },
+    {
+      "id": "place-fenwy",
+      "attributes": {
+        "name": "Fenway",
+        "latitude": 42.345403,
+        "longitude": -71.104213
+      }
+    },
+    {
+      "id": "place-kencl",
+      "attributes": {
+        "name": "Kenmore",
+        "latitude": 42.348949,
+        "longitude": -71.095169
+      }
+    },
+    {
+      "id": "place-hymnl",
+      "attributes": {
+        "name": "Hynes Convention Center",
+        "latitude": 42.347888,
+        "longitude": -71.087903
+      }
+    },
+    {
+      "id": "place-coecl",
+      "attributes": {
+        "name": "Copley",
+        "latitude": 42.349974,
+        "longitude": -71.077447
+      }
+    },
+    {
+      "id": "place-armnl",
+      "attributes": {
+        "name": "Arlington",
+        "latitude": 42.351902,
+        "longitude": -71.070893
+      }
+    },
+    {
+      "id": "place-boyls",
+      "attributes": {
+        "name": "Boylston",
+        "latitude": 42.35302,
+        "longitude": -71.06459
+      }
+    },
+    {
+      "id": "place-pktrm",
+      "attributes": {
+        "name": "Park Street",
+        "latitude": 42.3563946,
+        "longitude": -71.0624242
+      }
+    },
+    {
+      "id": "place-gover",
+      "attributes": {
+        "name": "Government Center",
+        "latitude": 42.359705,
+        "longitude": -71.059215
+      }
+    },
+    {
+      "id": "place-haecl",
+      "attributes": {
+        "name": "Haymarket",
+        "latitude": 42.363021,
+        "longitude": -71.05829
+      }
+    },
+    {
+      "id": "place-north",
+      "attributes": {
+        "name": "North Station",
+        "latitude": 42.365577,
+        "longitude": -71.06129
+      }
+    },
+    {
+      "id": "place-spmnl",
+      "attributes": {
+        "name": "Science Park/West End",
+        "latitude": 42.366664,
+        "longitude": -71.067666
+      }
+    },
+    {
+      "id": "place-lech",
+      "attributes": {
+        "name": "Lechmere",
+        "latitude": 42.371572,
+        "longitude": -71.076584
+      }
+    },
+    {
+      "id": "place-unsqu",
+      "attributes": {
+        "name": "Union Square",
+        "latitude": 42.377359,
+        "longitude": -71.094761
+      }
+    }
+  ],
+  "Green-E": [
+    {
+      "id": "place-hsmnl",
+      "attributes": {
+        "name": "Heath Street",
+        "latitude": 42.328316,
+        "longitude": -71.110252
+      }
+    },
+    {
+      "id": "place-bckhl",
+      "attributes": {
+        "name": "Back of the Hill",
+        "latitude": 42.330139,
+        "longitude": -71.111313
+      }
+    },
+    {
+      "id": "place-rvrwy",
+      "attributes": {
+        "name": "Riverway",
+        "latitude": 42.331684,
+        "longitude": -71.111931
+      }
+    },
+    {
+      "id": "place-mispk",
+      "attributes": {
+        "name": "Mission Park",
+        "latitude": 42.333195,
+        "longitude": -71.109756
+      }
+    },
+    {
+      "id": "place-fenwd",
+      "attributes": {
+        "name": "Fenwood Road",
+        "latitude": 42.333706,
+        "longitude": -71.105728
+      }
+    },
+    {
+      "id": "place-brmnl",
+      "attributes": {
+        "name": "Brigham Circle",
+        "latitude": 42.334229,
+        "longitude": -71.104609
+      }
+    },
+    {
+      "id": "place-lngmd",
+      "attributes": {
+        "name": "Longwood Medical Area",
+        "latitude": 42.33596,
+        "longitude": -71.100052
+      }
+    },
+    {
+      "id": "place-mfa",
+      "attributes": {
+        "name": "Museum of Fine Arts",
+        "latitude": 42.337711,
+        "longitude": -71.095512
+      }
+    },
+    {
+      "id": "place-nuniv",
+      "attributes": {
+        "name": "Northeastern University",
+        "latitude": 42.340401,
+        "longitude": -71.088806
+      }
+    },
+    {
+      "id": "place-symcl",
+      "attributes": {
+        "name": "Symphony",
+        "latitude": 42.342687,
+        "longitude": -71.085056
+      }
+    },
+    {
+      "id": "place-prmnl",
+      "attributes": {
+        "name": "Prudential",
+        "latitude": 42.34557,
+        "longitude": -71.081696
+      }
+    },
+    {
+      "id": "place-coecl",
+      "attributes": {
+        "name": "Copley",
+        "latitude": 42.349974,
+        "longitude": -71.077447
+      }
+    },
+    {
+      "id": "place-armnl",
+      "attributes": {
+        "name": "Arlington",
+        "latitude": 42.351902,
+        "longitude": -71.070893
+      }
+    },
+    {
+      "id": "place-boyls",
+      "attributes": {
+        "name": "Boylston",
+        "latitude": 42.35302,
+        "longitude": -71.06459
+      }
+    },
+    {
+      "id": "place-pktrm",
+      "attributes": {
+        "name": "Park Street",
+        "latitude": 42.3563946,
+        "longitude": -71.0624242
+      }
+    },
+    {
+      "id": "place-gover",
+      "attributes": {
+        "name": "Government Center",
+        "latitude": 42.359705,
+        "longitude": -71.059215
+      }
+    },
+    {
+      "id": "place-haecl",
+      "attributes": {
+        "name": "Haymarket",
+        "latitude": 42.363021,
+        "longitude": -71.05829
+      }
+    },
+    {
+      "id": "place-north",
+      "attributes": {
+        "name": "North Station",
+        "latitude": 42.365577,
+        "longitude": -71.06129
+      }
+    },
+    {
+      "id": "place-spmnl",
+      "attributes": {
+        "name": "Science Park/West End",
+        "latitude": 42.366664,
+        "longitude": -71.067666
+      }
+    },
+    {
+      "id": "place-lech",
+      "attributes": {
+        "name": "Lechmere",
+        "latitude": 42.371572,
+        "longitude": -71.076584
+      }
+    },
+    {
+      "id": "place-esomr",
+      "attributes": {
+        "name": "East Somerville",
+        "latitude": 42.379467,
+        "longitude": -71.086625
+      }
+    },
+    {
+      "id": "place-gilmn",
+      "attributes": {
+        "name": "Gilman Square",
+        "latitude": 42.387928,
+        "longitude": -71.096766
+      }
+    },
+    {
+      "id": "place-mgngl",
+      "attributes": {
+        "name": "Magoun Square",
+        "latitude": 42.393682,
+        "longitude": -71.1063879
+      }
+    },
+    {
+      "id": "place-balsq",
+      "attributes": {
+        "name": "Ball Square",
+        "latitude": 42.399889,
+        "longitude": -71.111003
+      }
+    },
+    {
+      "id": "place-mdftf",
+      "attributes": {
+        "name": "Medford/Tufts",
+        "latitude": 42.407975,
+        "longitude": -71.117044
+      }
+    }
+  ],
+  "Orange": [
+    {
+      "id": "place-forhl",
+      "attributes": {
+        "name": "Forest Hills",
+        "latitude": 42.300713,
+        "longitude": -71.113943
+      }
+    },
+    {
+      "id": "place-grnst",
+      "attributes": {
+        "name": "Green Street",
+        "latitude": 42.310525,
+        "longitude": -71.107414
+      }
+    },
+    {
+      "id": "place-sbmnl",
+      "attributes": {
+        "name": "Stony Brook",
+        "latitude": 42.317062,
+        "longitude": -71.104248
+      }
+    },
+    {
+      "id": "place-jaksn",
+      "attributes": {
+        "name": "Jackson Square",
+        "latitude": 42.323132,
+        "longitude": -71.099592
+      }
+    },
+    {
+      "id": "place-rcmnl",
+      "attributes": {
+        "name": "Roxbury Crossing",
+        "latitude": 42.331397,
+        "longitude": -71.095451
+      }
+    },
+    {
+      "id": "place-rugg",
+      "attributes": {
+        "name": "Ruggles",
+        "latitude": 42.336377,
+        "longitude": -71.088961
+      }
+    },
+    {
+      "id": "place-masta",
+      "attributes": {
+        "name": "Massachusetts Avenue",
+        "latitude": 42.341512,
+        "longitude": -71.083423
+      }
+    },
+    {
+      "id": "place-bbsta",
+      "attributes": {
+        "name": "Back Bay",
+        "latitude": 42.34735,
+        "longitude": -71.075727
+      }
+    },
+    {
+      "id": "place-tumnl",
+      "attributes": {
+        "name": "Tufts Medical Center",
+        "latitude": 42.349662,
+        "longitude": -71.063917
+      }
+    },
+    {
+      "id": "place-chncl",
+      "attributes": {
+        "name": "Chinatown",
+        "latitude": 42.352547,
+        "longitude": -71.062752
+      }
+    },
+    {
+      "id": "place-dwnxg",
+      "attributes": {
+        "name": "Downtown Crossing",
+        "latitude": 42.355518,
+        "longitude": -71.060225
+      }
+    },
+    {
+      "id": "place-state",
+      "attributes": {
+        "name": "State",
+        "latitude": 42.358978,
+        "longitude": -71.057598
+      }
+    },
+    {
+      "id": "place-haecl",
+      "attributes": {
+        "name": "Haymarket",
+        "latitude": 42.363021,
+        "longitude": -71.05829
+      }
+    },
+    {
+      "id": "place-north",
+      "attributes": {
+        "name": "North Station",
+        "latitude": 42.365577,
+        "longitude": -71.06129
+      }
+    },
+    {
+      "id": "place-ccmnl",
+      "attributes": {
+        "name": "Community College",
+        "latitude": 42.373622,
+        "longitude": -71.069533
+      }
+    },
+    {
+      "id": "place-sull",
+      "attributes": {
+        "name": "Sullivan Square",
+        "latitude": 42.383975,
+        "longitude": -71.076994
+      }
+    },
+    {
+      "id": "place-astao",
+      "attributes": {
+        "name": "Assembly",
+        "latitude": 42.392811,
+        "longitude": -71.077257
+      }
+    },
+    {
+      "id": "place-welln",
+      "attributes": {
+        "name": "Wellington",
+        "latitude": 42.40237,
+        "longitude": -71.077082
+      }
+    },
+    {
+      "id": "place-mlmnl",
+      "attributes": {
+        "name": "Malden Center",
+        "latitude": 42.426632,
+        "longitude": -71.07411
+      }
+    },
+    {
+      "id": "place-ogmnl",
+      "attributes": {
+        "name": "Oak Grove",
+        "latitude": 42.43668,
+        "longitude": -71.071097
+      }
+    }
+  ],
+  "Red": [
+    {
+      "id": "place-alfcl",
+      "attributes": {
+        "name": "Alewife",
+        "latitude": 42.39583,
+        "longitude": -71.141287
+      }
+    },
+    {
+      "id": "place-davis",
+      "attributes": {
+        "name": "Davis",
+        "latitude": 42.39674,
+        "longitude": -71.121815
+      }
+    },
+    {
+      "id": "place-portr",
+      "attributes": {
+        "name": "Porter",
+        "latitude": 42.3884,
+        "longitude": -71.119149
+      }
+    },
+    {
+      "id": "place-harsq",
+      "attributes": {
+        "name": "Harvard",
+        "latitude": 42.373362,
+        "longitude": -71.118956
+      }
+    },
+    {
+      "id": "place-cntsq",
+      "attributes": {
+        "name": "Central",
+        "latitude": 42.365486,
+        "longitude": -71.103802
+      }
+    },
+    {
+      "id": "place-knncl",
+      "attributes": {
+        "name": "Kendall/MIT",
+        "latitude": 42.3624908,
+        "longitude": -71.0861765
+      }
+    },
+    {
+      "id": "place-chmnl",
+      "attributes": {
+        "name": "Charles/MGH",
+        "latitude": 42.361166,
+        "longitude": -71.070628
+      }
+    },
+    {
+      "id": "place-pktrm",
+      "attributes": {
+        "name": "Park Street",
+        "latitude": 42.3563946,
+        "longitude": -71.0624242
+      }
+    },
+    {
+      "id": "place-dwnxg",
+      "attributes": {
+        "name": "Downtown Crossing",
+        "latitude": 42.355518,
+        "longitude": -71.060225
+      }
+    },
+    {
+      "id": "place-sstat",
+      "attributes": {
+        "name": "South Station",
+        "latitude": 42.352271,
+        "longitude": -71.055242
+      }
+    },
+    {
+      "id": "place-brdwy",
+      "attributes": {
+        "name": "Broadway",
+        "latitude": 42.342622,
+        "longitude": -71.056967
+      }
+    },
+    {
+      "id": "place-andrw",
+      "attributes": {
+        "name": "Andrew",
+        "latitude": 42.330154,
+        "longitude": -71.057655
+      }
+    },
+    {
+      "id": "place-jfk",
+      "attributes": {
+        "name": "JFK/UMass",
+        "latitude": 42.320685,
+        "longitude": -71.052391
+      }
+    },
+    {
+      "id": "place-shmnl",
+      "attributes": {
+        "name": "Savin Hill",
+        "latitude": 42.31129,
+        "longitude": -71.053331
+      }
+    },
+    {
+      "id": "place-fldcr",
+      "attributes": {
+        "name": "Fields Corner",
+        "latitude": 42.300093,
+        "longitude": -71.061667
+      }
+    },
+    {
+      "id": "place-smmnl",
+      "attributes": {
+        "name": "Shawmut",
+        "latitude": 42.2931258,
+        "longitude": -71.065738
+      }
+    },
+    {
+      "id": "place-asmnl",
+      "attributes": {
+        "name": "Ashmont",
+        "latitude": 42.28452,
+        "longitude": -71.063777
+      }
+    },
+    {
+      "id": "place-nqncy",
+      "attributes": {
+        "name": "North Quincy",
+        "latitude": 42.275275,
+        "longitude": -71.029583
+      }
+    },
+    {
+      "id": "place-wlsta",
+      "attributes": {
+        "name": "Wollaston",
+        "latitude": 42.2665139,
+        "longitude": -71.0203369
+      }
+    },
+    {
+      "id": "place-qnctr",
+      "attributes": {
+        "name": "Quincy Center",
+        "latitude": 42.251809,
+        "longitude": -71.005409
+      }
+    },
+    {
+      "id": "place-qamnl",
+      "attributes": {
+        "name": "Quincy Adams",
+        "latitude": 42.233391,
+        "longitude": -71.007153
+      }
+    },
+    {
+      "id": "place-brntn",
+      "attributes": {
+        "name": "Braintree",
+        "latitude": 42.2078543,
+        "longitude": -71.0011385
+      }
+    }
+  ],
+  "Blue": [
+    {
+      "id": "place-bomnl",
+      "attributes": {
+        "name": "Bowdoin",
+        "latitude": 42.361365,
+        "longitude": -71.062037
+      }
+    },
+    {
+      "id": "place-gover",
+      "attributes": {
+        "name": "Government Center",
+        "latitude": 42.359705,
+        "longitude": -71.059215
+      }
+    },
+    {
+      "id": "place-state",
+      "attributes": {
+        "name": "State",
+        "latitude": 42.358978,
+        "longitude": -71.057598
+      }
+    },
+    {
+      "id": "place-aqucl",
+      "attributes": {
+        "name": "Aquarium",
+        "latitude": 42.359784,
+        "longitude": -71.051652
+      }
+    },
+    {
+      "id": "place-mvbcl",
+      "attributes": {
+        "name": "Maverick",
+        "latitude": 42.3691186,
+        "longitude": -71.0395296
+      }
+    },
+    {
+      "id": "place-aport",
+      "attributes": {
+        "name": "Airport",
+        "latitude": 42.374262,
+        "longitude": -71.030395
+      }
+    },
+    {
+      "id": "place-wimnl",
+      "attributes": {
+        "name": "Wood Island",
+        "latitude": 42.3796403,
+        "longitude": -71.0228654
+      }
+    },
+    {
+      "id": "place-orhte",
+      "attributes": {
+        "name": "Orient Heights",
+        "latitude": 42.386867,
+        "longitude": -71.004736
+      }
+    },
+    {
+      "id": "place-sdmnl",
+      "attributes": {
+        "name": "Suffolk Downs",
+        "latitude": 42.3905007,
+        "longitude": -70.9971226
+      }
+    },
+    {
+      "id": "place-bmmnl",
+      "attributes": {
+        "name": "Beachmont",
+        "latitude": 42.3975423,
+        "longitude": -70.9923194
+      }
+    },
+    {
+      "id": "place-rbmnl",
+      "attributes": {
+        "name": "Revere Beach",
+        "latitude": 42.4078425,
+        "longitude": -70.9925332
+      }
+    },
+    {
+      "id": "place-wondl",
+      "attributes": {
+        "name": "Wonderland",
+        "latitude": 42.41342,
+        "longitude": -70.991648
+      }
+    }
+  ]
+}

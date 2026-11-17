@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import Alpine from 'alpinejs'
 
 import { createNearbyView } from '../nearby-view'
+import { getRouteBadgeHtml } from '../utils'
+import { getVehicleTypeIcon } from '../route-classification'
 import { createUiStoreState, getUiStoreState } from '../ui-store'
 
 describe('nearby live clock', () => {
@@ -29,6 +31,12 @@ describe('nearby live clock', () => {
     view.stop()
 
     expect(getUiStoreState().nearbyVehicles[0].updatedAt).toBe('2 minutes ago')
+    expect(getUiStoreState().nearbyVehicles[0].routeBadgeHtml).toBe(
+      getRouteBadgeHtml('Red')
+    )
+    expect(getUiStoreState().nearbyVehicles[0].vehicleTypeIcon).toBe(
+      'directions_subway'
+    )
   })
 
   it('expands frequent-bus rows and keeps map tracking in the details action', async () => {
@@ -74,6 +82,10 @@ describe('nearby live clock', () => {
         `[data-vehicle-key="${vehicle.id}"]`
       )!
       const row = item.querySelector<HTMLElement>('summary.nearby-row')!
+      expect(row.querySelector('.route-badge')?.textContent).toBe(vehicle.route)
+      expect(row.querySelector('.popup-vehicle-type')?.textContent).toBe(
+        getVehicleTypeIcon(vehicle.route)
+      )
       expect(row.hasAttribute('data-vehicle-id')).toBe(false)
       row.click()
       expect((item as HTMLDetailsElement).open).toBe(true)
@@ -143,7 +155,8 @@ describe('nearby row disclosure', () => {
   }
 
   const base = {
-    markerColor: '#da291c',
+    routeBadgeHtml: getRouteBadgeHtml('Red'),
+    vehicleTypeIcon: 'directions_subway',
     headsign: 'Alewife',
     stop: 'Park Street',
     stopEta: '',

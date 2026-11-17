@@ -44,6 +44,7 @@ export interface AlertView {
   severity: number | null
   updatedAtMs: number | null
   informedEntities: Alert['attributes']['informed_entity']
+  routeBadgesHtml: string
   routeHighlight: string
   routes: Array<{ id: string; label: string; color: string }>
 }
@@ -52,7 +53,8 @@ export interface NearestVehicleView {
   id: string
   canTrackOnMap?: boolean
   route: string
-  markerColor: string
+  routeBadgeHtml: string
+  vehicleTypeIcon: string
   headsign: string
   stop: string
   stopEta: string
@@ -102,6 +104,7 @@ interface AppThemeDisplayState {
 
 export interface UiStoreState {
   modals: {
+    searchOpen: boolean
     infoOpen: boolean
     countsOpen: boolean
     alertsOpen: boolean
@@ -123,6 +126,8 @@ export interface UiStoreState {
   mapLoadingLabel: string
   mapStyleToggleLabel: string
   vehicleIconToggleLabel: string
+  stopsEnabled: boolean
+  stopsStatus: string
   clusteringToggleLabel: string
   betaActive: boolean
   betaToggleLabel: string
@@ -336,6 +341,7 @@ function createAlertsState(): UiStoreState['alerts'] {
 export function createUiStoreState(): UiStoreState {
   return {
     modals: {
+      searchOpen: false,
       infoOpen: false,
       countsOpen: false,
       alertsOpen: false,
@@ -357,6 +363,8 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
     vehicleIconToggleLabel: 'Use Direction Arrows',
+    stopsEnabled: true,
+    stopsStatus: '',
     clusteringToggleLabel: 'Disable Clustering',
     betaActive: false,
     betaToggleLabel: 'Enable Beta',
@@ -428,14 +436,7 @@ export function setSseState(state: UiStoreState, next: SseState): boolean {
 
 export function setModalState(
   state: UiStoreState,
-  modal:
-    | 'infoOpen'
-    | 'countsOpen'
-    | 'alertsOpen'
-    | 'themeOpen'
-    | 'displayOpen'
-    | 'resumeTrackingOpen'
-    | 'nearbyOpen',
+  modal: keyof UiStoreState['modals'],
   isOpen: boolean
 ): boolean {
   if (state.modals[modal] === isOpen) return false

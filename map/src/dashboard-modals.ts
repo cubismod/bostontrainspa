@@ -1,4 +1,5 @@
 import { formatDistanceToNow } from 'date-fns'
+import Alpine from 'alpinejs'
 import {
   getUiStoreState,
   setAlertsError,
@@ -10,13 +11,14 @@ import {
   type CountsTotals,
   type PrideVehicleView
 } from './ui-store'
-import { bindDialogTrigger, initDialogs } from './dialogs'
+import { bindDialogTrigger, initDialogs, openDialog } from './dialogs'
 import { isPrideVehicle } from './markers'
-import { getRouteDisplayName, niceStatus } from './utils'
+import { getRouteDisplayName, getRouteBadgesHtml, niceStatus } from './utils'
 import type { VehicleFeature } from './types'
 import { formatStopName } from './vehicle-stop'
 import {
   buildAlertRoutes,
+  alertRouteLabel,
   getAlertRouteHighlight,
   parseAlertTimestamp,
   type Alert
@@ -122,7 +124,12 @@ export function toAlertView(alert: AlertEntity): AlertView {
     updatedAtMs === null
       ? ''
       : formatDistanceToNow(updatedAtMs, { addSuffix: true })
+  const routes = buildAlertRoutes(alert.attributes?.informed_entity || [])
   return {
+    routeBadgesHtml: getRouteBadgesHtml(
+      routes.map((route) => route.id),
+      alertRouteLabel
+    ),
     id: alert.id || `${alert.attributes?.header || 'alert'}-${updatedAt}`,
     header: alert.attributes?.header || 'Alert',
     effect: alert.attributes?.effect || '',
@@ -130,7 +137,7 @@ export function toAlertView(alert: AlertEntity): AlertView {
     severity: toAlertSeverity(alert.attributes?.severity),
     updatedAtMs,
     informedEntities: alert.attributes?.informed_entity || [],
-    routes: buildAlertRoutes(alert.attributes?.informed_entity || []),
+    routes,
     routeHighlight: getAlertRouteHighlight(
       alert.attributes?.informed_entity || []
     )
@@ -195,4 +202,17 @@ export function initDashboardModals(vehiclesUrl: string): void {
   bindDialogTrigger('theme-button', 'themeOpen')
   initCountsModal(vehiclesUrl)
   initAlertsModal(vehiclesUrl)
+}
+
+/** Open a search-selected alert without retaining a route filter that hides it. */
+export function openAlert(id: string): void {
+  getUiStoreState().alerts.selectedRoute = ''
+  openDialog('alertsOpen')
+  void Alpine.nextTick().then(() => {
+    const card = Array.from(
+      document.querySelectorAll<HTMLElement>('#alerts-list [data-alert-id]')
+    ).find((element) => element.dataset.alertId === id)
+    card?.focus({ preventScroll: true })
+    card?.scrollIntoView({ block: 'center' })
+  })
 }

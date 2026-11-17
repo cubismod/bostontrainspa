@@ -8,7 +8,8 @@ import {
   setNearestVehicles,
   type NearestVehicleView
 } from './ui-store'
-import { getRouteDisplayName } from './utils'
+import { getRouteDisplayName, getRouteBadgeHtml } from './utils'
+import { getVehicleTypeIcon } from './route-classification'
 import { initNearbyAnimations } from './nearby-animations'
 import { nearbyArrival } from './nearby-arrival'
 import {
@@ -32,7 +33,7 @@ const currentClock = new Intl.DateTimeFormat('en-US', {
   timeZoneName: 'short'
 })
 
-function toVehicleView(
+export function toVehicleView(
   feature: VehicleFeature,
   center: Pick<LatLng, 'lat' | 'lng'>,
   canTrackOnMap: boolean
@@ -51,7 +52,8 @@ function toVehicleView(
     id: String(feature.id),
     canTrackOnMap,
     route: getRouteDisplayName(feature.properties?.route || ''),
-    markerColor: feature.properties?.['marker-color'] || '#888',
+    routeBadgeHtml: getRouteBadgeHtml(feature.properties?.route || ''),
+    vehicleTypeIcon: getVehicleTypeIcon(feature.properties?.route || ''),
     headsign: feature.properties?.headsign || '',
     stop: formatStopName(feature.properties?.stop || ''),
     stopEta: nearbyArrival(feature),
