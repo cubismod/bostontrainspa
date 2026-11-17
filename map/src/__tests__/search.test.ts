@@ -86,15 +86,24 @@ afterEach(() => {
 })
 
 describe('search interactions', () => {
-  it('keeps station titles on one line in search results', () => {
+  it('keeps station titles on one line and wraps long alert titles', () => {
     const styles = readFileSync(
       resolve(process.cwd(), 'src/styles/map.css'),
       'utf8'
     )
     const titleRules =
-      styles.match(/\.search-result-select\s*\{[^}]*\}/g)?.join('\n') ?? ''
+      styles.match(/^\.search-result-select\s*\{[^}]*\}/gm)?.join('\n') ?? ''
+    const alertTitleRules =
+      styles
+        .match(
+          /#search-modal \.search-group\[data-search-kind='alert'\] \.search-result-select\s*\{[^}]*\}/g
+        )
+        ?.join('\n') ?? ''
     expect(titleRules).toContain('white-space: nowrap')
     expect(titleRules).not.toContain('overflow-wrap: anywhere')
+    expect(alertTitleRules).toContain('white-space: normal')
+    expect(alertTitleRules).toContain('overflow-wrap: anywhere')
+    expect(alertTitleRules).toContain('max-width: 100%')
   })
   it('uses the shared dialog store and close handler', () => {
     const { dialog, options } = setup()
