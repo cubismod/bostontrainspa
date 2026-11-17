@@ -3360,6 +3360,15 @@ html.a11y-larger-text {
   font-weight: 600;
   white-space: nowrap;
 }
+#search-modal .search-group[data-search-kind='alert'] .search-result-heading {
+  width: 100%;
+}
+#search-modal .search-group[data-search-kind='alert'] .search-result-select {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .search-result-copy > span:last-child {
   color: var(--app-chrome-muted);
   font-size: 0.6875rem;
