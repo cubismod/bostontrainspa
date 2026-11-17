@@ -3358,7 +3358,7 @@ html.a11y-larger-text {
   font-size: 0.8125rem;
   line-height: 1.5;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .search-result-copy > span:last-child {
   color: var(--app-chrome-muted);
