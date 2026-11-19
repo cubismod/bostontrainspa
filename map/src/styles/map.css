@@ -163,31 +163,29 @@ main h3 {
   font-family: var(--app-font-sans);
 }
 
+.app-map-shell {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  height: 100dvh;
+}
+
+.app-map-viewport {
+  position: absolute;
+  inset: var(--app-map-top, var(--app-top-chrome-height)) 0 0;
+}
+
+.app-mobile-search-label,
+.app-service-change-chip,
+.app-more-row.app-mobile-notice-toggle {
+  display: none;
+}
+
 #map.leaflet-container img.leaflet-tile {
   mix-blend-mode: normal !important;
 }
 
 /* ===== Application chrome theme ===== */
-.app-status-bar-surface {
-  display: none;
-}
-
-@supports (-webkit-touch-callout: none) {
-  /* A separate top-edge surface prevents iOS PWA blur from covering the header.
-     Text clipping keeps the empty element invisible while iOS samples its color. */
-  .is-standalone .app-status-bar-surface {
-    display: block;
-    position: fixed;
-    inset: 0 0 auto;
-    height: 11px;
-    z-index: 700;
-    pointer-events: none;
-    background-color: var(--app-theme-color);
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
-}
-
 .app-page-header {
   position: sticky;
   top: 0;
@@ -547,7 +545,17 @@ main h3 {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  max-height: min(80dvh, 32rem);
+  max-height: min(
+    80dvh,
+    32rem,
+    max(
+      44px,
+      calc(
+        100dvh - var(--leaflet-bottom-offset) - var(--app-top-chrome-height) -
+          2rem
+      )
+    )
+  );
   overflow-y: auto;
   margin: 0;
   padding: 0.75rem max(1rem, env(safe-area-inset-right))
@@ -918,6 +926,218 @@ main h3 {
 @media (max-width: 360px) {
   .app-brand-wordmark {
     font-size: 1.125rem;
+  }
+}
+
+/* The map owns the mobile viewport; only controls reserve safe-area space. */
+@media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) {
+  .app-map-page {
+    --app-floating-controls-top: max(0.5rem, env(safe-area-inset-top, 0px));
+    --app-floating-panel-top: calc(var(--app-floating-controls-top) + 3.75rem);
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    .is-standalone .app-map-page {
+      /* iOS's status-bar blur can extend below the reported safe-area edge. */
+      --app-floating-controls-top: calc(env(safe-area-inset-top, 0px) + 1rem);
+    }
+  }
+
+  .app-map-page .app-map-viewport {
+    top: 0;
+  }
+
+  .app-map-page .app-top-chrome {
+    top: var(--app-floating-controls-top);
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    right: auto;
+    height: auto;
+    padding: 0.25rem;
+    display: flex;
+    border: 1px solid var(--app-chrome-border);
+    border-radius: var(--app-panel-radius);
+    box-shadow: var(--app-chrome-shadow);
+  }
+
+  .app-map-page .app-brand,
+  .app-map-page #banner-toggle,
+  .app-map-page #shutdown-banner {
+    display: none;
+  }
+
+  .app-map-page .app-header-actions {
+    gap: 0;
+  }
+
+  .app-map-page #search-button {
+    width: auto;
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+
+  .app-mobile-search-label {
+    display: inline;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .app-map-page .app-live-status {
+    padding-inline: 0.5rem;
+  }
+
+  .app-map-page .app-live-label {
+    display: none;
+  }
+
+  .app-service-change-chip {
+    position: absolute;
+    z-index: 700;
+    top: var(--app-floating-panel-top);
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    max-width: calc(
+      100% - 1.5rem - env(safe-area-inset-left, 0px) -
+        env(safe-area-inset-right, 0px)
+    );
+    padding: 0.5rem 0.75rem;
+    background: var(--app-chrome-surface);
+    border-color: var(--app-chrome-border);
+    color: var(--app-chrome-text);
+    box-shadow: var(--app-chrome-shadow);
+    font-size: 0.8125rem;
+  }
+
+  .app-service-change-chip .material-symbols-rounded {
+    font-size: 1.125rem;
+  }
+
+  .app-more-row.app-mobile-notice-toggle {
+    display: flex;
+  }
+
+  .app-bottom-menu {
+    inset: auto max(0.75rem, env(safe-area-inset-right, 0px))
+      max(0.5rem, env(safe-area-inset-bottom, 0px))
+      max(0.75rem, env(safe-area-inset-left, 0px));
+    max-width: 24rem;
+    margin-inline: auto;
+  }
+
+  .app-bottom-status {
+    margin-inline: 0;
+    max-height: max(
+      44px,
+      calc(
+        100dvh - var(--leaflet-top-offset, 112px) -
+          max(0.5rem, env(safe-area-inset-bottom, 0px)) -
+          var(--app-action-dock-height, 54px) -
+          var(--leaflet-attribution-height, 26px) - 2rem
+      )
+    );
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--app-panel-radius);
+    scrollbar-width: thin;
+  }
+
+  .app-map-page:has(#more-sheet:popover-open) .app-bottom-status,
+  .app-map-page:has(.leaflet-control-layers-expanded) .app-bottom-status {
+    display: none;
+  }
+
+  .app-bottom-actions {
+    padding: 0.25rem;
+    border-radius: var(--app-panel-radius);
+  }
+
+  .app-bottom-actions .app-action-button {
+    min-height: 44px;
+  }
+
+  .app-map-page #map .leaflet-top {
+    top: var(--app-floating-controls-top);
+  }
+
+  .app-map-page #map .leaflet-right {
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .app-map-page #map .leaflet-right .leaflet-control {
+    margin-right: 0;
+  }
+
+  .app-map-page #map .leaflet-top .leaflet-control {
+    margin-top: 0;
+  }
+
+  /* Some base-map providers add zoom controls even with zoomControl disabled. */
+  .app-map-page #map .leaflet-top.leaflet-left {
+    top: auto;
+    left: auto;
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--leaflet-bottom-offset) + var(--leaflet-attribution-height, 26px) +
+        0.875rem
+    );
+  }
+
+  .app-map-page #map .leaflet-left .leaflet-control {
+    margin-left: 0;
+  }
+
+  .app-map-page #map .leaflet-top .leaflet-control-layers-expanded {
+    margin-top: 3.75rem;
+  }
+
+  .app-map-page #map .leaflet-control-layers-list {
+    max-height: max(
+      44px,
+      calc(
+        100dvh - var(--app-floating-panel-top) - var(--leaflet-bottom-offset) -
+          var(--leaflet-attribution-height, 26px) - 2rem
+      )
+    );
+  }
+
+  .app-map-page:has(.leaflet-control-layers-expanded) .app-service-change-chip,
+  .app-map-page:has(.leaflet-control-layers-expanded) .leaflet-control-zoom,
+  .app-map-page:has(#more-sheet:popover-open) .app-service-change-chip,
+  .app-map-page:has(#more-sheet:popover-open) .leaflet-control-zoom,
+  .map-controls-crowded .app-map-page .leaflet-control-zoom {
+    visibility: hidden;
+  }
+
+  .app-more-sheet {
+    inset: auto 0
+      calc(
+        var(--leaflet-bottom-offset) + var(--leaflet-attribution-height, 26px) +
+          0.875rem
+      );
+    width: min(24rem, calc(100% - 1.5rem));
+    max-height: max(
+      44px,
+      min(
+        65dvh,
+        32rem,
+        calc(
+          100dvh - var(--leaflet-bottom-offset) -
+            var(--leaflet-attribution-height, 26px) -
+            var(--app-floating-panel-top) - 1.5rem
+        )
+      )
+    );
+    margin-inline: auto;
+    padding: 0.75rem;
+    border-radius: var(--app-panel-radius);
+  }
+}
+
+@media (max-height: 500px) and (max-width: 1023px) {
+  .app-map-page.is-tracking #service-change-chip {
+    display: none;
   }
 }
 
@@ -2427,6 +2647,29 @@ body:has(.app-policy-page) {
 }
 
 /* ===== Third-party hooks: Leaflet control overrides ===== */
+#map .leaflet-control-attribution {
+  max-width: calc(
+    100vw - 1.5rem - env(safe-area-inset-left, 0px) -
+      env(safe-area-inset-right, 0px)
+  );
+  margin: 0 0 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: 0.5rem;
+  background: var(--app-chrome-surface);
+  color: var(--app-chrome-muted);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+#map .leaflet-control-attribution a {
+  color: var(--app-chrome-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
 #map.leaflet-touch .leaflet-bar,
 #map .leaflet-bar,
 #map.leaflet-touch .leaflet-control-layers,
@@ -2469,8 +2712,13 @@ body:has(.app-policy-page) {
 }
 
 #map .leaflet-control-layers-list {
-  max-height: calc(
-    100dvh - var(--app-top-chrome-height) - var(--leaflet-bottom-offset) - 2rem
+  max-height: max(
+    44px,
+    calc(
+      100dvh - var(--app-map-top, var(--app-top-chrome-height)) -
+        var(--leaflet-bottom-offset) - var(--leaflet-attribution-height, 26px) -
+        3rem
+    )
   );
   overflow-y: auto;
 }
@@ -2527,7 +2775,17 @@ body:has(.app-policy-page) {
   margin: 0.75rem !important;
   width: min(calc(100vw - 4rem), 340px) !important;
   max-width: min(calc(100vw - 4rem), 340px) !important;
-  max-height: min(65dvh, 32rem);
+  max-height: max(
+    44px,
+    min(
+      65dvh,
+      32rem,
+      calc(
+        100dvh - var(--leaflet-top-offset, 0px) - var(--leaflet-bottom-offset) -
+          var(--leaflet-attribution-height, 26px) - 4rem
+      )
+    )
+  );
   overflow-y: auto;
 }
 

@@ -7,6 +7,8 @@ import {
   getOngoingShutdowns,
   type ShutdownEvent
 } from '../banner'
+import { getUiStoreState } from '../ui-store'
+import { getCookie } from '../utils'
 
 const shutdowns: ShutdownEvent[] = [
   {
@@ -118,6 +120,7 @@ describe('shutdown ticker sizing', () => {
   let contentWidth: number
 
   beforeEach(() => {
+    document.cookie = ''
     document.body.innerHTML = '<div id="banner-track"></div>'
     track = document.getElementById('banner-track')!
     availableWidth = 900
@@ -195,5 +198,36 @@ describe('shutdown ticker sizing', () => {
     expect(repeat.getAttribute('aria-hidden')).toBe('true')
     expect(repeat.hasAttribute('inert')).toBe(true)
     expect(track.tabIndex).toBe(0)
+  })
+
+  it('shares dismissal and reopening between mobile and desktop notice controls', async () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<button id="banner-toggle"></button><button id="mobile-banner-toggle"></button>'
+    )
+    await initBanner()
+    const state = getUiStoreState()
+    expect(state.banner.visible).toBe(true)
+
+    document.getElementById('mobile-banner-toggle')!.click()
+    expect(state.banner.visible).toBe(false)
+    expect(getCookie('news-ticker-dismissed')).toBe(shutdowns[0].id)
+    // A reload must respect the same dismissal on either form factor.
+    await initBanner()
+    expect(state.banner.visible).toBe(false)
+  })
+
+  it('clears the dismissal when the mobile notice control reopens the chip', async () => {
+    document.cookie = `news-ticker-dismissed=${shutdowns[0].id}`
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<button id="mobile-banner-toggle"></button>'
+    )
+    await initBanner()
+    const state = getUiStoreState()
+    expect(state.banner.visible).toBe(false)
+    document.getElementById('mobile-banner-toggle')!.click()
+    expect(state.banner.visible).toBe(true)
+    expect(getCookie('news-ticker-dismissed')).toBe('')
   })
 })

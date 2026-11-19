@@ -136,6 +136,7 @@ import {
 } from './accessibility'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 import { initSearch } from './search'
+import { balanceMapTilerAttribution } from './map-attribution'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 initStandalonePwaClass()
@@ -146,6 +147,9 @@ const map = L.map('map', {
   maxZoom: 50,
   zoomControl: false
 }).setView([42.36565, -71.05236], 13)
+
+// Keep the required provider credits; omit Leaflet's optional library prefix.
+map.attributionControl.setPrefix(false)
 
 initUiStore()
 initAccessibilityControls(getUiStoreState())
@@ -848,6 +852,7 @@ async function ensureMapTilerLayer(): Promise<MapTilerBaseLayer | null> {
           apiKey: mtKey,
           style: getCurrentStyle()
         })
+        balanceMapTilerAttribution(mapTilerLayer, map)
         // Fallback hide if tiles don't trigger load quickly
         setTimeout(() => hideMapLoading(), 800)
         return mapTilerLayer
