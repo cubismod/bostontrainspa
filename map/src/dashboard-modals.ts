@@ -189,9 +189,11 @@ function initCountsModal(vehiclesUrl: string): void {
 
 function initAlertsModal(vehiclesUrl: string): void {
   void fetchAndPopulateAlerts(vehiclesUrl)
-  bindDialogTrigger('alerts-button', 'alertsOpen', () => {
-    void fetchAndPopulateAlerts(vehiclesUrl)
-  })
+  for (const id of ['alerts-button', 'service-change-chip']) {
+    bindDialogTrigger(id, 'alertsOpen', () => {
+      void fetchAndPopulateAlerts(vehiclesUrl)
+    })
+  }
 }
 
 export function initDashboardModals(vehiclesUrl: string): void {

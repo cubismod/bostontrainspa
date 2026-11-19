@@ -1,6 +1,10 @@
 {{ define "head" }} {{ partial "app-styles.html" . }} {{ end }} {{ define "main"
 }}
-<div x-data>
+<div
+  x-data
+  class="app-map-page"
+  :class="{ 'is-tracking': $store.ui.tracking.stopVisible }"
+>
   <main aria-labelledby="page-title">
     <section class="sr-only" aria-label="About Boston Train Tracker">
       <h1 id="page-title">MBTA Train Tracker for Boston</h1>
@@ -23,7 +27,6 @@
       </section>
     </noscript>
   </main>
-  <div class="app-status-bar-surface" aria-hidden="true"></div>
   <header class="app-top-chrome fixed left-0 right-0 top-0 z-[600]">
     <a class="app-brand" href="/" aria-label="Boston Train Tracker home">
       {{ partial "app-brand-mark.html" . }}
@@ -37,6 +40,7 @@
         title="Search"
       >
         <span class="material-symbols-rounded" aria-hidden="true">search</span>
+        <span class="app-mobile-search-label">Search</span>
       </button>
       <span
         id="sse-status"
@@ -112,7 +116,7 @@
       </div>
     </div>
   </dialog>
-  <div class="fixed inset-0">
+  <div class="app-map-shell">
     <div
       id="shutdown-banner"
       class="absolute left-0 right-0 z-[700]"
@@ -130,9 +134,29 @@
         <span class="material-symbols-rounded" aria-hidden="true">close</span>
       </button>
     </div>
+    <button
+      id="service-change-chip"
+      class="app-service-change-chip app-chrome-button"
+      type="button"
+      x-show="$store.ui.banner.visible"
+      x-cloak
+      aria-label="Read current service changes"
+      aria-haspopup="dialog"
+      aria-controls="alerts-modal"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true"
+        >construction</span
+      >
+      <span
+        x-text="$store.ui.banner.shutdowns.length === 1 ? '1 service change' : `${$store.ui.banner.shutdowns.length} service changes`"
+      ></span>
+      <span class="material-symbols-rounded" aria-hidden="true"
+        >chevron_right</span
+      >
+    </button>
     <div
-      class="absolute inset-0"
-      :style="`top: calc(var(--app-top-chrome-height) + ${$store.ui.banner.visible ? '2.25rem' : '0px'})`"
+      class="app-map-viewport"
+      :style="`--app-map-top: calc(var(--app-top-chrome-height) + ${$store.ui.banner.visible ? '2.25rem' : '0px'})`"
     >
       <div
         id="map"
@@ -166,6 +190,9 @@
   >
     <div
       class="app-bottom-status"
+      role="region"
+      aria-label="Tracking status"
+      tabindex="0"
       x-show="$store.ui.tracking.stopVisible || $store.ui.modeConflictText"
       x-cloak
     >
@@ -351,6 +378,22 @@
           </button>
         </div>
         <div class="app-more-grid">
+          <button
+            id="mobile-banner-toggle"
+            class="app-chrome-button app-more-row app-mobile-notice-toggle"
+            type="button"
+            x-show="$store.ui.banner.hasActive"
+            x-cloak
+            :aria-pressed="$store.ui.banner.visible.toString()"
+          >
+            <span class="material-symbols-rounded" aria-hidden="true"
+              >campaign</span
+            >
+            <span
+              class="app-bottom-label"
+              x-text="$store.ui.banner.visible ? 'Hide service change chip' : 'Show service change chip'"
+            ></span>
+          </button>
           <button
             id="toggle-random-tracking"
             class="app-chrome-button app-more-row"
@@ -1218,7 +1261,6 @@
             Service alerts
           </h2>
           <p class="app-modal-description">
-            Current service notices across the MBTA network.
             <a href="/alerts/" class="underline">Open full page</a>
           </p>
         </div>
@@ -1471,7 +1513,6 @@
           </h2>
           {{ partial "nearby-clock.html" . }}
           <p class="app-modal-description">
-            Tap a row for details or track it on the map.
             <a href="/nearby/" class="underline">Open full page</a>
           </p>
         </div>

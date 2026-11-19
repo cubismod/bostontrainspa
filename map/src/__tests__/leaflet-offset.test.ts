@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   getLeafletBottomOffset,
+  getLeafletTopOffset,
   syncLeafletBottomOffset
 } from '../leaflet-offset'
 
@@ -84,5 +85,65 @@ describe('syncLeafletBottomOffset', () => {
 
     expect(leafletBottom.style.getPropertyValue('bottom')).toBe('98px')
     expect(leafletBottom.style.getPropertyPriority('bottom')).toBe('important')
+  })
+})
+
+describe('floating map control clearance', () => {
+  function position(
+    selector: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): void {
+    const element = document.querySelector<HTMLElement>(selector)!
+    element.getBoundingClientRect = () => ({
+      x,
+      y,
+      width,
+      height,
+      top: y,
+      left: x,
+      right: x + width,
+      bottom: y + height,
+      toJSON: () => ({})
+    })
+  }
+
+  it('includes the safe-area position and notice chip when reserving popup space', () => {
+    document.body.innerHTML =
+      '<div id="map"></div><header class="app-top-chrome"></header><button id="service-change-chip"></button>'
+    position('#map', 0, 0, 320, 568)
+    position('.app-top-chrome', 12, 59, 127, 54)
+    position('#service-change-chip', 12, 119, 184, 44)
+    expect(getLeafletTopOffset()).toBe(163)
+    document.getElementById('service-change-chip')!.style.display = 'none'
+    expect(getLeafletTopOffset()).toBe(113)
+    // Desktop's header is outside the map; it must not reserve space twice.
+    position('#map', 0, 88, 1280, 712)
+    position('.app-top-chrome', 0, 0, 1280, 52)
+    expect(getLeafletTopOffset()).toBe(0)
+  })
+
+  it('measures wrapped attribution and suppresses zoom controls only while they collide', () => {
+    document.body.innerHTML =
+      '<div id="map"></div><div class="leaflet-control-attribution"></div><div class="leaflet-control-zoom"></div><div class="leaflet-control-layers"></div>'
+    position('.leaflet-control-attribution', 12, 400, 296, 52)
+    position('.leaflet-control-layers', 262, 59, 46, 46)
+    position('.leaflet-control-zoom', 262, 99, 46, 90)
+    syncLeafletBottomOffset()
+    expect(
+      document.documentElement.style.getPropertyValue(
+        '--leaflet-attribution-height'
+      )
+    ).toBe('52px')
+    expect(
+      document.documentElement.classList.contains('map-controls-crowded')
+    ).toBe(true)
+    position('.leaflet-control-zoom', 262, 200, 46, 90)
+    syncLeafletBottomOffset()
+    expect(
+      document.documentElement.classList.contains('map-controls-crowded')
+    ).toBe(false)
   })
 })

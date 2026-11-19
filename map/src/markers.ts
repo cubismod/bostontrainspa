@@ -13,7 +13,7 @@ import {
   formatAlertForPopup
 } from './alerts'
 import { getConfig } from './config'
-import { getLeafletBottomOffset } from './leaflet-offset'
+import { getLeafletBottomOffset, getLeafletTopOffset } from './leaflet-offset'
 import {
   getRouteAlignedBearing,
   getShapesFromLayerGroup
@@ -851,9 +851,7 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
       const stopName = feature.properties.name || 'Unknown Stop'
       layer.bindPopup(() => buildStopPopupContent(stopName))
     } else {
-      const topOffset =
-        document.querySelector('.app-top-chrome')?.getBoundingClientRect()
-          .height || 60
+      const topOffset = getLeafletTopOffset()
       const popup = L.popup({
         autoPan: true,
         closeOnEscapeKey: true,
@@ -866,6 +864,10 @@ export function onEachFeature(feature: VehicleFeature, layer: L.Layer): void {
       popup.setContent(buildVehiclePopupContent(feature, cachedAlerts))
       layer.bindPopup(popup)
       layer.on('popupopen', (event: L.PopupEvent) => {
+        event.popup.options.autoPanPaddingTopLeft = L.point(
+          16,
+          getLeafletTopOffset() + 16
+        )
         event.popup.options.autoPanPaddingBottomRight = L.point(
           16,
           getLeafletBottomOffset() + POPUP_BOTTOM_PADDING_PX

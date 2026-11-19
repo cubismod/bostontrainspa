@@ -142,19 +142,21 @@ export async function initBanner(): Promise<void> {
   state.banner.visible = hasUndismissedShutdowns(active, dismissed)
 
   const closeBtn = document.getElementById('banner-close')
-  const toggleBtn = document.getElementById('banner-toggle')
 
   closeBtn?.addEventListener('click', () => {
     state.banner.visible = false
     setCookie(DISMISS_COOKIE, active.map((event) => event.id).join(','))
   })
 
-  toggleBtn?.addEventListener('click', () => {
+  const toggle = (): void => {
     state.banner.visible = !state.banner.visible
     if (state.banner.visible) {
       setCookie(DISMISS_COOKIE, '', -1)
     } else {
       setCookie(DISMISS_COOKIE, active.map((event) => event.id).join(','))
     }
-  })
+  }
+  for (const id of ['banner-toggle', 'mobile-banner-toggle']) {
+    document.getElementById(id)?.addEventListener('click', toggle)
+  }
 }
