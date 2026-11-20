@@ -1,4 +1,6 @@
 import * as L from 'leaflet'
+import type { Alert } from './alerts'
+import { getStopAlerts, isHighSeverityStopAlert } from './stop-alerts'
 import type { VehicleFeature } from './types'
 import type { NearestVehicleView } from './ui-store'
 import { toVehicleView } from './nearby-view'
@@ -83,18 +85,35 @@ function textElement(
 export function buildStopPopup(
   stop: MapStop,
   features: VehicleFeature[],
-  onVehicleSelect?: (id: string) => void
+  onVehicleSelect?: (id: string) => void,
+  alerts: Alert[] = []
 ): HTMLElement {
-  return renderStopPopup(stop, getStopVehicles(stop, features), onVehicleSelect)
+  return renderStopPopup(
+    stop,
+    getStopVehicles(stop, features),
+    onVehicleSelect,
+    getStopAlerts(stop, alerts, features)
+  )
 }
 
 function renderStopPopup(
   stop: MapStop,
   vehicles: NearestVehicleView[],
-  onVehicleSelect?: (id: string) => void
+  onVehicleSelect?: (id: string) => void,
+  alerts: Alert[] = []
 ): HTMLElement {
   const root = document.createElement('div')
   root.className = 'popup-content-shell stop-popup'
+  function appendAlerts(): void {
+    for (const alert of alerts)
+      root.append(
+        textElement(
+          'p',
+          `alert-stop-popup-item${isHighSeverityStopAlert(alert) ? ' alert-stop-popup-item--high' : ''}`,
+          alert.attributes.header
+        )
+      )
+  }
   if (!vehicles.length) {
     root.append(
       textElement(
@@ -103,6 +122,7 @@ function renderStopPopup(
         stop.attributes.name
       )
     )
+    appendAlerts()
     return root
   }
   const badges = document.createElement('div')
@@ -198,6 +218,7 @@ function renderStopPopup(
     list.append(row)
   }
   root.append(list)
+  appendAlerts()
   return root
 }
 
@@ -226,6 +247,9 @@ export function createStopsLayer(options: {
   const failed = new Set<string>()
   const stopListeners = new Set<() => void>()
   let positionStop = createStopPositioner([])
+  let alerts: Alert[] = []
+  let alertTimer: ReturnType<typeof setInterval> | undefined
+  let alertRequest: AbortController | undefined
   let enabled = false
   let selectedStopId: string | null = null
   let searchRequested = false
@@ -282,6 +306,7 @@ export function createStopsLayer(options: {
   )
   map.on('unload', () => {
     disposed = true
+    stopAlertRefresh()
     if (visibilityFrame !== undefined) L.Util.cancelAnimFrame(visibilityFrame)
     if (fadeTimer !== undefined) clearTimeout(fadeTimer)
   })
@@ -298,10 +323,10 @@ export function createStopsLayer(options: {
   }
 
   function getPopupHash(stop: MapStop, vehicles: NearestVehicleView[]): string {
-    if (!vehicles.length) return JSON.stringify([stop.attributes.name])
     return JSON.stringify([
       stop.attributes,
       stop.routes,
+      stopAlerts(stop).map((alert) => [alert.id, alert.attributes.header]),
       vehicles.map((vehicle) => [
         vehicle.id,
         vehicle.route,
@@ -336,7 +361,12 @@ export function createStopsLayer(options: {
     const focusedId = openRoot.contains(document.activeElement)
       ? (document.activeElement as HTMLElement).dataset.vehicleId
       : undefined
-    const content = renderStopPopup(stop, vehicles, options.onVehicleSelect)
+    const content = renderStopPopup(
+      stop,
+      vehicles,
+      options.onVehicleSelect,
+      stopAlerts(stop)
+    )
     for (const details of content.querySelectorAll<HTMLDetailsElement>(
       'details[data-route-group]'
     )) {
@@ -374,10 +404,25 @@ export function createStopsLayer(options: {
     return latlng
   }
 
-  function getStopIcon(stop: MapStop): L.DivIcon {
+  let alertFeatures: VehicleFeature[] | undefined
+  let platformParents = new Map<string, string>()
+  function stopAlerts(stop: MapStop): Alert[] {
+    const features = options.getFeatures()
+    if (features !== alertFeatures) {
+      alertFeatures = features
+      platformParents = new Map(
+        features.flatMap(({ properties: p }) =>
+          p.stop_id && p.parent_stop_id ? [[p.stop_id, p.parent_stop_id]] : []
+        )
+      )
+    }
+    return getStopAlerts(stop, alerts, platformParents)
+  }
+
+  function getStopIcon(stop: MapStop, hasAlerts: boolean): L.DivIcon {
     const colors = [...new Set(stop.routes.map(return_colors))]
     const major = MAJOR_STATION_IDS.has(stop.id)
-    const key = `${major}|${colors.join('|')}`
+    const key = `${major}|${colors.join('|')}|${hasAlerts}`
     const cached = icons.get(key)
     if (cached) return cached
     const segments = colors.map(
@@ -388,10 +433,10 @@ export function createStopsLayer(options: {
       colors.length === 1 ? colors[0] : `conic-gradient(${segments.join(',')})`
     const icon = L.divIcon({
       // Use markup, not a shared HTMLElement: Leaflet needs one node per marker.
-      html: `<span class="stop-marker-symbol${major ? ' stop-marker-symbol--major' : ''}" style="background:${background}" aria-hidden="true"></span>`,
+      html: `<span class="stop-marker-symbol${major ? ' stop-marker-symbol--major' : ''}${hasAlerts ? ' stop-marker-symbol--alert' : ''}" style="background:${hasAlerts ? '#fbbf24' : background}" aria-hidden="true">${hasAlerts ? '<span class="stop-marker-warning"></span>' : ''}</span>`,
       className: 'stop-marker',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12]
+      iconSize: hasAlerts ? [32, 32] : [24, 24],
+      iconAnchor: hasAlerts ? [16, 16] : [12, 12]
     })
     icons.set(key, icon)
     return icon
@@ -404,7 +449,12 @@ export function createStopsLayer(options: {
         const visible = visibleStop(stop)
         const vehicles = getStopVehicles(visible, options.getFeatures())
         popupHash = getPopupHash(visible, vehicles)
-        openRoot = renderStopPopup(visible, vehicles, options.onVehicleSelect)
+        openRoot = renderStopPopup(
+          visible,
+          vehicles,
+          options.onVehicleSelect,
+          stopAlerts(visible)
+        )
         return openRoot
       },
       {
@@ -423,6 +473,7 @@ export function createStopsLayer(options: {
       }
       if (selectedStopId === stop.id) {
         selectedStopId = null
+        if (!enabled) stopAlertRefresh()
         updateZoomVisibility()
         scheduleVisibility()
       }
@@ -469,14 +520,17 @@ export function createStopsLayer(options: {
         if (marker && map.hasLayer(marker)) map.removeLayer(marker)
         continue
       }
-      const signature = visible.routes.join('|')
+      const alertCount = stopAlerts(visible).filter(
+        isHighSeverityStopAlert
+      ).length
+      const signature = `${visible.routes.join('|')}|${alertCount}`
       marker ??= createMarker(stop, latlng)
       if (markerRoutes.get(id) !== signature) {
         markerRoutes.set(id, signature)
         if (!marker.getLatLng().equals(latlng)) marker.setLatLng(latlng)
-        const icon = getStopIcon(visible)
+        const icon = getStopIcon(visible, alertCount > 0)
         if (marker.getIcon() !== icon) marker.setIcon(icon)
-        const label = `${stop.attributes.name} stop · ${visible.routes.map(getRouteDisplayName).join(', ')}`
+        const label = `${stop.attributes.name} stop · ${visible.routes.map(getRouteDisplayName).join(', ')}${alertCount ? ` · ${alertCount} high severity ${alertCount === 1 ? 'alert' : 'alerts'}` : ''}`
         marker.options.title = label
         marker.options.alt = label
       }
@@ -567,6 +621,37 @@ export function createStopsLayer(options: {
     reportStatus()
   }
 
+  async function refreshAlerts(): Promise<void> {
+    if ((!enabled && !selectedStopId) || disposed || alertRequest) return
+    const request = new AbortController()
+    alertRequest = request
+    try {
+      const response = await fetch(
+        `${options.baseUrl.replace(/\/$/, '')}/alerts`,
+        { signal: request.signal }
+      )
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const payload = await response.json()
+      if (request.signal.aborted || disposed || (!enabled && !selectedStopId))
+        return
+      alerts = Array.isArray(payload) ? payload : payload.data || []
+      syncVisibility()
+    } catch (error) {
+      if (!request.signal.aborted)
+        console.warn('Failed to load stop alerts:', error)
+    } finally {
+      if (alertRequest === request) alertRequest = undefined
+    }
+  }
+
+  function stopAlertRefresh(): void {
+    if (alertTimer !== undefined) clearInterval(alertTimer)
+    alertTimer = undefined
+    alertRequest?.abort()
+    alertRequest = undefined
+    alerts = []
+  }
+
   return {
     requestStops(): void {
       searchRequested = true
@@ -583,6 +668,7 @@ export function createStopsLayer(options: {
       const stop = stops.get(id)
       if (!stop) return false
       selectedStopId = id
+      void refreshAlerts()
       updateZoomVisibility()
       map.setView(
         getStopPosition(stop, stop.routes),
@@ -600,7 +686,14 @@ export function createStopsLayer(options: {
       syncVisibility()
     },
     setEnabled(next: boolean): void {
+      const wasEnabled = enabled
       enabled = next
+      if (next && !wasEnabled) {
+        void refreshAlerts()
+        alertTimer = setInterval(() => {
+          void refreshAlerts()
+        }, 60_000)
+      } else if (!next) stopAlertRefresh()
       if (!next && selectedStopId) {
         markers.get(selectedStopId)?.closePopup()
         selectedStopId = null

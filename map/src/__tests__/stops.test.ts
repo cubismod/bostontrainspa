@@ -61,6 +61,12 @@ function setup(
   return { layer, onStatus, markers }
 }
 
+function stopRequests() {
+  return vi
+    .mocked(fetch)
+    .mock.calls.filter(([url]) => String(url).includes('/stops/'))
+}
+
 async function settle() {
   await vi.waitFor(() =>
     expect(
@@ -184,6 +190,151 @@ describe('stop nearby vehicles', () => {
 })
 
 describe('stop layer lifecycle', () => {
+  it('updates alert badges and details on the same stop marker and stops refreshing when disabled', async () => {
+    let active = true
+    const highAlert = {
+      id: 'severe',
+      attributes: {
+        header: 'Service suspended.',
+        effect: 'SUSPENSION',
+        severity: 8,
+        informed_entity: [
+          { stop: 'platform', route: 'Red' },
+          { stop: stop.id, route: 'Red' }
+        ]
+      }
+    }
+    const lowAlert = {
+      ...highAlert,
+      id: 'advisory',
+      attributes: {
+        ...highAlert.attributes,
+        severity: 3,
+        header: 'Boarding location has changed.'
+      }
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve({
+          ok: true,
+          json: async () => ({
+            data: url.endsWith('/alerts')
+              ? active
+                ? [highAlert, lowAlert]
+                : [lowAlert]
+              : [stop]
+          })
+        })
+      )
+    )
+    const feature = vehicle('R1', 'Red')
+    feature.properties.stop_id = 'platform'
+    const { layer, markers } = setup(
+      () => true,
+      () => [feature]
+    )
+    let refresh = () => {}
+    const nativeSetInterval = globalThis.setInterval
+    const interval = vi
+      .spyOn(globalThis, 'setInterval')
+      .mockImplementation((callback, delay, ...args) => {
+        if (delay !== 60_000) return nativeSetInterval(callback, delay, ...args)
+        refresh = callback as () => void
+        return 123 as unknown as ReturnType<typeof setInterval>
+      })
+    const clear = vi.spyOn(globalThis, 'clearInterval')
+    layer.addRoutes(['Red'])
+    expect(fetch).not.toHaveBeenCalled()
+    layer.setEnabled(true)
+    await settle()
+    layer.syncVisibility()
+    await vi.waitFor(() =>
+      expect(
+        markers()[0]?.getElement()?.querySelector('.stop-marker-warning')
+      ).toBeTruthy()
+    )
+    const marker = markers()[0]
+    expect(markers()).toHaveLength(1)
+    expect(marker.getElement()?.getAttribute('aria-label')).toContain(
+      '1 high severity alert'
+    )
+    marker.openPopup()
+    expect(marker.getPopup()?.getElement()?.textContent).toContain(
+      'Service suspended.'
+    )
+    expect(marker.getPopup()?.getElement()?.textContent).toContain('2 min')
+    expect(marker.getPopup()?.getElement()?.textContent).toContain(
+      'Boarding location has changed.'
+    )
+    active = false
+    refresh()
+    await vi.waitFor(() =>
+      expect(
+        marker.getElement()?.querySelector('.stop-marker-warning')
+      ).toBeNull()
+    )
+    expect(markers()[0]).toBe(marker)
+    expect(
+      marker.getElement()?.querySelector('.stop-marker-warning')
+    ).toBeNull()
+    expect(marker.getPopup()?.getElement()?.textContent).not.toContain(
+      'Service suspended.'
+    )
+    expect(marker.getPopup()?.getElement()?.textContent).toContain(
+      'Boarding location has changed.'
+    )
+    layer.setEnabled(false)
+    const requests = vi.mocked(fetch).mock.calls.length
+    expect(clear).toHaveBeenCalledWith(123)
+    refresh()
+    await Promise.resolve()
+    expect(fetch).toHaveBeenCalledTimes(requests)
+    expect(markers()).toHaveLength(0)
+    interval.mockRestore()
+    clear.mockRestore()
+  })
+
+  it('shows lower severity alerts on a search-selected stop while the stop layer is off', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve({
+          ok: true,
+          json: async () => ({
+            data: url.endsWith('/alerts')
+              ? [
+                  {
+                    id: 'advisory',
+                    attributes: {
+                      severity: 2,
+                      header: 'Boarding location has changed.',
+                      informed_entity: [{ stop: stop.id }]
+                    }
+                  }
+                ]
+              : [stop]
+          })
+        })
+      )
+    )
+    const { layer, markers } = setup()
+    layer.addRoutes(['Red'])
+    layer.requestStops()
+    await settle()
+    expect(layer.showStop(stop.id)).toBe(true)
+    await vi.waitFor(() =>
+      expect(markers()[0].getPopup()?.getElement()?.textContent).toContain(
+        'Boarding location has changed.'
+      )
+    )
+    expect(markers()).toHaveLength(1)
+    expect(
+      markers()[0].getElement()?.querySelector('.stop-marker-warning')
+    ).toBeNull()
+    expect(getSavedStops()).toBe(false)
+  })
+
   it('searches hidden routes and opens their stops without enabling their layers', async () => {
     vi.stubGlobal(
       'fetch',
@@ -194,7 +345,7 @@ describe('stop layer lifecycle', () => {
     const { layer, markers } = setup(() => false)
     layer.addRoutes(['Red'])
     layer.setEnabled(true)
-    expect(fetch).not.toHaveBeenCalled()
+    expect(stopRequests()).toHaveLength(0)
     layer.requestStops()
     await settle()
     expect(fetch).toHaveBeenCalledWith('https://example.com/stops/Red')
@@ -279,7 +430,7 @@ describe('stop layer lifecycle', () => {
       layer.addRoutes(['Red'])
       const changed = vi.fn()
       layer.onStopsChanged(changed)
-      expect(fetch).not.toHaveBeenCalled()
+      expect(stopRequests()).toHaveLength(0)
       layer.requestStops()
       await settle()
       expect(fetch).toHaveBeenCalledWith('https://example.com/stops/Red')
@@ -307,10 +458,10 @@ describe('stop layer lifecycle', () => {
     )
     const { layer, markers } = setup()
     layer.addRoutes(['Red', 'Green-B'])
-    expect(fetch).not.toHaveBeenCalled()
+    expect(stopRequests()).toHaveLength(0)
     layer.setEnabled(true)
     await settle()
-    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(stopRequests()).toHaveLength(2)
     expect(fetch).toHaveBeenCalledWith('https://example.com/stops/Red')
     expect(markers()).toHaveLength(1)
     expect(markers()[0].getElement()?.getAttribute('aria-label')).toContain(
@@ -324,7 +475,7 @@ describe('stop layer lifecycle', () => {
     expect(markers()).toHaveLength(0)
     layer.setEnabled(true)
     await settle()
-    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(stopRequests()).toHaveLength(2)
     expect(markers()).toHaveLength(1)
   })
 
@@ -451,20 +602,21 @@ describe('stop layer lifecycle', () => {
     let respond!: (value: unknown) => void
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        () =>
-          new Promise((resolve) => {
-            respond = resolve
-          })
+      vi.fn((url: string) =>
+        url.endsWith('/alerts')
+          ? Promise.resolve({ ok: true, json: async () => ({ data: [] }) })
+          : new Promise((resolve) => {
+              respond = resolve
+            })
       )
     )
     const { layer, markers } = setup(() => visible)
     layer.addRoutes(['Red'])
     layer.setEnabled(true)
-    expect(fetch).not.toHaveBeenCalled()
+    expect(stopRequests()).toHaveLength(0)
     visible = true
     layer.syncVisibility()
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(stopRequests()).toHaveLength(1)
     layer.setEnabled(false)
     respond({ ok: true, json: async () => ({ data: [stop] }) })
     await settle()
@@ -480,10 +632,15 @@ describe('stop layer lifecycle', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: false, status: 502 })
-        .mockResolvedValue({ ok: true, json: async () => ({ data: [stop] }) })
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.endsWith('/alerts')
+            ? { ok: true, json: async () => ({ data: [] }) }
+            : stopRequests().length === 1
+              ? { ok: false, status: 502 }
+              : { ok: true, json: async () => ({ data: [stop] }) }
+        )
+      )
     )
     const { layer, onStatus, markers } = setup()
     layer.addRoutes(['Red'])
@@ -512,7 +669,7 @@ describe('stop layer lifecycle', () => {
     layer.addRoutes(['Red'])
     layer.setEnabled(true)
     const pane = map!.getPane('stops')!
-    expect(fetch).not.toHaveBeenCalled()
+    expect(stopRequests()).toHaveLength(0)
     expect(pane.style.getPropertyValue('--stop-opacity')).toBe('0')
     expect(pane.inert).toBe(true)
     map!.setZoom(15, { animate: false })
@@ -534,8 +691,8 @@ describe('stop layer lifecycle', () => {
     expect(pane.inert).toBe(true)
   })
 
-  it('defaults to enabled and persists an explicit hide setting', () => {
-    expect(getSavedStops()).toBe(true)
+  it('defaults to disabled and persists the stop setting', () => {
+    expect(getSavedStops()).toBe(false)
     saveStops(true)
     expect(getSavedStops()).toBe(true)
     saveStops(false)

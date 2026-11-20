@@ -363,7 +363,7 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
     vehicleIconToggleLabel: 'Use Direction Arrows',
-    stopsEnabled: true,
+    stopsEnabled: false,
     stopsStatus: '',
     clusteringToggleLabel: 'Disable Clustering',
     betaActive: false,

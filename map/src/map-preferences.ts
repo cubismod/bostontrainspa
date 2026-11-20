@@ -78,7 +78,7 @@ export function saveClustering(mode: ClusteringPreference): void {
 }
 
 export function getSavedStops(): boolean {
-  return getCookie(STOPS_COOKIE) !== 'disabled'
+  return getCookie(STOPS_COOKIE) === 'enabled'
 }
 
 export function saveStops(enabled: boolean): void {
