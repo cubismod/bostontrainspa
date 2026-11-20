@@ -3709,3 +3709,30 @@ html.a11y-larger-text {
 #search-summary:empty {
   display: none;
 }
+
+.stop-marker-symbol--alert {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.stop-marker-warning {
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: #111827;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 22 21H2Z'/%3E%3Cpath d='M12 9v5m0 3v.1'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+.alert-stop-popup-item {
+  border-inline-start: 3px solid #64748b;
+  padding-inline-start: 0.625rem;
+  white-space: pre-line;
+}
+
+.alert-stop-popup-item--high {
+  border-inline-start-color: #b91c1c;
+}

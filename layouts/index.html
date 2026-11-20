@@ -745,7 +745,7 @@
                     class="mt-1 text-xs leading-5 text-slate-400"
                   >
                     Show line-colored stops as you zoom in, with arriving and
-                    stopped vehicles.
+                    stopped vehicles and high severity alert warnings.
                   </p>
                   <p
                     class="mt-1 text-xs leading-5 text-slate-400"
@@ -761,7 +761,9 @@
                   aria-describedby="stops-setting-description"
                   :aria-pressed="$store.ui.stopsEnabled.toString()"
                 >
-                  <span x-text="$store.ui.stopsEnabled ? 'On' : 'Off'">On</span>
+                  <span x-text="$store.ui.stopsEnabled ? 'On' : 'Off'"
+                    >Off</span
+                  >
                 </button>
               </div>
 
