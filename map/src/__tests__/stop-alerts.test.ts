@@ -56,6 +56,15 @@ describe('stop alerts', () => {
     ).toEqual([false, false, false, true, true, true, false])
   })
 
+  it('does not use warning icons for premium parking alerts', () => {
+    const premiumParking = alert('premium-parking', 8)
+    premiumParking.attributes.header =
+      'Oak Grove Station notice: Premium parking is available at this location.'
+
+    expect(isHighSeverityStopAlert(premiumParking)).toBe(false)
+    expect(isHighSeverityStopAlert(alert('service-disruption', 8))).toBe(true)
+  })
+
   it('includes lower severity stop alerts in popups without extra icons', () => {
     const low = alert('low', 3, stop.id)
     low.attributes.header = 'Boarding location has changed.'
