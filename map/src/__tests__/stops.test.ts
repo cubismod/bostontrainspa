@@ -213,6 +213,15 @@ describe('stop layer lifecycle', () => {
         header: 'Boarding location has changed.'
       }
     }
+    const premiumParkingAlert = {
+      ...highAlert,
+      id: 'premium-parking',
+      attributes: {
+        ...highAlert.attributes,
+        header:
+          'Oak Grove Station notice: Premium parking is available at this location.'
+      }
+    }
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) =>
@@ -222,7 +231,7 @@ describe('stop layer lifecycle', () => {
             data: url.endsWith('/alerts')
               ? active
                 ? [highAlert, lowAlert]
-                : [lowAlert]
+                : [lowAlert, premiumParkingAlert]
               : [stop]
           })
         })
@@ -284,6 +293,15 @@ describe('stop layer lifecycle', () => {
     expect(marker.getPopup()?.getElement()?.textContent).toContain(
       'Boarding location has changed.'
     )
+    expect(marker.getPopup()?.getElement()?.textContent).toContain(
+      'Premium parking is available at this location.'
+    )
+    expect(
+      marker
+        .getPopup()
+        ?.getElement()
+        ?.querySelectorAll('.alert-stop-popup-item--high')
+    ).toHaveLength(0)
     layer.setEnabled(false)
     const requests = vi.mocked(fetch).mock.calls.length
     expect(clear).toHaveBeenCalledWith(123)

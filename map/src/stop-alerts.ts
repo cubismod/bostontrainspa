@@ -2,9 +2,10 @@ import type { Alert } from './alerts'
 import type { MapStop } from './stops'
 import type { VehicleFeature } from './types'
 
-/** Only high severity alerts change the stop marker. */
+/** Premium parking notices never change the stop marker; other high severity alerts do. */
 export function isHighSeverityStopAlert(alert: Alert): boolean {
-  const { severity } = alert.attributes
+  const { header, severity } = alert.attributes
+  if (/premium parking/i.test(header)) return false
   return Number.isInteger(severity) && severity >= 7 && severity <= 9
 }
 
