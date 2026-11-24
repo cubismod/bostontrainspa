@@ -1,7 +1,7 @@
 ARG caddy_version=2.11@sha256:cfeb0b281bc44a5a51fecde39e9e577c60d863c0b6196e6bbdf58fd00960887f
 ARG caddy_builder_version=2.11-builder@sha256:ea6e54f62d2033b80747b022923ae0dd4f817ec4eefa2ca3a34cbebf16b6468c
 
-FROM node:26.13@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac AS node
+FROM node:26.13@sha256:e895d2f59be44bad77d8ca8e811a102dfc0b2e355089215af6aeaff8dc29edd9 AS node
 
 ENV CI=true
 
@@ -20,5 +20,5 @@ COPY --from=node /build .
 
 RUN hugo build --config hugo_docker.toml --cleanDestinationDir --minify --gc
 
-FROM registry.access.redhat.com/hi/caddy:latest@sha256:a12649f25aeb577ffacd9ea8d6f40c847bd0f636b315ac33681123aefcd9213a
+FROM registry.access.redhat.com/hi/caddy:latest@sha256:e8cc32ec0044dd7fea9acf1084f4d0efbd7a0e220e51cc16e395199c7fcc8574
 COPY --from=builder /build/public /usr/share/caddy
