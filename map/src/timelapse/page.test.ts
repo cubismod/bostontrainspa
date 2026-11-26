@@ -3,24 +3,27 @@ import { resolve } from 'node:path'
 import * as L from 'leaflet'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initTimelapsePage } from './page'
-import {
-  loadEarliestTimestamp,
-  loadHistory,
-  HOUR_MS,
-  type Snapshot
-} from './history'
+import { HOUR_MS, type Snapshot } from './history'
 
-vi.mock('./history', async (original) => ({
-  ...(await original<typeof import('./history')>()),
-  loadEarliestTimestamp: vi.fn(),
-  loadHistory: vi.fn()
+const api = vi.hoisted(() => ({
+  bounds: null as { earliest: number; latest: number } | null,
+  initialize: vi.fn(),
+  windowAt: vi.fn(),
+  hasChunk: vi.fn(),
+  cachedWindow: vi.fn(),
+  loadChunk: vi.fn(),
+  adjacentTime: vi.fn(),
+  refreshLatest: vi.fn()
+}))
+vi.mock('./stream', () => ({
+  HistoryStream: vi.fn(function () {
+    return api
+  })
 }))
 vi.mock('../config', () => ({
   getConfig: () => ({ timelapseUrl: 'http://localhost:8000', mtKey: '' })
 }))
 
-const history = vi.mocked(loadHistory)
-const earliest = vi.mocked(loadEarliestTimestamp)
 const first = Date.parse('2026-11-25T12:00:00Z')
 const frames: Snapshot[] = [
   {
@@ -50,11 +53,17 @@ const frames: Snapshot[] = [
   },
   { timestamp: first + 1_800_000, vehicles: [] }
 ]
+let observations: Snapshot[]
+const windowFor = (timestamp = first) => ({
+  start: Math.floor(timestamp / HOUR_MS) * HOUR_MS,
+  end: Math.floor(timestamp / HOUR_MS) * HOUR_MS + HOUR_MS,
+  snapshots: observations
+})
 const node = <T extends HTMLElement>(id: string) =>
   document.getElementById(`timelapse-${id}`) as T
 const button = (id: string) => node<HTMLButtonElement>(id)
 const settle = async () => {
-  for (let i = 0; i < 10; i++) await Promise.resolve()
+  for (let i = 0; i < 20; i++) await Promise.resolve()
 }
 let dispose: (() => void) | undefined
 let tick: FrameRequestCallback
@@ -72,9 +81,28 @@ beforeEach(() => {
     resolve(process.cwd(), '../layouts/_default/timelapse.html'),
     'utf8'
   )
-  history.mockReset().mockResolvedValue(frames)
-  earliest.mockReset().mockResolvedValue(first + 45_731)
-  vi.spyOn(Date, 'now').mockReturnValue(first + 48 * HOUR_MS)
+  observations = frames
+  api.bounds = { earliest: first, latest: frames[2].timestamp }
+  api.initialize.mockReset().mockImplementation(async () => api.bounds)
+  api.windowAt
+    .mockReset()
+    .mockImplementation(async (timestamp: number) => windowFor(timestamp))
+  api.hasChunk.mockReset().mockReturnValue(true)
+  api.cachedWindow.mockReset().mockImplementation(windowFor)
+  api.loadChunk.mockReset().mockResolvedValue(frames)
+  api.adjacentTime
+    .mockReset()
+    .mockImplementation(async (timestamp: number, direction: number) => {
+      const candidates = observations.filter((frame) =>
+        direction > 0
+          ? frame.timestamp > timestamp
+          : frame.timestamp < timestamp
+      )
+      return direction > 0
+        ? candidates[0]?.timestamp
+        : candidates[candidates.length - 1]?.timestamp
+    })
+  api.refreshLatest.mockReset().mockResolvedValue(false)
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
@@ -98,17 +126,158 @@ afterEach(() => {
   dispose = undefined
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
   document.body.innerHTML = ''
   document.documentElement.classList.remove('a11y-reduce-motion')
 })
 
-describe('timelapse playback', () => {
-  it('smoothly moves between minute samples and preserves position through pause, resume and seeking', async () => {
-    history.mockResolvedValueOnce([
+describe('streaming timelapse controls', () => {
+  it('prefetches only one neighboring hour while playing and does not load ahead while paused', async () => {
+    api.bounds!.latest = first + 3 * HOUR_MS
+    api.hasChunk.mockImplementation(
+      (timestamp: number) => timestamp < first + HOUR_MS
+    )
+    let finishPrefetch!: (snapshots: Snapshot[]) => void
+    api.loadChunk.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishPrefetch = resolve
+        })
+    )
+    dispose = initTimelapsePage()
+    await settle()
+    expect(api.loadChunk).not.toHaveBeenCalled()
+    node<HTMLSelectElement>('speed').value = '1200'
+    button('play').click()
+    tick(100)
+    tick(200)
+    expect(api.loadChunk).toHaveBeenCalledOnce()
+    expect(api.loadChunk.mock.calls[0][0]).toBe(first + HOUR_MS)
+    expect(api.loadChunk.mock.calls[0][2]).toEqual({ background: true })
+    button('play').click()
+    finishPrefetch([])
+    await settle()
+    expect(api.loadChunk).toHaveBeenCalledOnce()
+  })
+
+  it('extends the timeline with lightweight metadata while leaving idle vehicle data alone', async () => {
+    vi.useFakeTimers()
+    dispose = initTimelapsePage()
+    await settle()
+    api.refreshLatest.mockImplementationOnce(async () => {
+      api.bounds!.latest = first + HOUR_MS
+      return true
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(api.refreshLatest).toHaveBeenCalledOnce()
+    expect(node<HTMLInputElement>('scrubber').max).toBe(String(first + HOUR_MS))
+    expect(api.windowAt).toHaveBeenCalledOnce()
+    expect(api.loadChunk).not.toHaveBeenCalled()
+  })
+
+  it('keeps the bottom bar, covers all history and loads only the initial position', async () => {
+    dispose = initTimelapsePage()
+    await settle()
+    expect(document.getElementById('timelapse-settings')).toBeNull()
+    expect(document.getElementById('timelapse-duration')).toBeNull()
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    expect(node<HTMLInputElement>('scrubber').min).toBe(String(first))
+    expect(node<HTMLInputElement>('scrubber').max).toBe(
+      String(api.bounds!.latest)
+    )
+    expect(api.windowAt).toHaveBeenCalledOnce()
+    expect(api.windowAt.mock.calls[0][0]).toBe(first)
+    expect(api.loadChunk).not.toHaveBeenCalled()
+    expect(node('notice').hidden).toBe(true)
+    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
+      2
+    )
+    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
+    expect(
+      document.querySelector('.timelapse-popup')?.textContent
+    ).not.toContain('Speed:')
+    document.querySelector<HTMLElement>('.leaflet-popup-close-button')!.click()
+    button('next').click()
+    await settle()
+    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
+      1
+    )
+    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
+    expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+      'Speed: 20 mph'
+    )
+  })
+
+  it('debounces dragging and ignores a late response for an obsolete seek', async () => {
+    vi.useFakeTimers()
+    dispose = initTimelapsePage()
+    await settle()
+    let finishOld!: (value: ReturnType<typeof windowFor>) => void
+    api.windowAt.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishOld = resolve
+        })
+    )
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.value = String(first + 60_000)
+    scrubber.dispatchEvent(new Event('input'))
+    scrubber.value = String(first + 120_000)
+    scrubber.dispatchEvent(new Event('input'))
+    expect(api.windowAt).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(api.windowAt).toHaveBeenCalledTimes(2)
+    expect(api.windowAt.mock.calls[1][0]).toBe(first + 120_000)
+    scrubber.value = String(first + 600_000)
+    scrubber.dispatchEvent(new Event('change'))
+    await settle()
+    expect(api.windowAt.mock.calls[1][1].aborted).toBe(true)
+    finishOld({ ...windowFor(), snapshots: [] })
+    await settle()
+    expect(node<HTMLTimeElement>('time').dateTime).toBe(
+      new Date(first + 600_000).toISOString()
+    )
+    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
+      1
+    )
+  })
+
+  it('buffers across an unloaded hour and resumes without advancing during the wait', async () => {
+    api.bounds!.latest = first + 2 * HOUR_MS
+    dispose = initTimelapsePage()
+    await settle()
+    let finishLoad!: (value: ReturnType<typeof windowFor>) => void
+    api.windowAt.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishLoad = resolve
+        })
+    )
+    button('play').click()
+    tick(6100) // 61 minutes at 600×, beyond the loaded hour.
+    expect(node('status').textContent).toBe('Buffering…')
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    tick(20_000)
+    finishLoad({
+      start: first + HOUR_MS,
+      end: first + 2 * HOUR_MS,
+      snapshots: [{ ...frames[1], timestamp: first + HOUR_MS }]
+    })
+    await settle()
+    expect(node<HTMLTimeElement>('time').dateTime).toBe(
+      new Date(first + 61 * 60_000).toISOString()
+    )
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    expect(node('notice').hidden).toBe(true)
+  })
+
+  it('interpolates minute samples, pauses exactly and seeks back within the same pair', async () => {
+    observations = [
       frames[0],
       { ...frames[1], timestamp: first + 60_000 },
       { ...frames[2], timestamp: first + 120_000 }
-    ])
+    ]
+    api.bounds!.latest = first + 120_000
     dispose = initTimelapsePage()
     await settle()
     const originalMarker = document.querySelector('.timelapse-vehicle-marker')
@@ -116,12 +285,7 @@ describe('timelapse playback', () => {
     node<HTMLSelectElement>('speed').value = '60'
     button('play').click()
     tick(500)
-    const halfway = positions.mock.lastCall![0] as L.LatLng
-    expect(halfway.lat).toBeCloseTo(42.355)
-    expect(halfway.lng).toBeCloseTo(-71.045)
-    expect(Number(node<HTMLInputElement>('scrubber').value)).toBe(
-      first + 30_000
-    )
+    expect((positions.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.355)
     expect(document.querySelector('.timelapse-vehicle-marker')).toBe(
       originalMarker
     )
@@ -129,28 +293,21 @@ describe('timelapse playback', () => {
     positions.mockClear()
     tick(750)
     expect(positions).not.toHaveBeenCalled()
-    vi.mocked(performance.now).mockReturnValue(500)
-    button('play').click()
-    tick(750)
-    expect((positions.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.3525)
     const scrubber = node<HTMLInputElement>('scrubber')
     scrubber.value = String(first)
-    scrubber.dispatchEvent(new Event('input'))
+    scrubber.dispatchEvent(new Event('change'))
+    await settle()
+    expect(Number(scrubber.value)).toBe(first)
     expect(button('play').getAttribute('aria-label')).toBe('Play')
-    expect(positions).toHaveBeenCalledWith([42.36, -71.05])
     button('play').click()
-    tick(1500)
-    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
-      1
-    )
-    tick(2500)
+    tick(2000)
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
     expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
       0
     )
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
   })
 
-  it('keeps positions discrete when reduced motion is enabled', async () => {
+  it('keeps reduced-motion playback discrete', async () => {
     vi.mocked(window.matchMedia).mockImplementation(
       (query: string) =>
         ({
@@ -159,10 +316,8 @@ describe('timelapse playback', () => {
           removeEventListener: vi.fn()
         }) as unknown as MediaQueryList
     )
-    history.mockResolvedValueOnce([
-      frames[0],
-      { ...frames[1], timestamp: first + 60_000 }
-    ])
+    observations = [frames[0], { ...frames[1], timestamp: first + 60_000 }]
+    api.bounds!.latest = first + 60_000
     dispose = initTimelapsePage()
     await settle()
     const positions = vi.spyOn(L.Marker.prototype, 'setLatLng')
@@ -172,162 +327,23 @@ describe('timelapse playback', () => {
     expect(positions).not.toHaveBeenCalled()
     tick(1000)
     expect(positions.mock.lastCall![0]).toEqual([42.35, -71.04])
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
   })
 
-  it('starts paused, shows all vehicles and reconciles disappearing vehicles', async () => {
+  it('allows retry after a failed chunk and never loads guessed ranges for empty bounds', async () => {
+    api.initialize.mockResolvedValueOnce(null)
     dispose = initTimelapsePage()
     await settle()
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
-    expect(node<HTMLDetailsElement>('settings').open).toBe(false)
-    expect(node('status').hidden).toBe(true)
-    expect(history.mock.calls[0][1]).toBe(first)
-    expect(history.mock.calls[0][2]).toBe(first + 24 * HOUR_MS)
-    expect(node<HTMLSelectElement>('duration').value).toBe('24')
-    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
-      2
-    )
-    expect(button('previous').disabled).toBe(true)
-    expect(document.getElementById('timelapse-route')).toBeNull()
-    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
-    expect(
-      document.querySelector('.timelapse-popup')?.textContent
-    ).not.toContain('Speed:')
-    document.querySelector<HTMLElement>('.leaflet-popup-close-button')!.click()
-    button('next').click()
-    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
-      1
-    )
-    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
-    expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
-      'Speed: 20 mph'
-    )
-    expect(
-      document.querySelector('.timelapse-popup')?.textContent
-    ).not.toContain('prediction')
-    button('next').click()
-    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
-      0
-    )
-    expect(button('next').disabled).toBe(true)
-  })
-
-  it('uses elapsed recorded time across unequal gaps, stops at the end, and replays', async () => {
-    dispose = initTimelapsePage()
-    await settle()
-    button('play').click()
-    expect(button('play').getAttribute('aria-label')).toBe('Pause')
-    tick(1000) // 600 simulated seconds at 600×.
-    expect(node('scrubber').getAttribute('aria-valuetext')).toContain(
-      'snapshot 2 of 3'
-    )
-    tick(1500)
-    expect(node('scrubber').getAttribute('aria-valuetext')).toContain(
-      'snapshot 2 of 3'
-    )
-    tick(3000)
-    expect(node('scrubber').getAttribute('aria-valuetext')).toContain(
-      'snapshot 3 of 3'
-    )
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
-    button('play').click()
-    expect(node('scrubber').getAttribute('aria-valuetext')).toContain(
-      'snapshot 1 of 3'
-    )
-    const scrubber = node<HTMLInputElement>('scrubber')
-    scrubber.value = String(first + 900_000)
-    scrubber.dispatchEvent(new Event('input'))
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
-    expect(node('scrubber').getAttribute('aria-valuetext')).toContain(
-      'snapshot 2 of 3'
-    )
-  })
-
-  it('disables playback for empty and single-snapshot histories and allows retry after error', async () => {
-    history.mockResolvedValueOnce([])
-    dispose = initTimelapsePage()
-    await settle()
-    expect(node('status').textContent).toContain('No snapshots')
-    expect(node<HTMLFieldSetElement>('playback').disabled).toBe(true)
-    history.mockRejectedValueOnce(new Error('History unavailable'))
-    button('recent').click()
+    expect(api.windowAt).not.toHaveBeenCalled()
+    expect(node('status').textContent).toContain('No vehicle history')
+    api.windowAt.mockRejectedValueOnce(new Error('History unavailable'))
+    button('retry').click()
     await settle()
     expect(node('status').textContent).toBe('History unavailable')
-    expect(node('status').dataset.error).toBe('true')
-    history.mockResolvedValueOnce([frames[0]])
-    button('recent').click()
+    button('retry').click()
     await settle()
-    expect(node('status').dataset.error).toBe('false')
-    expect(button('play').disabled).toBe(true)
-    expect(button('next').disabled).toBe(true)
+    expect(node('notice').hidden).toBe(true)
     expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
       2
     )
-  })
-
-  it('ignores an obsolete response when a new range is requested', async () => {
-    let resolveOld!: (snapshots: Snapshot[]) => void
-    history.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveOld = resolve
-        })
-    )
-    dispose = initTimelapsePage()
-    await settle()
-    const oldSignal = history.mock.calls[0][3]
-    button('recent').click()
-    await settle()
-    expect(oldSignal.aborted).toBe(true)
-    resolveOld([])
-    await settle()
-    expect(node('status').textContent).toContain('3 recorded snapshots')
-    expect(node('scrubber').getAttribute('aria-valuetext')).toContain(
-      'snapshot 1 of 3'
-    )
-  })
-
-  it('keeps an empty earliest response empty without requesting a guessed range', async () => {
-    earliest.mockResolvedValueOnce(null)
-    dispose = initTimelapsePage()
-    await settle()
-    expect(history).not.toHaveBeenCalled()
-    expect(node('status').textContent).toContain('No vehicle history available')
-    expect(node<HTMLFieldSetElement>('playback').disabled).toBe(true)
-    button('recent').click()
-    await settle()
-    expect(history).toHaveBeenCalledOnce()
-    expect(node<HTMLSelectElement>('duration').value).toBe('1')
-  })
-
-  it('does not replace a user-selected range when the earliest response arrives late', async () => {
-    let resolveEarliest!: (timestamp: number) => void
-    earliest.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveEarliest = resolve
-        })
-    )
-    dispose = initTimelapsePage()
-    const startupSignal = earliest.mock.calls[0][1]
-    button('recent').click()
-    await settle()
-    expect(startupSignal.aborted).toBe(true)
-    resolveEarliest(first)
-    await settle()
-    expect(history).toHaveBeenCalledOnce()
-    expect(node<HTMLSelectElement>('duration').value).toBe('1')
-  })
-
-  it('allows Latest hour recovery after an earliest endpoint failure', async () => {
-    earliest.mockRejectedValueOnce(new Error('Earliest request failed'))
-    dispose = initTimelapsePage()
-    await settle()
-    expect(node('status').dataset.error).toBe('true')
-    expect(history).not.toHaveBeenCalled()
-    button('recent').click()
-    await settle()
-    expect(history).toHaveBeenCalledOnce()
-    expect(node('status').dataset.error).toBe('false')
   })
 })

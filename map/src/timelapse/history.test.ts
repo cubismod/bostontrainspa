@@ -3,6 +3,7 @@ import {
   HOUR_MS,
   hourlyRanges,
   loadEarliestTimestamp,
+  loadLatestTimestamp,
   loadHistory,
   localDateTime,
   snapshotIndexAt
@@ -77,6 +78,28 @@ describe('earliest history timestamp', () => {
       )
     ).rejects.toThrow('invalid earliest timestamp')
   })
+})
+
+it('reads the uncached latest endpoint with fractional seconds and supports empty history', async () => {
+  const fetcher = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ latest_timestamp: '2026-11-25T12:01:45.852008Z' })
+  })
+  vi.stubGlobal('fetch', fetcher)
+  await expect(
+    loadLatestTimestamp('http://localhost:8000/', new AbortController().signal)
+  ).resolves.toBe(start + 105_852)
+  expect(fetcher).toHaveBeenCalledWith(
+    'http://localhost:8000/historical/vehicles/latest',
+    expect.objectContaining({ cache: 'no-store' })
+  )
+  fetcher.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ latest_timestamp: null })
+  })
+  await expect(
+    loadLatestTimestamp('http://localhost:8000', new AbortController().signal)
+  ).resolves.toBeNull()
 })
 
 describe('hourly history requests', () => {

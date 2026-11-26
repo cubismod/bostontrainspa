@@ -4,52 +4,12 @@
 <main class="timelapse-page" aria-labelledby="timelapse-title">
   <h1 id="timelapse-title" class="sr-only">{{ .Title }}</h1>
   <div id="map" aria-label="Timelapse map"></div>
-  <details id="timelapse-settings" class="timelapse-settings">
-    <summary class="app-chrome-button">
-      <span class="material-symbols-rounded" aria-hidden="true">tune</span>
-      Settings
-    </summary>
-    <div class="timelapse-menu">
-      <form id="timelapse-form">
-        <label
-          >Start time
-          <input id="timelapse-start" type="datetime-local" required />
-        </label>
-        <div class="timelapse-options">
-          <label
-            >Duration
-            <select id="timelapse-duration">
-              <option value="1">1 hour</option>
-              <option value="3">3 hours</option>
-              <option value="6">6 hours</option>
-              <option value="12">12 hours</option>
-              <option value="24" selected>24 hours</option>
-            </select>
-          </label>
-          <label
-            >Speed
-            <select id="timelapse-speed">
-              <option value="60">60×</option>
-              <option value="300">300×</option>
-              <option value="600" selected>600×</option>
-              <option value="1200">1200×</option>
-            </select>
-          </label>
-        </div>
-        <div class="timelapse-options">
-          <button id="timelapse-load" class="app-chrome-button" type="submit">
-            Load history
-          </button>
-          <button id="timelapse-recent" class="app-chrome-button" type="button">
-            Latest hour
-          </button>
-        </div>
-      </form>
-    </div>
-  </details>
-  <p id="timelapse-status" class="timelapse-status" role="status">
-    Loading history…
-  </p>
+  <div id="timelapse-notice" class="timelapse-status">
+    <p id="timelapse-status" role="status">Loading history…</p>
+    <button id="timelapse-retry" class="app-chrome-button" type="button" hidden>
+      Retry
+    </button>
+  </div>
   <section class="timelapse-dock" aria-label="Timelapse playback">
     <fieldset id="timelapse-playback" disabled>
       <legend class="sr-only">Playback</legend>
@@ -87,6 +47,13 @@
             >skip_next</span
           >
         </button>
+        <label class="sr-only" for="timelapse-speed">Playback speed</label>
+        <select id="timelapse-speed" aria-label="Playback speed">
+          <option value="60">60×</option>
+          <option value="300">300×</option>
+          <option value="600" selected>600×</option>
+          <option value="1200">1200×</option>
+        </select>
         <div class="timelapse-frame">
           <time id="timelapse-time">Vehicle timelapse</time>
           <span id="timelapse-count"></span>

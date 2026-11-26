@@ -17,15 +17,8 @@ import {
   interpolatePosition,
   type VehicleMotion
 } from './interpolation'
-import {
-  HISTORY_DAYS,
-  HOUR_MS,
-  loadEarliestTimestamp,
-  loadHistory,
-  localDateTime,
-  snapshotIndexAt,
-  type Snapshot
-} from './history'
+import { snapshotIndexAt, type Snapshot } from './history'
+import { HistoryStream, type HistoryWindow } from './stream'
 
 export function initTimelapsePage(): () => void {
   initStandalonePage()
@@ -35,10 +28,8 @@ export function initTimelapsePage(): () => void {
     if (!node) throw new Error(`Missing timelapse control: ${id}`)
     return node as T
   }
-  const form = element<HTMLFormElement>('form')
-  const settings = element<HTMLDetailsElement>('settings')
-  const startInput = element<HTMLInputElement>('start')
-  const duration = element<HTMLSelectElement>('duration')
+  const notice = element<HTMLDivElement>('notice')
+  const retry = element<HTMLButtonElement>('retry')
   const status = element<HTMLParagraphElement>('status')
   const controls = element<HTMLFieldSetElement>('playback')
   const scrubber = element<HTMLInputElement>('scrubber')
@@ -60,7 +51,13 @@ export function initTimelapsePage(): () => void {
   let lastPaint = -Infinity
   let motions: { marker: L.Marker; motion: VehicleMotion }[] = []
   let disposed = false
-  let earliestStart: number | null = null
+  const stream = new HistoryStream(config.timelapseUrl, lifetime.signal)
+  let currentWindow: HistoryWindow | null = null
+  let buffering = false
+  let prefetch: AbortController | null = null
+  let failedPrefetch: number | null = null
+  let seekTimer: ReturnType<typeof setTimeout> | undefined
+  let retryTime: number | null = null
   const markers = new Map<string, L.Marker>()
   const popupObservations = new Map<
     string,
@@ -226,16 +223,19 @@ export function initTimelapsePage(): () => void {
         return marker ? [{ marker, motion }] : []
       }
     )
-    count.textContent = `${visible.length} vehicles · ${snapshots.length} ${snapshots.length === 1 ? 'snapshot' : 'snapshots'}`
-    previous.disabled = index === 0
-    next.disabled = index === snapshots.length - 1
+    count.textContent = `${visible.length} vehicles`
   }
 
   function renderPlayback(force = false): void {
     const index = snapshotIndexAt(snapshots, playbackTime)
-    renderFrame(index, force)
     const snapshot = snapshots[index]
-    if (!snapshot) return
+    if (!snapshot) {
+      clearMarkers()
+      count.textContent = 'No snapshot'
+      updatePlayhead()
+      return
+    }
+    renderFrame(index, force)
     const next = snapshots[index + 1]
     const progress =
       !prefersReducedMotion() && next
@@ -246,188 +246,295 @@ export function initTimelapsePage(): () => void {
       const position = L.latLng(interpolatePosition(motion, progress))
       if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
     }
+    updatePlayhead()
+  }
+
+  function updatePlayhead(): void {
     time.dateTime = new Date(playbackTime).toISOString()
     time.textContent = formatTime(playbackTime)
     scrubber.value = String(playbackTime)
-    scrubber.setAttribute(
-      'aria-valuetext',
-      `${formatTime(playbackTime)}, snapshot ${index + 1} of ${snapshots.length}`
-    )
+    scrubber.setAttribute('aria-valuetext', formatTime(playbackTime))
+    const bounds = stream.bounds
+    if (!bounds) return
+    controls.disabled = false
+    scrubber.min = String(bounds.earliest)
+    scrubber.max = String(bounds.latest)
+    scrubber.disabled = play.disabled = bounds.earliest === bounds.latest
+    previous.disabled = playbackTime <= bounds.earliest
+    next.disabled = playbackTime >= bounds.latest
   }
 
-  function tick(now: number): void {
-    if (!playing) return
-    const end = snapshots[snapshots.length - 1].timestamp
-    playbackTime = Math.min(
-      end,
-      playbackTime + (now - lastTick) * Number(speed.value)
-    )
-    lastTick = now
-    // Paint at most 30 times per second, jumping directly to the current pair
-    // when playback speed or a slow frame skips intermediate snapshots.
-    if (now - lastPaint >= 1000 / 30 || playbackTime >= end) {
-      renderPlayback()
-      lastPaint = now
-    }
-    if (playbackTime >= end) pause()
-    else animation = requestAnimationFrame(tick)
-  }
-
-  function seek(index: number): void {
-    if (!snapshots[index]) return
-    seekTime(snapshots[index].timestamp)
-  }
-
-  function seekTime(timestamp: number): void {
-    pause()
-    if (!snapshots.length) return
-    playbackTime = Math.max(
-      snapshots[0].timestamp,
-      Math.min(snapshots[snapshots.length - 1].timestamp, timestamp)
-    )
-    renderPlayback(true)
-  }
-
-  function resetFrames(): void {
-    snapshots = []
-    selectedIndex = -1
+  function clearMarkers(): void {
     vehicleLayer.clearLayers()
     markers.clear()
     popupObservations.clear()
     motions = []
-    controls.disabled = true
-    scrubber.value = scrubber.min = scrubber.max = '0'
-    scrubber.removeAttribute('aria-valuetext')
-    time.textContent = 'Vehicle timelapse'
-    time.removeAttribute('datetime')
-    count.textContent = ''
+    selectedIndex = -1
   }
 
-  function closeSettings(): void {
-    if (!settings.open) return
-    settings.open = false
-    settings.querySelector('summary')?.focus()
+  function setStatus(message: string, error = false): void {
+    notice.hidden = !message
+    status.textContent = message
+    notice.dataset.error = String(error)
+    retry.hidden = !error
   }
 
-  async function load(
-    start = new Date(startInput.value).getTime()
-  ): Promise<void> {
-    const end = start + Number(duration.value) * HOUR_MS
-    const now = Date.now()
+  function cancelSeek(): void {
+    clearTimeout(seekTimer)
+    seekTimer = undefined
+  }
+
+  function startTicking(): void {
+    if (!playing || buffering || document.hidden) return
+    lastTick = performance.now()
+    lastPaint = -Infinity
+    animation = requestAnimationFrame(tick)
+    maybePrefetch()
+  }
+
+  function needsWindow(timestamp: number): boolean {
     if (
-      !Number.isFinite(start) ||
-      start >= now ||
-      start <
-        Math.floor(
-          (earliestStart ?? now - HISTORY_DAYS * 24 * HOUR_MS) / 60_000
-        ) *
-          60_000
-    ) {
-      status.textContent = 'Choose a start time within the available history.'
-      status.dataset.error = 'true'
-      status.hidden = false
+      !currentWindow ||
+      timestamp < currentWindow.start ||
+      timestamp >= currentWindow.end ||
+      !stream.hasChunk(timestamp)
+    )
+      return true
+    const last = snapshots[snapshots.length - 1]
+    return (
+      !!last &&
+      timestamp > last.timestamp &&
+      timestamp < stream.bounds!.latest &&
+      currentWindow.end <= stream.bounds!.latest &&
+      !stream.hasChunk(currentWindow.end)
+    )
+  }
+
+  function maybePrefetch(): void {
+    if (!playing || buffering || prefetch || !currentWindow || !stream.bounds)
+      return
+    const nextHour = currentWindow.end
+    const lead = Math.max(120_000, Number(speed.value) * 3000)
+    if (
+      nextHour > stream.bounds.latest ||
+      playbackTime < nextHour - lead ||
+      stream.hasChunk(nextHour) ||
+      failedPrefetch === nextHour
+    )
+      return
+    const active = new AbortController()
+    prefetch = active
+    const start = currentWindow.start
+    void stream
+      .loadChunk(nextHour, active.signal, { background: true })
+      .then(() => {
+        if (
+          active.signal.aborted ||
+          buffering ||
+          currentWindow?.start !== start
+        )
+          return
+        currentWindow = stream.cachedWindow(playbackTime)
+        snapshots = currentWindow.snapshots
+        renderPlayback(true)
+      })
+      .catch(() => {
+        if (!active.signal.aborted) failedPrefetch = nextHour
+      })
+      .finally(() => {
+        if (prefetch === active) prefetch = null
+      })
+  }
+
+  function tick(now: number): void {
+    if (!playing || buffering || !stream.bounds) return
+    const target = Math.min(
+      stream.bounds.latest,
+      playbackTime + (now - lastTick) * Number(speed.value)
+    )
+    lastTick = now
+    if (needsWindow(target)) {
+      void loadAt(target, true)
       return
     }
-    request?.abort()
-    request = new AbortController()
-    const active = request
-    pause()
-    resetFrames()
-    status.dataset.error = 'false'
-    status.hidden = false
-    status.textContent = 'Loading history…'
-    closeSettings()
-    form.setAttribute('aria-busy', 'true')
-    try {
-      const result = await loadHistory(
-        config.timelapseUrl,
-        start,
-        Math.min(end, now),
-        active.signal,
-        (loaded, total) => {
-          status.textContent = `Loading history… ${loaded} of ${total} hourly ranges.`
-        }
-      )
-      if (active.signal.aborted) return
-      snapshots = result
-      if (!snapshots.length) {
-        status.textContent =
-          'No snapshots in this range. Choose another time in Settings.'
-        return
-      }
-      const first = snapshots[0].timestamp
-      const last = snapshots[snapshots.length - 1].timestamp
-      scrubber.min = String(first)
-      scrubber.max = String(last)
-      controls.disabled = false
-      play.disabled = snapshots.length < 2
-      scrubber.disabled = snapshots.length < 2
-      status.textContent =
-        snapshots.length > 1
-          ? `${snapshots.length} recorded snapshots loaded.`
-          : 'Only one snapshot available. Try a wider range in Settings.'
-      status.hidden = true
-      seek(0)
-    } catch (error) {
-      if (active.signal.aborted) return
-      status.dataset.error = 'true'
-      status.textContent =
-        error instanceof Error
-          ? error.message
-          : 'Unable to load history. Try again.'
-    } finally {
-      if (request === active) form.removeAttribute('aria-busy')
+    playbackTime = target
+    if (now - lastPaint >= 1000 / 30 || playbackTime >= stream.bounds.latest) {
+      renderPlayback()
+      lastPaint = now
+      maybePrefetch()
     }
+    if (playbackTime >= stream.bounds.latest) pause()
+    else animation = requestAnimationFrame(tick)
   }
 
-  async function loadEarliest(): Promise<void> {
+  async function loadAt(timestamp: number, resume = false): Promise<void> {
+    cancelSeek()
+    const bounds = stream.bounds
+    if (!bounds) return
+    cancelAnimationFrame(animation)
     request?.abort()
+    if (!resume) {
+      pause()
+      prefetch?.abort()
+      prefetch = null
+      clearMarkers()
+    }
     const active = new AbortController()
     request = active
-    form.setAttribute('aria-busy', 'true')
-    status.textContent = 'Finding earliest history…'
+    buffering = true
+    failedPrefetch = null
+    const target = Math.max(bounds.earliest, Math.min(bounds.latest, timestamp))
+    retryTime = target
+    if (!resume) {
+      playbackTime = target
+      count.textContent = ''
+      updatePlayhead()
+    }
+    setStatus(resume ? 'Buffering…' : 'Loading positions…')
     try {
-      const timestamp = await loadEarliestTimestamp(
-        config.timelapseUrl,
-        active.signal
-      )
+      const loaded = await stream.windowAt(target, active.signal)
       if (active.signal.aborted) return
-      if (timestamp === null) {
-        status.textContent =
-          'No vehicle history available yet. Try Latest hour later.'
-        return
-      }
-      // Match the minute precision of the input, rounding down so fractional
-      // source timestamps and second-rounded snapshot labels stay in range.
-      earliestStart = Math.floor(timestamp / 60_000) * 60_000
-      startInput.min = localDateTime(earliestStart)
-      startInput.value = localDateTime(earliestStart)
-      await load(earliestStart)
+      currentWindow = loaded
+      snapshots = loaded.snapshots
+      selectedIndex = -1
+      playbackTime = target
+      buffering = false
+      renderPlayback(true)
+      setStatus('')
+      if (playbackTime >= bounds.latest) pause()
+      startTicking()
     } catch (error) {
       if (active.signal.aborted) return
-      status.dataset.error = 'true'
-      status.hidden = false
-      status.textContent =
+      buffering = false
+      pause()
+      setStatus(
         error instanceof Error
           ? error.message
-          : 'Unable to find earliest history. Try Latest hour.'
+          : 'Unable to load positions. Please retry.',
+        true
+      )
     } finally {
-      if (request === active) form.removeAttribute('aria-busy')
+      if (request === active) request = null
     }
   }
 
-  function recent(hours = 1): void {
-    // Minute precision matches the native datetime-local control.
-    const now = Math.floor(Date.now() / 60_000) * 60_000
-    startInput.min = localDateTime(
-      earliestStart ?? now - HISTORY_DAYS * 24 * HOUR_MS + 60_000
+  async function initialize(): Promise<void> {
+    cancelSeek()
+    pause()
+    request?.abort()
+    prefetch?.abort()
+    prefetch = null
+    const active = new AbortController()
+    request = active
+    retryTime = null
+    buffering = true
+    controls.disabled = true
+    clearMarkers()
+    setStatus('Finding available history…')
+    try {
+      const bounds = await stream.initialize(active.signal)
+      if (active.signal.aborted) return
+      if (!bounds) {
+        buffering = false
+        setStatus('No vehicle history available yet.', true)
+        return
+      }
+      playbackTime = bounds.earliest
+      updatePlayhead()
+      await loadAt(bounds.earliest)
+    } catch (error) {
+      if (active.signal.aborted) return
+      buffering = false
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load history. Please retry.',
+        true
+      )
+    } finally {
+      if (request === active) request = null
+    }
+  }
+
+  async function step(direction: -1 | 1): Promise<void> {
+    cancelSeek()
+    pause()
+    request?.abort()
+    prefetch?.abort()
+    prefetch = null
+    const active = new AbortController()
+    request = active
+    buffering = true
+    retryTime = playbackTime
+    setStatus('Loading positions…')
+    try {
+      const target = await stream.adjacentTime(
+        playbackTime,
+        direction,
+        active.signal
+      )
+      if (!active.signal.aborted) await loadAt(target)
+    } catch (error) {
+      if (!active.signal.aborted) {
+        buffering = false
+        setStatus(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load positions. Please retry.',
+          true
+        )
+      }
+    } finally {
+      if (request === active) request = null
+    }
+  }
+
+  function seekTime(timestamp: number, immediate = false): void {
+    if (!stream.bounds) return
+    pause()
+    request?.abort()
+    prefetch?.abort()
+    prefetch = null
+    cancelSeek()
+    playbackTime = Math.max(
+      stream.bounds.earliest,
+      Math.min(stream.bounds.latest, timestamp)
     )
-    startInput.max = localDateTime(now)
-    startInput.value = localDateTime(
-      Math.max(earliestStart ?? -Infinity, now - hours * HOUR_MS)
+    clearMarkers()
+    count.textContent = ''
+    updatePlayhead()
+    setStatus('Loading positions…')
+    if (immediate) void loadAt(playbackTime)
+    else
+      seekTimer = setTimeout(() => {
+        seekTimer = undefined
+        void loadAt(playbackTime)
+      }, 200)
+  }
+
+  async function refreshLatest(): Promise<void> {
+    if (
+      document.hidden ||
+      playing ||
+      buffering ||
+      request ||
+      prefetch ||
+      !stream.bounds
     )
-    duration.value = String(hours)
-    void load()
+      return
+    const active = new AbortController()
+    request = active
+    try {
+      const changed = await stream.refreshLatest(active.signal)
+      if (active.signal.aborted || !changed) return
+      updatePlayhead()
+      // Extend the picker using metadata only. Fetch the new positions when
+      // the user seeks or plays into them, rather than reloading while idle.
+    } catch {
+      // A background metadata failure should not interrupt cached playback.
+    } finally {
+      if (request === active) request = null
+    }
   }
 
   const listen = (
@@ -437,55 +544,68 @@ export function initTimelapsePage(): () => void {
   ) => {
     target.addEventListener(event, handler, { signal: lifetime.signal })
   }
-  listen(form, 'submit', (event) => {
-    event.preventDefault()
-    void load()
-  })
-  listen(element('recent'), 'click', () => recent())
   listen(play, 'click', () => {
     if (playing) {
       pause()
       return
     }
-    if (snapshots.length < 2) return
-    if (playbackTime >= snapshots[snapshots.length - 1].timestamp) seek(0)
+    if (!stream.bounds || stream.bounds.latest === stream.bounds.earliest)
+      return
     playing = true
     playIcon.textContent = 'pause'
     play.setAttribute('aria-label', 'Pause')
-    lastTick = performance.now()
-    lastPaint = -Infinity
-    animation = requestAnimationFrame(tick)
+    if (seekTimer !== undefined) {
+      clearTimeout(seekTimer)
+      seekTimer = undefined
+      void loadAt(playbackTime, true)
+      return
+    }
+    if (playbackTime >= stream.bounds.latest) {
+      void loadAt(stream.bounds.earliest, true)
+    } else if (!buffering) startTicking()
   })
-  listen(previous, 'click', () => seek(selectedIndex - 1))
-  listen(next, 'click', () => seek(selectedIndex + 1))
+  listen(previous, 'click', () => {
+    void step(-1)
+  })
+  listen(next, 'click', () => {
+    void step(1)
+  })
   listen(scrubber, 'input', () => seekTime(Number(scrubber.value)))
+  listen(scrubber, 'change', () => seekTime(Number(scrubber.value), true))
   listen(speed, 'change', () => {
     lastTick = performance.now()
+    maybePrefetch()
   })
-  listen(settings, 'keydown', (event) => {
-    if ((event as KeyboardEvent).key === 'Escape') closeSettings()
-  })
-  listen(document, 'click', (event) => {
-    if (event.target instanceof Node && !settings.contains(event.target)) {
-      closeSettings()
-    }
+  listen(retry, 'click', () => {
+    if (retryTime === null || !stream.bounds) void initialize()
+    else void loadAt(retryTime)
   })
   listen(document, 'visibilitychange', () => {
-    if (document.hidden) pause()
+    if (document.hidden) {
+      pause()
+      prefetch?.abort()
+      prefetch = null
+    }
   })
   listen(window, 'pagehide', () => {
     pause()
     request?.abort()
+    prefetch?.abort()
+    clearTimeout(seekTimer)
   })
+  const refreshTimer = setInterval(() => {
+    void refreshLatest()
+  }, 60_000)
   void loadMap()
-  startInput.max = localDateTime(Date.now())
-  duration.value = '24'
-  void loadEarliest()
+  void initialize()
 
   return () => {
     disposed = true
     pause()
     request?.abort()
+    prefetch?.abort()
+    clearTimeout(seekTimer)
+    clearInterval(refreshTimer)
     lifetime.abort()
     map.remove()
   }

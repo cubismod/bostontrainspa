@@ -8,43 +8,51 @@ export interface Snapshot {
   vehicles: VehicleFeature[]
 }
 
-export async function loadEarliestTimestamp(
+async function loadBoundaryTimestamp(
   baseUrl: string,
+  boundary: 'earliest' | 'latest',
   signal: AbortSignal
 ): Promise<number | null> {
   signal.throwIfAborted()
   const deadline = AbortSignal.timeout(30_000)
   try {
     const response = await fetch(
-      `${baseUrl.replace(/\/$/, '')}/historical/vehicles/earliest`,
+      `${baseUrl.replace(/\/$/, '')}/historical/vehicles/${boundary}`,
       { signal: AbortSignal.any([signal, deadline]), cache: 'no-store' }
     )
-    if (!response.ok) {
+    if (!response.ok)
       throw new Error(
-        `Earliest history request failed (HTTP ${response.status}). Try Latest hour.`
+        `History bounds request failed (HTTP ${response.status}). Please retry.`
       )
-    }
-    const data = (await response.json()) as { earliest_timestamp?: unknown }
-    if (data.earliest_timestamp === null) return null
-    const timestamp =
-      typeof data.earliest_timestamp === 'string'
-        ? Date.parse(data.earliest_timestamp)
-        : NaN
-    if (!Number.isFinite(timestamp)) {
+    const data = (await response.json()) as Record<string, unknown>
+    const value = data[`${boundary}_timestamp`]
+    if (value === null) return null
+    const timestamp = typeof value === 'string' ? Date.parse(value) : NaN
+    if (!Number.isFinite(timestamp))
       throw new Error(
-        'The server returned an invalid earliest timestamp. Try Latest hour.'
+        `The server returned an invalid ${boundary} timestamp. Please retry.`
       )
-    }
     return timestamp
   } catch (error) {
     signal.throwIfAborted()
-    if (deadline.aborted) {
-      throw new Error(
-        'The earliest history request timed out. Try Latest hour.'
-      )
-    }
+    if (deadline.aborted)
+      throw new Error('The history bounds request timed out. Please retry.')
     throw error
   }
+}
+
+export function loadEarliestTimestamp(
+  baseUrl: string,
+  signal: AbortSignal
+): Promise<number | null> {
+  return loadBoundaryTimestamp(baseUrl, 'earliest', signal)
+}
+
+export function loadLatestTimestamp(
+  baseUrl: string,
+  signal: AbortSignal
+): Promise<number | null> {
+  return loadBoundaryTimestamp(baseUrl, 'latest', signal)
 }
 
 /** Build adjacent half-open ranges that satisfy the API's one-hour limit. */
@@ -110,7 +118,8 @@ export async function loadHistory(
   start: number,
   end: number,
   signal: AbortSignal,
-  onProgress: (loaded: number, total: number) => void = () => {}
+  onProgress: (loaded: number, total: number) => void = () => {},
+  options: Pick<RequestInit, 'priority'> = {}
 ): Promise<Snapshot[]> {
   const ranges = hourlyRanges(start, end)
   const snapshots = new Map<number, Snapshot>()
@@ -124,7 +133,7 @@ export async function loadHistory(
     signal.addEventListener('abort', abort, { once: true })
     const timeout = setTimeout(() => request.abort(), 30_000)
     try {
-      const response = await fetch(url, { signal: request.signal })
+      const response = await fetch(url, { ...options, signal: request.signal })
       if (!response.ok) {
         throw new Error(
           `History request failed (HTTP ${response.status}). Try again.`
@@ -147,9 +156,7 @@ export async function loadHistory(
     } catch (error) {
       signal.throwIfAborted()
       if (request.signal.aborted) {
-        throw new Error(
-          'The history request timed out. Try a shorter range or retry.'
-        )
+        throw new Error('The history request timed out. Please retry.')
       }
       throw error
     } finally {
