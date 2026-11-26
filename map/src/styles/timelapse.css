@@ -47,6 +47,14 @@
   transform: translateX(-50%);
   width: min(34rem, calc(100% - 1.5rem));
   padding: 0.3rem 0.65rem;
+  background: color-mix(in srgb, var(--app-chrome-surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.a11y-reduce-transparency .timelapse-dock,
+.a11y-high-contrast .timelapse-dock {
+  background: var(--app-chrome-surface);
+  backdrop-filter: none;
 }
 
 .timelapse-transport {
