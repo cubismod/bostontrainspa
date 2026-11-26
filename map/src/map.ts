@@ -137,6 +137,10 @@ import {
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 import { initSearch } from './search'
 import { balanceMapTilerAttribution } from './map-attribution'
+import {
+  createOpenStreetMapLayer as createSharedOpenStreetMapLayer,
+  mapTilerStyle
+} from './base-map'
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 initStandalonePwaClass()
@@ -804,28 +808,16 @@ let selectedMapStyle: MapStylePreference =
   savedMapStyle || (canUseMapTiler ? 'basic' : 'openstreetmap')
 let useStreets = selectedMapStyle === 'streets'
 const getCurrentStyle = () => {
-  if (selectedMapStyle === 'hybrid') return 'hybrid-v4'
-  if (selectedMapStyle === 'outdoor') return 'outdoor-v4'
-  const dark = getEffectiveDarkMode()
-  if (useStreets) {
-    return dark ? 'streets-v2-dark' : 'streets-v2'
-  }
-  return dark ? 'basic-v2-dark' : 'basic-v2'
+  return mapTilerStyle(selectedMapStyle, getEffectiveDarkMode())
 }
 type MapTilerBaseLayer = L.Layer & { setStyle: (style: string) => void }
-
-const OPENSTREETMAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-const OPENSTREETMAP_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 let mapTilerLayer: MapTilerBaseLayer | null = null
 let mapTilerLayerPromise: Promise<MapTilerBaseLayer | null> | null = null
 let openStreetMapLayer: L.TileLayer | null = null
 
 function createOpenStreetMapLayer(): L.TileLayer {
-  const raster = L.tileLayer(OPENSTREETMAP_TILE_URL, {
-    attribution: OPENSTREETMAP_ATTRIBUTION
-  })
+  const raster = createSharedOpenStreetMapLayer()
   raster.on('load', hideMapLoading)
   return raster
 }

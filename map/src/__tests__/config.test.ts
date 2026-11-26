@@ -7,6 +7,7 @@ describe('getConfig', () => {
     resetConfigCache()
     ;(window as any).__CONFIG__ = undefined
     vi.stubEnv('VEHICLES_URL', '')
+    vi.stubEnv('TIMELAPSE_URL', '')
     vi.stubEnv('BOS_URL', '')
     vi.stubEnv('MT_KEY', '')
     vi.stubEnv('PRIDE_VEHICLE_IDS', '')
@@ -28,9 +29,16 @@ describe('getConfig', () => {
   it('returns default URLs when no config is set', () => {
     const cfg = getConfig()
     expect(cfg.vehiclesUrl).toBe('https://api.bostontraintracker.com')
+    expect(cfg.timelapseUrl).toBe(cfg.vehiclesUrl)
     expect(cfg.bosUrl).toBe('https://bos.ryanwallace.cloud')
     expect(cfg.mtKey).toBe('')
     expect(cfg.prideVehicleIds).toEqual(['3706', '3865'])
+  })
+
+  it('allows a separate local history server without overriding the live tracker', () => {
+    vi.stubEnv('TIMELAPSE_URL', 'http://localhost:8000')
+    expect(getConfig().timelapseUrl).toBe('http://localhost:8000')
+    expect(getConfig().vehiclesUrl).toBe('https://api.bostontraintracker.com')
   })
 
   it('prefers window.__CONFIG__ values', () => {

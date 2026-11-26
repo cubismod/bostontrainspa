@@ -88,6 +88,7 @@ interface ImportMetaEnv {
   readonly MODE: string
   readonly MT_KEY: string
   readonly VEHICLES_URL: string
+  readonly TIMELAPSE_URL: string
   readonly BOS_URL: string
   readonly PRIDE_VEHICLE_IDS: string
 }
@@ -99,6 +100,7 @@ interface ImportMeta {
 interface Window {
   __CONFIG__?: {
     vehiclesUrl: string
+    timelapseUrl?: string
     bosUrl: string
     mtKey: string
     prideVehicleIds?: string | string[]

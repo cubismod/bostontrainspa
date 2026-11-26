@@ -2,6 +2,7 @@ import { getSavedBeta } from './map-preferences'
 
 interface AppConfig {
   vehiclesUrl: string
+  timelapseUrl: string
   bosUrl: string
   mtKey: string
   prideVehicleIds: string[]
@@ -52,8 +53,11 @@ export function getConfig(): AppConfig {
         : DEFAULT_PRIDE_VEHICLE_IDS,
     compressionEnabled: betaEnabled
       ? true
-      : (window.__CONFIG__?.compressionEnabled ?? false)
+      : (window.__CONFIG__?.compressionEnabled ?? false),
+    timelapseUrl:
+      window.__CONFIG__?.timelapseUrl || import.meta.env.TIMELAPSE_URL || ''
   }
+  cached.timelapseUrl ||= cached.vehiclesUrl
   return cached
 }
 
