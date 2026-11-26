@@ -47,8 +47,10 @@
   transform: translateX(-50%);
   width: min(34rem, calc(100% - 1.5rem));
   padding: 0.3rem 0.65rem;
-  background: color-mix(in srgb, var(--app-chrome-surface) 88%, transparent);
-  backdrop-filter: blur(12px);
+  background: rgb(23 30 42 / 65%);
+  background: color-mix(in srgb, var(--app-chrome-surface) 65%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 
 .a11y-reduce-transparency .timelapse-dock,
