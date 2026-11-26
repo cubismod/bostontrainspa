@@ -100,23 +100,34 @@ describe('incremental history loading', () => {
     expect(history).toHaveBeenCalledOnce()
   })
 
-  it('loads neighboring hours only at a snapshot boundary and gives prefetch low priority', async () => {
+  it('returns the current hour before fetching its neighbor and gives prefetch low priority', async () => {
     const source = stream()
     await source.initialize(lifetime())
     const window = await source.windowAt(first + HOUR_MS - 1000, lifetime())
-    expect(history).toHaveBeenCalledTimes(2)
+    expect(history).toHaveBeenCalledOnce()
+    expect(window.snapshots[window.snapshots.length - 1]?.timestamp).toBe(
+      first + 59 * 60_000
+    )
+    await source.loadChunk(first + HOUR_MS, lifetime(), { background: true })
     expect(
-      window.snapshots.some(
-        (snapshot) => snapshot.timestamp === first + HOUR_MS
-      )
+      source
+        .cachedWindow(first)
+        .snapshots.some((snapshot) => snapshot.timestamp === first + HOUR_MS)
     ).toBe(true)
     await source.loadChunk(first + 2 * HOUR_MS, lifetime(), {
       background: true
     })
     expect(history.mock.lastCall![5]).toEqual({ priority: 'low' })
-    expect(await source.adjacentTime(first + HOUR_MS, -1, lifetime())).toBe(
-      first + 59 * 60_000
-    )
+  })
+
+  it('requires the target hour even when both neighbors are cached', async () => {
+    const source = stream()
+    await source.initialize(lifetime())
+    await source.loadChunk(first, lifetime())
+    await source.loadChunk(first + 2 * HOUR_MS, lifetime())
+    expect(source.hasHistory(first + HOUR_MS)).toBe(false)
+    await source.windowAt(first + HOUR_MS, lifetime())
+    expect(source.hasHistory(first + HOUR_MS)).toBe(true)
   })
 
   it('keeps at most four cached hours instead of retaining full vehicle history', async () => {

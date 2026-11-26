@@ -139,6 +139,18 @@ export class HistoryStream {
     return { start, end: start + HOUR_MS, snapshots }
   }
 
+  hasHistory(timestamp: number): boolean {
+    const key = historyHour(timestamp)
+    const current = this.cache.get(key)
+    return (
+      !!this.bounds &&
+      !!current &&
+      (this.cache.has(key - HOUR_MS) ||
+        key === historyHour(this.bounds.earliest) ||
+        (current.length > 0 && current[0].timestamp <= timestamp))
+    )
+  }
+
   async windowAt(
     timestamp: number,
     signal: AbortSignal
@@ -152,42 +164,8 @@ export class HistoryStream {
     ) {
       await this.loadChunk(key - HOUR_MS, signal)
     }
-    if (
-      this.bounds &&
-      key + HOUR_MS <= this.bounds.latest &&
-      !current.some((snapshot) => snapshot.timestamp > timestamp)
-    ) {
-      await this.loadChunk(key + HOUR_MS, signal)
-    }
     signal.throwIfAborted()
     return this.cachedWindow(timestamp)
-  }
-
-  async adjacentTime(
-    timestamp: number,
-    direction: -1 | 1,
-    signal: AbortSignal
-  ): Promise<number> {
-    if (!this.bounds) return timestamp
-    for (
-      let hour = historyHour(timestamp);
-      hour >= historyHour(this.bounds.earliest) &&
-      hour <= historyHour(this.bounds.latest);
-      hour += direction * HOUR_MS
-    ) {
-      const data = await this.loadChunk(hour, signal)
-      if (direction === 1) {
-        const candidate = data.find(
-          (snapshot) => snapshot.timestamp > timestamp
-        )
-        if (candidate) return candidate.timestamp
-      } else {
-        for (let index = data.length - 1; index >= 0; index--) {
-          if (data[index].timestamp < timestamp) return data[index].timestamp
-        }
-      }
-    }
-    return direction === 1 ? this.bounds.latest : this.bounds.earliest
   }
 
   async refreshLatest(signal: AbortSignal): Promise<boolean> {

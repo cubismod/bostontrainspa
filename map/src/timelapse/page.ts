@@ -17,7 +17,7 @@ import {
   interpolatePosition,
   type VehicleMotion
 } from './interpolation'
-import { snapshotIndexAt, type Snapshot } from './history'
+import { HOUR_MS, snapshotIndexAt, type Snapshot } from './history'
 import { HistoryStream, type HistoryWindow } from './stream'
 
 export function initTimelapsePage(): () => void {
@@ -48,7 +48,9 @@ export function initTimelapsePage(): () => void {
   let playing = false
   let animation = 0
   let lastTick = 0
-  let lastPaint = -Infinity
+  const paintInterval = 1000 / 30
+  let nextPaint = 0
+  let displayedMinute = NaN
   let motions: { marker: L.Marker; motion: VehicleMotion }[] = []
   let disposed = false
   const stream = new HistoryStream(config.timelapseUrl, lifetime.signal)
@@ -71,7 +73,22 @@ export function initTimelapsePage(): () => void {
     timeZoneName: 'short'
   })
   const formatTime = (timestamp: number) => dateFormat.format(timestamp)
-  const reducedMotion = prefersReducedMotion()
+  let reducedMotion = prefersReducedMotion()
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const updateMotionPreference = () => {
+    const next = prefersReducedMotion()
+    if (next === reducedMotion) return
+    reducedMotion = next
+    if (snapshots.length && !buffering) renderPlayback(true)
+  }
+  motionPreference.addEventListener('change', updateMotionPreference, {
+    signal: lifetime.signal
+  })
+  const accessibilityObserver = new MutationObserver(updateMotionPreference)
+  accessibilityObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  })
   const map = L.map('map', {
     preferCanvas: true,
     zoomAnimation: !reducedMotion,
@@ -155,19 +172,28 @@ export function initTimelapsePage(): () => void {
     return content
   }
 
-  function renderFrame(index: number, force = false): void {
+  function renderFrame(index: number, progress: number): void {
     if (index < 0 || !snapshots[index]) return
-    const changed = index !== selectedIndex
     selectedIndex = index
-    if (!changed && !force) return
     const snapshot = snapshots[index]
     const visible = snapshot.vehicles
+    const next = snapshots[index + 1]
+    const nextMotions = reducedMotion
+      ? []
+      : createVehicleMotions(snapshot, next)
+    const motionById = new Map(nextMotions.map((motion) => [motion.id, motion]))
+    motions = []
     const present = new Set<string>()
     for (const feature of visible) {
       const id = String(feature.id)
       present.add(id)
+      const oldRoute = popupObservations.get(id)?.feature.properties.route
       popupObservations.set(id, { feature, timestamp: snapshot.timestamp })
       const [lng, lat] = feature.geometry.coordinates
+      const motion = motionById.get(id)
+      const position: [number, number] = motion
+        ? interpolatePosition(motion, progress)
+        : [lat, lng]
       let marker = markers.get(id)
       if (!marker) {
         const dot = document.createElement('span')
@@ -182,7 +208,7 @@ export function initTimelapsePage(): () => void {
           iconSize: [14, 14],
           iconAnchor: [7, 7]
         })
-        marker = L.marker([lat, lng], {
+        marker = L.marker(position, {
           icon,
           title: `${getRouteDisplayName(feature.properties.route || '')} · Vehicle ${id}`
         })
@@ -195,10 +221,11 @@ export function initTimelapsePage(): () => void {
           .addTo(vehicleLayer)
         markers.set(id, marker)
       } else {
-        marker.setLatLng([lat, lng])
-        const node = marker.getElement()
-        const title = `${getRouteDisplayName(feature.properties.route || '')} · Vehicle ${id}`
-        if (marker.options.title !== title) {
+        if (!marker.getLatLng().equals(L.latLng(position)))
+          marker.setLatLng(position)
+        if (feature.properties.route !== oldRoute) {
+          const node = marker.getElement()
+          const title = `${getRouteDisplayName(feature.properties.route || '')} · Vehicle ${id}`
           marker.options.title = title
           if (node) node.title = title
           const dot = node?.querySelector<HTMLElement>('.timelapse-vehicle-dot')
@@ -209,6 +236,7 @@ export function initTimelapsePage(): () => void {
         }
         if (marker.isPopupOpen()) marker.getPopup()?.update()
       }
+      if (motion) motions.push({ marker, motion })
     }
     for (const [id, marker] of markers) {
       if (!present.has(id)) {
@@ -217,12 +245,6 @@ export function initTimelapsePage(): () => void {
         popupObservations.delete(id)
       }
     }
-    motions = createVehicleMotions(snapshot, snapshots[index + 1]).flatMap(
-      (motion) => {
-        const marker = markers.get(motion.id)
-        return marker ? [{ marker, motion }] : []
-      }
-    )
     count.textContent = `${visible.length} vehicles`
   }
 
@@ -235,25 +257,33 @@ export function initTimelapsePage(): () => void {
       updatePlayhead()
       return
     }
-    renderFrame(index, force)
     const next = snapshots[index + 1]
     const progress =
-      !prefersReducedMotion() && next
+      !reducedMotion && next
         ? (playbackTime - snapshot.timestamp) /
           (next.timestamp - snapshot.timestamp)
         : 0
-    for (const { marker, motion } of motions) {
-      const position = L.latLng(interpolatePosition(motion, progress))
-      if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
+    if (force || selectedIndex !== index) {
+      renderFrame(index, progress)
+    } else {
+      for (const { marker, motion } of motions) {
+        const position = L.latLng(interpolatePosition(motion, progress))
+        if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
+      }
     }
     updatePlayhead()
   }
 
   function updatePlayhead(): void {
-    time.dateTime = new Date(playbackTime).toISOString()
-    time.textContent = formatTime(playbackTime)
+    const minute = Math.floor(playbackTime / 60_000)
+    if (minute !== displayedMinute) {
+      displayedMinute = minute
+      time.dateTime = new Date(playbackTime).toISOString()
+      const label = formatTime(playbackTime)
+      time.textContent = label
+      scrubber.setAttribute('aria-valuetext', label)
+    }
     scrubber.value = String(playbackTime)
-    scrubber.setAttribute('aria-valuetext', formatTime(playbackTime))
     const bounds = stream.bounds
     if (!bounds) return
     controls.disabled = false
@@ -287,37 +317,26 @@ export function initTimelapsePage(): () => void {
   function startTicking(): void {
     if (!playing || buffering || document.hidden) return
     lastTick = performance.now()
-    lastPaint = -Infinity
+    nextPaint = lastTick
     animation = requestAnimationFrame(tick)
     maybePrefetch()
   }
 
-  function needsWindow(timestamp: number): boolean {
+  function maybePrefetch(neighbor = false): void {
     if (
+      (!playing && !neighbor) ||
+      buffering ||
+      prefetch ||
       !currentWindow ||
-      timestamp < currentWindow.start ||
-      timestamp >= currentWindow.end ||
-      !stream.hasChunk(timestamp)
+      !stream.bounds
     )
-      return true
-    const last = snapshots[snapshots.length - 1]
-    return (
-      !!last &&
-      timestamp > last.timestamp &&
-      timestamp < stream.bounds!.latest &&
-      currentWindow.end <= stream.bounds!.latest &&
-      !stream.hasChunk(currentWindow.end)
-    )
-  }
-
-  function maybePrefetch(): void {
-    if (!playing || buffering || prefetch || !currentWindow || !stream.bounds)
       return
-    const nextHour = currentWindow.end
-    const lead = Math.max(120_000, Number(speed.value) * 3000)
+    const lead = Math.max(120_000, Number(speed.value) * 10_000)
+    let nextHour = currentWindow.end
+    if (!neighbor && stream.hasChunk(nextHour)) nextHour += HOUR_MS
     if (
       nextHour > stream.bounds.latest ||
-      playbackTime < nextHour - lead ||
+      (!neighbor && playbackTime < nextHour - lead) ||
       stream.hasChunk(nextHour) ||
       failedPrefetch === nextHour
     )
@@ -343,6 +362,8 @@ export function initTimelapsePage(): () => void {
       })
       .finally(() => {
         if (prefetch === active) prefetch = null
+        if (!active.signal.aborted && failedPrefetch !== nextHour)
+          maybePrefetch()
       })
   }
 
@@ -353,14 +374,28 @@ export function initTimelapsePage(): () => void {
       playbackTime + (now - lastTick) * Number(speed.value)
     )
     lastTick = now
-    if (needsWindow(target)) {
+    if (
+      currentWindow &&
+      (target < currentWindow.start || target >= currentWindow.end) &&
+      stream.hasChunk(target)
+    ) {
+      currentWindow = stream.cachedWindow(target)
+      snapshots = currentWindow.snapshots
+      selectedIndex = -1
+    }
+    if (
+      !currentWindow ||
+      target < currentWindow.start ||
+      target >= currentWindow.end
+    ) {
       void loadAt(target, true)
       return
     }
     playbackTime = target
-    if (now - lastPaint >= 1000 / 30 || playbackTime >= stream.bounds.latest) {
+    if (now >= nextPaint || playbackTime >= stream.bounds.latest) {
       renderPlayback()
-      lastPaint = now
+      nextPaint +=
+        (Math.floor((now - nextPaint) / paintInterval) + 1) * paintInterval
       maybePrefetch()
     }
     if (playbackTime >= stream.bounds.latest) pause()
@@ -401,6 +436,8 @@ export function initTimelapsePage(): () => void {
       buffering = false
       renderPlayback(true)
       setStatus('')
+      if (!snapshots.some((snapshot) => snapshot.timestamp > playbackTime))
+        maybePrefetch(true)
       if (playbackTime >= bounds.latest) pause()
       startTicking()
     } catch (error) {
@@ -456,42 +493,17 @@ export function initTimelapsePage(): () => void {
     }
   }
 
-  async function step(direction: -1 | 1): Promise<void> {
-    cancelSeek()
-    pause()
-    request?.abort()
-    prefetch?.abort()
-    prefetch = null
-    const active = new AbortController()
-    request = active
-    buffering = true
-    retryTime = playbackTime
-    setStatus('Loading positions…')
-    try {
-      const target = await stream.adjacentTime(
-        playbackTime,
-        direction,
-        active.signal
-      )
-      if (!active.signal.aborted) await loadAt(target)
-    } catch (error) {
-      if (!active.signal.aborted) {
-        buffering = false
-        setStatus(
-          error instanceof Error
-            ? error.message
-            : 'Unable to load positions. Please retry.',
-          true
-        )
-      }
-    } finally {
-      if (request === active) request = null
-    }
-  }
-
   function seekTime(timestamp: number, immediate = false): void {
     if (!stream.bounds) return
     pause()
+    if (
+      buffering &&
+      request &&
+      !request.signal.aborted &&
+      retryTime === timestamp
+    )
+      return
+    const cached = stream.hasHistory(timestamp)
     request?.abort()
     prefetch?.abort()
     prefetch = null
@@ -500,16 +512,32 @@ export function initTimelapsePage(): () => void {
       stream.bounds.earliest,
       Math.min(stream.bounds.latest, timestamp)
     )
-    clearMarkers()
-    count.textContent = ''
     updatePlayhead()
-    setStatus('Loading positions…')
+    if (cached) {
+      const loaded = stream.cachedWindow(playbackTime)
+      currentWindow = loaded
+      snapshots = loaded.snapshots
+      selectedIndex = -1
+      buffering = false
+      renderPlayback(true)
+      setStatus('')
+      if (
+        immediate &&
+        !snapshots.some((frame) => frame.timestamp > playbackTime)
+      )
+        maybePrefetch(true)
+      return
+    } else {
+      clearMarkers()
+      count.textContent = ''
+      setStatus('Loading positions…')
+    }
     if (immediate) void loadAt(playbackTime)
     else
       seekTimer = setTimeout(() => {
         seekTimer = undefined
         void loadAt(playbackTime)
-      }, 200)
+      }, 75)
   }
 
   async function refreshLatest(): Promise<void> {
@@ -565,10 +593,10 @@ export function initTimelapsePage(): () => void {
     } else if (!buffering) startTicking()
   })
   listen(previous, 'click', () => {
-    void step(-1)
+    if (stream.bounds) seekTime(stream.bounds.earliest, true)
   })
   listen(next, 'click', () => {
-    void step(1)
+    if (stream.bounds) seekTime(stream.bounds.latest, true)
   })
   listen(scrubber, 'input', () => seekTime(Number(scrubber.value)))
   listen(scrubber, 'change', () => seekTime(Number(scrubber.value), true))
@@ -607,6 +635,7 @@ export function initTimelapsePage(): () => void {
     clearTimeout(seekTimer)
     clearInterval(refreshTimer)
     lifetime.abort()
+    accessibilityObserver.disconnect()
     map.remove()
   }
 }

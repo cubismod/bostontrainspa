@@ -10,9 +10,9 @@ const api = vi.hoisted(() => ({
   initialize: vi.fn(),
   windowAt: vi.fn(),
   hasChunk: vi.fn(),
+  hasHistory: vi.fn(),
   cachedWindow: vi.fn(),
   loadChunk: vi.fn(),
-  adjacentTime: vi.fn(),
   refreshLatest: vi.fn()
 }))
 vi.mock('./stream', () => ({
@@ -88,20 +88,9 @@ beforeEach(() => {
     .mockReset()
     .mockImplementation(async (timestamp: number) => windowFor(timestamp))
   api.hasChunk.mockReset().mockReturnValue(true)
+  api.hasHistory.mockReset().mockReturnValue(true)
   api.cachedWindow.mockReset().mockImplementation(windowFor)
   api.loadChunk.mockReset().mockResolvedValue(frames)
-  api.adjacentTime
-    .mockReset()
-    .mockImplementation(async (timestamp: number, direction: number) => {
-      const candidates = observations.filter((frame) =>
-        direction > 0
-          ? frame.timestamp > timestamp
-          : frame.timestamp < timestamp
-      )
-      return direction > 0
-        ? candidates[0]?.timestamp
-        : candidates[candidates.length - 1]?.timestamp
-    })
   api.refreshLatest.mockReset().mockResolvedValue(false)
   vi.stubGlobal(
     'fetch',
@@ -197,7 +186,9 @@ describe('streaming timelapse controls', () => {
       document.querySelector('.timelapse-popup')?.textContent
     ).not.toContain('Speed:')
     document.querySelector<HTMLElement>('.leaflet-popup-close-button')!.click()
-    button('next').click()
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.value = String(first + 600_000)
+    scrubber.dispatchEvent(new Event('change'))
     await settle()
     expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
       1
@@ -208,7 +199,43 @@ describe('streaming timelapse controls', () => {
     )
   })
 
+  it('jumps to the beginning and end of history', async () => {
+    dispose = initTimelapsePage()
+    await settle()
+    button('next').click()
+    expect(node<HTMLInputElement>('scrubber').value).toBe(
+      String(api.bounds!.latest)
+    )
+    button('previous').click()
+    expect(node<HTMLInputElement>('scrubber').value).toBe(String(first))
+  })
+
+  it('renders cached history immediately while scrubbing and waits to request uncached history', async () => {
+    dispose = initTimelapsePage()
+    await settle()
+    api.windowAt.mockClear()
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.value = String(first + 60_000)
+    scrubber.dispatchEvent(new Event('input'))
+    expect(api.cachedWindow).toHaveBeenCalledWith(first + 60_000)
+    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
+      2
+    )
+    expect(api.windowAt).not.toHaveBeenCalled()
+
+    api.hasHistory.mockReturnValue(false)
+    vi.useFakeTimers()
+    scrubber.value = String(first + HOUR_MS + 60_000)
+    scrubber.dispatchEvent(new Event('input'))
+    expect(node('status').textContent).toBe('Loading positions…')
+    expect(api.windowAt).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(75)
+    await settle()
+    expect(api.windowAt).toHaveBeenCalledOnce()
+  })
+
   it('debounces dragging and ignores a late response for an obsolete seek', async () => {
+    api.hasHistory.mockReturnValue(false)
     vi.useFakeTimers()
     dispose = initTimelapsePage()
     await settle()
@@ -244,6 +271,9 @@ describe('streaming timelapse controls', () => {
 
   it('buffers across an unloaded hour and resumes without advancing during the wait', async () => {
     api.bounds!.latest = first + 2 * HOUR_MS
+    api.hasChunk.mockImplementation(
+      (timestamp: number) => timestamp < first + HOUR_MS
+    )
     dispose = initTimelapsePage()
     await settle()
     let finishLoad!: (value: ReturnType<typeof windowFor>) => void

@@ -31,6 +31,13 @@ describe('vehicle interpolation', () => {
     expect(from.vehicles[0].geometry.coordinates).toEqual([-71.05, 42.36])
   })
 
+  it('animates a 90-second interval and holds across a missed observation', () => {
+    const from = frame(0, [vehicle('r1')])
+    const moved = [vehicle('r1', [-71.04, 42.35])]
+    expect(createVehicleMotions(from, frame(90_000, moved))).toHaveLength(1)
+    expect(createVehicleMotions(from, frame(180_000, moved))).toEqual([])
+  })
+
   it('holds disappearing vehicles and does not introduce newly appearing vehicles early', () => {
     expect(
       createVehicleMotions(

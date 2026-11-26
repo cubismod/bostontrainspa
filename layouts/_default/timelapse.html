@@ -4,13 +4,21 @@
 <main class="timelapse-page" aria-labelledby="timelapse-title">
   <h1 id="timelapse-title" class="sr-only">{{ .Title }}</h1>
   <div id="map" aria-label="Timelapse map"></div>
-  <div id="timelapse-notice" class="timelapse-status">
-    <p id="timelapse-status" role="status">Loading history…</p>
-    <button id="timelapse-retry" class="app-chrome-button" type="button" hidden>
-      Retry
-    </button>
-  </div>
   <section class="timelapse-dock" aria-label="Timelapse playback">
+    <div id="timelapse-notice" class="timelapse-status">
+      <span class="material-symbols-rounded" aria-hidden="true"
+        >hourglass_top</span
+      >
+      <p id="timelapse-status" role="status">Loading history…</p>
+      <button
+        id="timelapse-retry"
+        class="app-chrome-button"
+        type="button"
+        hidden
+      >
+        Retry
+      </button>
+    </div>
     <fieldset id="timelapse-playback" disabled>
       <legend class="sr-only">Playback</legend>
       <div class="timelapse-transport">
@@ -18,7 +26,7 @@
           id="timelapse-previous"
           class="app-chrome-button"
           type="button"
-          aria-label="Previous snapshot"
+          aria-label="Go to beginning"
         >
           <span class="material-symbols-rounded" aria-hidden="true"
             >skip_previous</span
@@ -41,7 +49,7 @@
           id="timelapse-next"
           class="app-chrome-button"
           type="button"
-          aria-label="Next snapshot"
+          aria-label="Go to end"
         >
           <span class="material-symbols-rounded" aria-hidden="true"
             >skip_next</span
