@@ -136,7 +136,7 @@ export function initTimelapsePage(): () => void {
     for (const text of [
       `Vehicle ${feature.id}`,
       formatTime(timestamp),
-      ...(feature.properties.speed !== undefined
+      ...((feature.properties.speed ?? 0) > 0
         ? [`Speed: ${feature.properties.speed} mph`]
         : [])
     ]) {

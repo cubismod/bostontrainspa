@@ -115,6 +115,11 @@ describe('timelapse playback', () => {
     )
     expect(button('previous').disabled).toBe(true)
     expect(document.getElementById('timelapse-route')).toBeNull()
+    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
+    expect(
+      document.querySelector('.timelapse-popup')?.textContent
+    ).not.toContain('Speed:')
+    document.querySelector<HTMLElement>('.leaflet-popup-close-button')!.click()
     button('next').click()
     expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
       1
