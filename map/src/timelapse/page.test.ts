@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import * as L from 'leaflet'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initTimelapsePage } from './page'
 import {
@@ -98,9 +99,82 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
+  document.documentElement.classList.remove('a11y-reduce-motion')
 })
 
 describe('timelapse playback', () => {
+  it('smoothly moves between minute samples and preserves position through pause, resume and seeking', async () => {
+    history.mockResolvedValueOnce([
+      frames[0],
+      { ...frames[1], timestamp: first + 60_000 },
+      { ...frames[2], timestamp: first + 120_000 }
+    ])
+    dispose = initTimelapsePage()
+    await settle()
+    const originalMarker = document.querySelector('.timelapse-vehicle-marker')
+    const positions = vi.spyOn(L.Marker.prototype, 'setLatLng')
+    node<HTMLSelectElement>('speed').value = '60'
+    button('play').click()
+    tick(500)
+    const halfway = positions.mock.lastCall![0] as L.LatLng
+    expect(halfway.lat).toBeCloseTo(42.355)
+    expect(halfway.lng).toBeCloseTo(-71.045)
+    expect(Number(node<HTMLInputElement>('scrubber').value)).toBe(
+      first + 30_000
+    )
+    expect(document.querySelector('.timelapse-vehicle-marker')).toBe(
+      originalMarker
+    )
+    button('play').click()
+    positions.mockClear()
+    tick(750)
+    expect(positions).not.toHaveBeenCalled()
+    vi.mocked(performance.now).mockReturnValue(500)
+    button('play').click()
+    tick(750)
+    expect((positions.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.3525)
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.value = String(first)
+    scrubber.dispatchEvent(new Event('input'))
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    expect(positions).toHaveBeenCalledWith([42.36, -71.05])
+    button('play').click()
+    tick(1500)
+    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
+      1
+    )
+    tick(2500)
+    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
+      0
+    )
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+  })
+
+  it('keeps positions discrete when reduced motion is enabled', async () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn()
+        }) as unknown as MediaQueryList
+    )
+    history.mockResolvedValueOnce([
+      frames[0],
+      { ...frames[1], timestamp: first + 60_000 }
+    ])
+    dispose = initTimelapsePage()
+    await settle()
+    const positions = vi.spyOn(L.Marker.prototype, 'setLatLng')
+    node<HTMLSelectElement>('speed').value = '60'
+    button('play').click()
+    tick(500)
+    expect(positions).not.toHaveBeenCalled()
+    tick(1000)
+    expect(positions.mock.lastCall![0]).toEqual([42.35, -71.04])
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+  })
+
   it('starts paused, shows all vehicles and reconciles disappearing vehicles', async () => {
     dispose = initTimelapsePage()
     await settle()

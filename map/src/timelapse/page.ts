@@ -11,6 +11,12 @@ import {
   return_colors
 } from '../utils'
 import type { VehicleFeature } from '../types'
+import { prefersReducedMotion } from '../accessibility'
+import {
+  createVehicleMotions,
+  interpolatePosition,
+  type VehicleMotion
+} from './interpolation'
 import {
   HISTORY_DAYS,
   HOUR_MS,
@@ -51,9 +57,15 @@ export function initTimelapsePage(): () => void {
   let playing = false
   let animation = 0
   let lastTick = 0
+  let lastPaint = -Infinity
+  let motions: { marker: L.Marker; motion: VehicleMotion }[] = []
   let disposed = false
   let earliestStart: number | null = null
   const markers = new Map<string, L.Marker>()
+  const popupObservations = new Map<
+    string,
+    { feature: VehicleFeature; timestamp: number }
+  >()
   const dateFormat = new Intl.DateTimeFormat(undefined, {
     month: 'short',
     day: 'numeric',
@@ -62,8 +74,7 @@ export function initTimelapsePage(): () => void {
     timeZoneName: 'short'
   })
   const formatTime = (timestamp: number) => dateFormat.format(timestamp)
-  const reducedMotion =
-    document.documentElement.classList.contains('a11y-reduce-motion')
+  const reducedMotion = prefersReducedMotion()
   const map = L.map('map', {
     preferCanvas: true,
     zoomAnimation: !reducedMotion,
@@ -147,61 +158,101 @@ export function initTimelapsePage(): () => void {
     return content
   }
 
-  function renderFrame(index: number): void {
+  function renderFrame(index: number, force = false): void {
     if (index < 0 || !snapshots[index]) return
     const changed = index !== selectedIndex
     selectedIndex = index
-    if (!changed) return
+    if (!changed && !force) return
     const snapshot = snapshots[index]
     const visible = snapshot.vehicles
     const present = new Set<string>()
     for (const feature of visible) {
       const id = String(feature.id)
       present.add(id)
+      popupObservations.set(id, { feature, timestamp: snapshot.timestamp })
       const [lng, lat] = feature.geometry.coordinates
-      const dot = document.createElement('span')
-      dot.className = 'timelapse-vehicle-dot'
-      dot.style.backgroundColor = getRouteBadgeColor(
-        feature.properties.route || ''
-      )
-      dot.setAttribute('aria-hidden', 'true')
-      const icon = L.divIcon({
-        className: 'timelapse-vehicle-marker',
-        html: dot,
-        iconSize: [14, 14],
-        iconAnchor: [7, 7]
-      })
       let marker = markers.get(id)
       if (!marker) {
+        const dot = document.createElement('span')
+        dot.className = 'timelapse-vehicle-dot'
+        dot.style.backgroundColor = getRouteBadgeColor(
+          feature.properties.route || ''
+        )
+        dot.setAttribute('aria-hidden', 'true')
+        const icon = L.divIcon({
+          className: 'timelapse-vehicle-marker',
+          html: dot,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7]
+        })
         marker = L.marker([lat, lng], {
           icon,
           title: `${getRouteDisplayName(feature.properties.route || '')} · Vehicle ${id}`
         })
-          .bindPopup(popup(feature, snapshot.timestamp))
+          .bindPopup(() => {
+            const observation = popupObservations.get(id)
+            return observation
+              ? popup(observation.feature, observation.timestamp)
+              : ''
+          })
           .addTo(vehicleLayer)
         markers.set(id, marker)
       } else {
         marker.setLatLng([lat, lng])
-        marker.setIcon(icon)
-        marker.setPopupContent(popup(feature, snapshot.timestamp))
+        const node = marker.getElement()
+        const title = `${getRouteDisplayName(feature.properties.route || '')} · Vehicle ${id}`
+        if (marker.options.title !== title) {
+          marker.options.title = title
+          if (node) node.title = title
+          const dot = node?.querySelector<HTMLElement>('.timelapse-vehicle-dot')
+          if (dot)
+            dot.style.backgroundColor = getRouteBadgeColor(
+              feature.properties.route || ''
+            )
+        }
+        if (marker.isPopupOpen()) marker.getPopup()?.update()
       }
     }
     for (const [id, marker] of markers) {
       if (!present.has(id)) {
         vehicleLayer.removeLayer(marker)
         markers.delete(id)
+        popupObservations.delete(id)
       }
     }
-    time.dateTime = new Date(snapshot.timestamp).toISOString()
-    time.textContent = formatTime(snapshot.timestamp)
-    count.textContent = `${visible.length} vehicles · ${snapshots.length} ${snapshots.length === 1 ? 'snapshot' : 'snapshots'}`
-    scrubber.value = String(snapshot.timestamp)
-    scrubber.setAttribute(
-      'aria-valuetext',
-      `${formatTime(snapshot.timestamp)}, snapshot ${index + 1} of ${snapshots.length}`
+    motions = createVehicleMotions(snapshot, snapshots[index + 1]).flatMap(
+      (motion) => {
+        const marker = markers.get(motion.id)
+        return marker ? [{ marker, motion }] : []
+      }
     )
+    count.textContent = `${visible.length} vehicles · ${snapshots.length} ${snapshots.length === 1 ? 'snapshot' : 'snapshots'}`
     previous.disabled = index === 0
     next.disabled = index === snapshots.length - 1
+  }
+
+  function renderPlayback(force = false): void {
+    const index = snapshotIndexAt(snapshots, playbackTime)
+    renderFrame(index, force)
+    const snapshot = snapshots[index]
+    if (!snapshot) return
+    const next = snapshots[index + 1]
+    const progress =
+      !prefersReducedMotion() && next
+        ? (playbackTime - snapshot.timestamp) /
+          (next.timestamp - snapshot.timestamp)
+        : 0
+    for (const { marker, motion } of motions) {
+      const position = L.latLng(interpolatePosition(motion, progress))
+      if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
+    }
+    time.dateTime = new Date(playbackTime).toISOString()
+    time.textContent = formatTime(playbackTime)
+    scrubber.value = String(playbackTime)
+    scrubber.setAttribute(
+      'aria-valuetext',
+      `${formatTime(playbackTime)}, snapshot ${index + 1} of ${snapshots.length}`
+    )
   }
 
   function tick(now: number): void {
@@ -212,16 +263,29 @@ export function initTimelapsePage(): () => void {
       playbackTime + (now - lastTick) * Number(speed.value)
     )
     lastTick = now
-    renderFrame(snapshotIndexAt(snapshots, playbackTime))
+    // Paint at most 30 times per second, jumping directly to the current pair
+    // when playback speed or a slow frame skips intermediate snapshots.
+    if (now - lastPaint >= 1000 / 30 || playbackTime >= end) {
+      renderPlayback()
+      lastPaint = now
+    }
     if (playbackTime >= end) pause()
     else animation = requestAnimationFrame(tick)
   }
 
   function seek(index: number): void {
-    pause()
     if (!snapshots[index]) return
-    playbackTime = snapshots[index].timestamp
-    renderFrame(index)
+    seekTime(snapshots[index].timestamp)
+  }
+
+  function seekTime(timestamp: number): void {
+    pause()
+    if (!snapshots.length) return
+    playbackTime = Math.max(
+      snapshots[0].timestamp,
+      Math.min(snapshots[snapshots.length - 1].timestamp, timestamp)
+    )
+    renderPlayback(true)
   }
 
   function resetFrames(): void {
@@ -229,6 +293,8 @@ export function initTimelapsePage(): () => void {
     selectedIndex = -1
     vehicleLayer.clearLayers()
     markers.clear()
+    popupObservations.clear()
+    motions = []
     controls.disabled = true
     scrubber.value = scrubber.min = scrubber.max = '0'
     scrubber.removeAttribute('aria-valuetext')
@@ -387,13 +453,12 @@ export function initTimelapsePage(): () => void {
     playIcon.textContent = 'pause'
     play.setAttribute('aria-label', 'Pause')
     lastTick = performance.now()
+    lastPaint = -Infinity
     animation = requestAnimationFrame(tick)
   })
   listen(previous, 'click', () => seek(selectedIndex - 1))
   listen(next, 'click', () => seek(selectedIndex + 1))
-  listen(scrubber, 'input', () =>
-    seek(snapshotIndexAt(snapshots, Number(scrubber.value)))
-  )
+  listen(scrubber, 'input', () => seekTime(Number(scrubber.value)))
   listen(speed, 'change', () => {
     lastTick = performance.now()
   })
