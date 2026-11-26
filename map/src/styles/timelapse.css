@@ -68,15 +68,18 @@
 }
 
 #timelapse-speed {
-  min-width: 0;
-  max-width: 4.5rem;
+  width: 5rem;
+  flex: 0 0 5rem;
   min-height: 44px;
   border: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.35);
   border-radius: var(--app-control-radius);
   background: var(--app-theme-surface);
   color: var(--app-theme-foreground);
   color-scheme: dark;
-  padding: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  text-align: center;
+  text-align-last: center;
+  line-height: normal;
   font-size: 0.75rem;
 }
 
