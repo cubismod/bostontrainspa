@@ -282,16 +282,16 @@ describe('streaming timelapse controls', () => {
     await settle()
     const originalMarker = document.querySelector('.timelapse-vehicle-marker')
     const positions = vi.spyOn(L.Marker.prototype, 'setLatLng')
-    node<HTMLSelectElement>('speed').value = '60'
+    node<HTMLSelectElement>('speed').value = '300'
     button('play').click()
-    tick(500)
+    tick(100)
     expect((positions.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.355)
     expect(document.querySelector('.timelapse-vehicle-marker')).toBe(
       originalMarker
     )
     button('play').click()
     positions.mockClear()
-    tick(750)
+    tick(150)
     expect(positions).not.toHaveBeenCalled()
     const scrubber = node<HTMLInputElement>('scrubber')
     scrubber.value = String(first)
@@ -300,7 +300,7 @@ describe('streaming timelapse controls', () => {
     expect(Number(scrubber.value)).toBe(first)
     expect(button('play').getAttribute('aria-label')).toBe('Play')
     button('play').click()
-    tick(2000)
+    tick(400)
     expect(button('play').getAttribute('aria-label')).toBe('Play')
     expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
       0
@@ -321,11 +321,11 @@ describe('streaming timelapse controls', () => {
     dispose = initTimelapsePage()
     await settle()
     const positions = vi.spyOn(L.Marker.prototype, 'setLatLng')
-    node<HTMLSelectElement>('speed').value = '60'
+    node<HTMLSelectElement>('speed').value = '300'
     button('play').click()
-    tick(500)
+    tick(100)
     expect(positions).not.toHaveBeenCalled()
-    tick(1000)
+    tick(200)
     expect(positions.mock.lastCall![0]).toEqual([42.35, -71.04])
   })
 
