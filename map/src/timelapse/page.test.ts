@@ -15,7 +15,8 @@ const api = vi.hoisted(() => ({
   loadChunk: vi.fn(),
   refreshLatest: vi.fn()
 }))
-vi.mock('./stream', () => ({
+vi.mock('./stream', async (original) => ({
+  ...(await original<typeof import('./stream')>()),
   HistoryStream: vi.fn(function () {
     return api
   })
@@ -273,6 +274,7 @@ describe('streaming timelapse controls', () => {
     const scrubber = node<HTMLInputElement>('scrubber')
     scrubber.value = String(first + 60_000)
     scrubber.dispatchEvent(new Event('input'))
+    tick(0)
     expect(api.cachedWindow).toHaveBeenCalledWith(first + 60_000)
     expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
       2
@@ -290,7 +292,7 @@ describe('streaming timelapse controls', () => {
     expect(api.windowAt).toHaveBeenCalledOnce()
   })
 
-  it('debounces dragging and ignores a late response for an obsolete seek', async () => {
+  it('debounces dragging and reuses the active hour for the latest selected time', async () => {
     api.hasHistory.mockReturnValue(false)
     vi.useFakeTimers()
     dispose = initTimelapsePage()
@@ -314,14 +316,58 @@ describe('streaming timelapse controls', () => {
     scrubber.value = String(first + 600_000)
     scrubber.dispatchEvent(new Event('change'))
     await settle()
-    expect(api.windowAt.mock.calls[1][1].aborted).toBe(true)
-    finishOld({ ...windowFor(), snapshots: [] })
+    expect(api.windowAt.mock.calls[1][1].aborted).toBe(false)
+    finishOld(windowFor())
     await settle()
     expect(node<HTMLTimeElement>('time').dateTime).toBe(
       new Date(first + 600_000).toISOString()
     )
     expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
       1
+    )
+  })
+
+  it('paints only the latest cached input per animation frame', async () => {
+    dispose = initTimelapsePage()
+    await settle()
+    api.cachedWindow.mockClear()
+    const scrubber = node<HTMLInputElement>('scrubber')
+    for (const offset of [60_000, 120_000, 180_000]) {
+      scrubber.value = String(first + offset)
+      scrubber.dispatchEvent(new Event('input'))
+    }
+    expect(api.cachedWindow).not.toHaveBeenCalled()
+    tick(16)
+    expect(api.cachedWindow).toHaveBeenCalledOnce()
+    expect(api.cachedWindow).toHaveBeenCalledWith(first + 180_000)
+  })
+
+  it('ignores a delayed download after seeking to another hour', async () => {
+    api.bounds!.latest = first + 3 * HOUR_MS
+    dispose = initTimelapsePage()
+    await settle()
+    api.hasHistory.mockReturnValue(false)
+    let finishOld!: (value: ReturnType<typeof windowFor>) => void
+    api.windowAt.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishOld = resolve
+        })
+    )
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.value = String(first + 60_000)
+    scrubber.dispatchEvent(new Event('change'))
+    const oldSignal = api.windowAt.mock.lastCall![1] as AbortSignal
+    const target = first + HOUR_MS + 600_000
+    scrubber.value = String(target)
+    scrubber.dispatchEvent(new Event('change'))
+    await settle()
+    expect(oldSignal.aborted).toBe(true)
+    finishOld({ ...windowFor(), snapshots: [] })
+    await settle()
+    expect(scrubber.value).toBe(String(target))
+    expect(node<HTMLTimeElement>('time').dateTime).toBe(
+      new Date(target).toISOString()
     )
   })
 

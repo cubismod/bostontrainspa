@@ -18,7 +18,7 @@ import {
   type VehicleMotion
 } from './interpolation'
 import { HOUR_MS, snapshotIndexAt, type Snapshot } from './history'
-import { HistoryStream, type HistoryWindow } from './stream'
+import { HistoryStream, historyHour, type HistoryWindow } from './stream'
 
 export function initTimelapsePage(): () => void {
   initStandalonePage()
@@ -67,6 +67,9 @@ export function initTimelapsePage(): () => void {
   let failedPrefetch: number | null = null
   let seekTimer: ReturnType<typeof setTimeout> | undefined
   let retryTime: number | null = null
+  let seekAnimation = 0
+  let seekTarget: number | null = null
+  let activeSeekHour: number | null = null
   const markers = new Map<string, L.Marker>()
   const popupObservations = new Map<
     string,
@@ -420,6 +423,8 @@ export function initTimelapsePage(): () => void {
   function cancelSeek(): void {
     clearTimeout(seekTimer)
     seekTimer = undefined
+    cancelAnimationFrame(seekAnimation)
+    seekAnimation = 0
   }
 
   function startTicking(): void {
@@ -520,7 +525,6 @@ export function initTimelapsePage(): () => void {
       pause()
       prefetch?.abort()
       prefetch = null
-      clearMarkers()
     }
     const active = new AbortController()
     request = active
@@ -528,6 +532,8 @@ export function initTimelapsePage(): () => void {
     failedPrefetch = null
     const target = Math.max(bounds.earliest, Math.min(bounds.latest, timestamp))
     retryTime = target
+    activeSeekHour = resume ? null : historyHour(target)
+    seekTarget = resume ? null : target
     if (!resume) {
       playbackTime = target
       count.textContent = ''
@@ -535,13 +541,16 @@ export function initTimelapsePage(): () => void {
     }
     setStatus(resume ? 'Buffering…' : 'Loading positions…')
     try {
-      const loaded = await stream.windowAt(target, active.signal)
+      let loaded = await stream.windowAt(target, active.signal)
+      if (!resume && seekTarget !== null && seekTarget !== target)
+        loaded = await stream.windowAt(seekTarget, active.signal)
       if (active.signal.aborted) return
       currentWindow = loaded
       snapshots = loaded.snapshots
       selectedIndex = -1
-      playbackTime = target
+      playbackTime = seekTarget ?? target
       buffering = false
+      controls.removeAttribute('data-seeking')
       renderPlayback(true)
       setStatus('')
       if (!snapshots.some((snapshot) => snapshot.timestamp > playbackTime))
@@ -559,7 +568,11 @@ export function initTimelapsePage(): () => void {
         true
       )
     } finally {
-      if (request === active) request = null
+      if (request === active) {
+        request = null
+        activeSeekHour = null
+        seekTarget = null
+      }
     }
   }
 
@@ -601,45 +614,61 @@ export function initTimelapsePage(): () => void {
     }
   }
 
+  function paintCachedSeek(): void {
+    seekAnimation = 0
+    const loaded = stream.cachedWindow(playbackTime)
+    const previous = snapshots[selectedIndex]
+    const following = snapshots[selectedIndex + 1]
+    currentWindow = loaded
+    snapshots = loaded.snapshots
+    const index = snapshotIndexAt(snapshots, playbackTime)
+    const samePair =
+      previous === snapshots[index] && following === snapshots[index + 1]
+    selectedIndex = samePair ? index : -1
+    renderPlayback()
+  }
+
   function seekTime(timestamp: number, immediate = false): void {
     if (!stream.bounds) return
     pause()
-    if (
-      buffering &&
-      request &&
-      !request.signal.aborted &&
-      retryTime === timestamp
-    )
-      return
-    const cached = stream.hasHistory(timestamp)
-    request?.abort()
-    prefetch?.abort()
-    prefetch = null
     cancelSeek()
     playbackTime = Math.max(
       stream.bounds.earliest,
       Math.min(stream.bounds.latest, timestamp)
     )
     updatePlayhead()
-    if (cached) {
-      const loaded = stream.cachedWindow(playbackTime)
-      currentWindow = loaded
-      snapshots = loaded.snapshots
-      selectedIndex = -1
-      buffering = false
-      renderPlayback(true)
-      setStatus('')
-      if (
-        immediate &&
-        !snapshots.some((frame) => frame.timestamp > playbackTime)
-      )
-        maybePrefetch(true)
+    // Keep a useful download alive as the user moves within its hour.
+    if (
+      request &&
+      !request.signal.aborted &&
+      activeSeekHour === historyHour(playbackTime)
+    ) {
+      seekTarget = playbackTime
+      retryTime = playbackTime
       return
-    } else {
-      clearMarkers()
-      count.textContent = ''
-      setStatus('Loading positions…')
     }
+    request?.abort()
+    activeSeekHour = null
+    seekTarget = null
+    prefetch?.abort()
+    prefetch = null
+    if (stream.hasHistory(playbackTime)) {
+      buffering = false
+      controls.removeAttribute('data-seeking')
+      setStatus('')
+      if (immediate) {
+        paintCachedSeek()
+        if (!snapshots.some((frame) => frame.timestamp > playbackTime))
+          maybePrefetch(true)
+      } else {
+        seekAnimation = requestAnimationFrame(paintCachedSeek)
+      }
+      return
+    }
+    controls.setAttribute('data-seeking', 'true')
+    map.closePopup()
+    count.textContent = ''
+    setStatus('Loading positions…')
     if (immediate) void loadAt(playbackTime)
     else
       seekTimer = setTimeout(() => {
@@ -687,6 +716,10 @@ export function initTimelapsePage(): () => void {
     }
     if (!stream.bounds || stream.bounds.latest === stream.bounds.earliest)
       return
+    if (seekAnimation) {
+      cancelAnimationFrame(seekAnimation)
+      paintCachedSeek()
+    }
     playing = true
     playIcon.textContent = 'pause'
     play.setAttribute('aria-label', 'Pause')
@@ -707,6 +740,7 @@ export function initTimelapsePage(): () => void {
     if (stream.bounds) seekTime(stream.bounds.latest, true)
   })
   listen(scrubber, 'pointerdown', () => {
+    pause()
     draggingScrubber = true
     showRangeGuide()
   })
@@ -746,7 +780,7 @@ export function initTimelapsePage(): () => void {
     pause()
     request?.abort()
     prefetch?.abort()
-    clearTimeout(seekTimer)
+    cancelSeek()
     clearTimeout(rangeTimer)
   })
   const refreshTimer = setInterval(() => {
@@ -760,7 +794,7 @@ export function initTimelapsePage(): () => void {
     pause()
     request?.abort()
     prefetch?.abort()
-    clearTimeout(seekTimer)
+    cancelSeek()
     clearTimeout(rangeTimer)
     clearInterval(refreshTimer)
     lifetime.abort()

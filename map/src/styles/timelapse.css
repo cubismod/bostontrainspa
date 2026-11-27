@@ -310,3 +310,9 @@
   border-radius: 50%;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
 }
+
+.timelapse-page:has(#timelapse-playback[data-seeking='true'])
+  .timelapse-vehicle-marker {
+  opacity: 0.25;
+  pointer-events: none;
+}
