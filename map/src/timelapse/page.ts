@@ -17,8 +17,13 @@ import {
   interpolatePosition,
   type VehicleMotion
 } from './interpolation'
-import { HOUR_MS, snapshotIndexAt, type Snapshot } from './history'
-import { HistoryStream, historyHour, type HistoryWindow } from './stream'
+import {
+  HOUR_MS,
+  HISTORY_CHUNK_MS,
+  snapshotIndexAt,
+  type Snapshot
+} from './history'
+import { HistoryStream, historyChunkStart, type HistoryWindow } from './stream'
 
 export function initTimelapsePage(): () => void {
   initStandalonePage()
@@ -69,7 +74,7 @@ export function initTimelapsePage(): () => void {
   let retryTime: number | null = null
   let seekAnimation = 0
   let seekTarget: number | null = null
-  let activeSeekHour: number | null = null
+  let activeSeekChunk: number | null = null
   const markers = new Map<string, L.Marker>()
   const popupObservations = new Map<
     string,
@@ -445,20 +450,20 @@ export function initTimelapsePage(): () => void {
     )
       return
     const lead = 90 * 60_000
-    let nextHour = currentWindow.end
-    if (!neighbor && stream.hasChunk(nextHour)) nextHour += HOUR_MS
+    let nextChunk = currentWindow.end
+    if (!neighbor && stream.hasChunk(nextChunk)) nextChunk += HISTORY_CHUNK_MS
     if (
-      nextHour > stream.bounds.latest ||
-      (!neighbor && playbackTime < nextHour - lead) ||
-      stream.hasChunk(nextHour) ||
-      failedPrefetch === nextHour
+      nextChunk > stream.bounds.latest ||
+      (!neighbor && playbackTime < nextChunk - lead) ||
+      stream.hasChunk(nextChunk) ||
+      failedPrefetch === nextChunk
     )
       return
     const active = new AbortController()
     prefetch = active
     const start = currentWindow.start
     void stream
-      .loadChunk(nextHour, active.signal, { background: true })
+      .loadChunk(nextChunk, active.signal, { background: true })
       .then(() => {
         if (
           active.signal.aborted ||
@@ -471,11 +476,11 @@ export function initTimelapsePage(): () => void {
         renderPlayback(true)
       })
       .catch(() => {
-        if (!active.signal.aborted) failedPrefetch = nextHour
+        if (!active.signal.aborted) failedPrefetch = nextChunk
       })
       .finally(() => {
         if (prefetch === active) prefetch = null
-        if (!active.signal.aborted && failedPrefetch !== nextHour)
+        if (!active.signal.aborted && failedPrefetch !== nextChunk)
           maybePrefetch()
       })
   }
@@ -532,7 +537,7 @@ export function initTimelapsePage(): () => void {
     failedPrefetch = null
     const target = Math.max(bounds.earliest, Math.min(bounds.latest, timestamp))
     retryTime = target
-    activeSeekHour = resume ? null : historyHour(target)
+    activeSeekChunk = resume ? null : historyChunkStart(target)
     seekTarget = resume ? null : target
     if (!resume) {
       playbackTime = target
@@ -570,7 +575,7 @@ export function initTimelapsePage(): () => void {
     } finally {
       if (request === active) {
         request = null
-        activeSeekHour = null
+        activeSeekChunk = null
         seekTarget = null
       }
     }
@@ -637,18 +642,18 @@ export function initTimelapsePage(): () => void {
       Math.min(stream.bounds.latest, timestamp)
     )
     updatePlayhead()
-    // Keep a useful download alive as the user moves within its hour.
+    // Keep a useful download alive as the user moves within its chunk.
     if (
       request &&
       !request.signal.aborted &&
-      activeSeekHour === historyHour(playbackTime)
+      activeSeekChunk === historyChunkStart(playbackTime)
     ) {
       seekTarget = playbackTime
       retryTime = playbackTime
       return
     }
     request?.abort()
-    activeSeekHour = null
+    activeSeekChunk = null
     seekTarget = null
     prefetch?.abort()
     prefetch = null

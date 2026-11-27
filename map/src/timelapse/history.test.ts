@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   HOUR_MS,
-  hourlyRanges,
+  HISTORY_CHUNK_MS,
+  historyRanges,
   loadEarliestTimestamp,
   loadLatestTimestamp,
   loadHistory,
@@ -102,16 +103,15 @@ it('reads the uncached latest endpoint with fractional seconds and supports empt
   ).resolves.toBeNull()
 })
 
-describe('hourly history requests', () => {
+describe('90-minute history requests', () => {
   it('splits a partial multi-hour range into adjacent inclusive/exclusive intervals', () => {
-    expect(hourlyRanges(start, start + 2.5 * HOUR_MS)).toEqual([
-      [start, start + HOUR_MS],
-      [start + HOUR_MS, start + 2 * HOUR_MS],
-      [start + 2 * HOUR_MS, start + 2.5 * HOUR_MS]
+    expect(historyRanges(start, start + 2.5 * HOUR_MS)).toEqual([
+      [start, start + HISTORY_CHUNK_MS],
+      [start + HISTORY_CHUNK_MS, start + 2.5 * HOUR_MS]
     ])
-    expect(() => hourlyRanges(start, start)).toThrow()
-    expect(() => hourlyRanges(NaN, start)).toThrow()
-    expect(() => hourlyRanges(start, start + 121 * HOUR_MS)).toThrow()
+    expect(() => historyRanges(start, start)).toThrow()
+    expect(() => historyRanges(NaN, start)).toThrow()
+    expect(() => historyRanges(start, start + 121 * HOUR_MS)).toThrow()
   })
 
   it('sorts snapshots, enforces boundaries, preserves empty frames and drops invalid points', async () => {
@@ -127,7 +127,7 @@ describe('hourly history requests', () => {
             },
             { timestamp: new Date(start).toISOString(), vehicles: {} },
             {
-              timestamp: new Date(start + HOUR_MS).toISOString(),
+              timestamp: new Date(start + HISTORY_CHUNK_MS).toISOString(),
               vehicles: { boundary: vehicle() }
             },
             { timestamp: 'bad', vehicles: {} }
@@ -139,7 +139,7 @@ describe('hourly history requests', () => {
         json: async () => ({
           snapshots: [
             {
-              timestamp: new Date(start + HOUR_MS).toISOString(),
+              timestamp: new Date(start + HISTORY_CHUNK_MS).toISOString(),
               vehicles: {
                 v1: vehicle({ properties: { route: 'Red', speed: null } }),
                 invalid: vehicle({
@@ -166,13 +166,14 @@ describe('hourly history requests', () => {
     const urls = fetcher.mock.calls.map(([url]) => url as URL)
     expect(urls[0].pathname).toBe('/historical/vehicles')
     expect(urls[0].searchParams.get('start')).toBe('2026-11-25T12:00:00.000Z')
+    expect(urls[0].searchParams.get('end')).toBe('2026-11-25T13:30:00.000Z')
     expect(urls[0].searchParams.get('end')).toBe(
       urls[1].searchParams.get('start')
     )
     expect(result.map((frame) => frame.timestamp)).toEqual([
       start,
       start + 600_000,
-      start + HOUR_MS
+      start + HISTORY_CHUNK_MS
     ])
     expect(result[0].vehicles).toEqual([])
     expect(result[1].vehicles[0].properties.speed).toBe(0)
@@ -182,7 +183,7 @@ describe('hourly history requests', () => {
     expect(progress).toHaveBeenLastCalledWith(2, 2)
   })
 
-  it('fails on an hourly error rather than returning a partial timelapse', async () => {
+  it('fails on an chunk error rather than returning a partial timelapse', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({ ok: false, status: 422 })

@@ -1,5 +1,5 @@
 import {
-  HOUR_MS,
+  HISTORY_CHUNK_MS,
   loadEarliestTimestamp,
   loadLatestTimestamp,
   loadHistory,
@@ -17,8 +17,8 @@ export interface HistoryWindow {
   snapshots: Snapshot[]
 }
 
-export const historyHour = (timestamp: number): number =>
-  Math.floor(timestamp / HOUR_MS) * HOUR_MS
+export const historyChunkStart = (timestamp: number): number =>
+  Math.floor(timestamp / HISTORY_CHUNK_MS) * HISTORY_CHUNK_MS
 
 function waitForRequestSlot(ms: number, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted()
@@ -36,7 +36,7 @@ function waitForRequestSlot(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-/** A serial, paced loader with a bounded cache of complete UTC-hour chunks. */
+/** A serial, paced loader with a bounded cache of complete 90-minute chunks. */
 export class HistoryStream {
   bounds: HistoryBounds | null = null
   private cache = new Map<number, Snapshot[]>()
@@ -55,7 +55,7 @@ export class HistoryStream {
   }
 
   hasChunk(timestamp: number): boolean {
-    return this.cache.has(historyHour(timestamp))
+    return this.cache.has(historyChunkStart(timestamp))
   }
 
   loadChunk(
@@ -63,7 +63,7 @@ export class HistoryStream {
     signal: AbortSignal,
     options: { background?: boolean } = {}
   ): Promise<Snapshot[]> {
-    const key = historyHour(timestamp)
+    const key = historyChunkStart(timestamp)
     const combined = AbortSignal.any([signal, this.lifetime])
     const getCached = () => {
       const data = this.cache.get(key)
@@ -88,7 +88,7 @@ export class HistoryStream {
         combined
       )
       combined.throwIfAborted()
-      const end = Math.min(key + HOUR_MS, this.latestExclusive)
+      const end = Math.min(key + HISTORY_CHUNK_MS, this.latestExclusive)
       if (end <= key) return []
       this.lastRequest = this.now()
       const data = await loadHistory(
@@ -132,21 +132,21 @@ export class HistoryStream {
   }
 
   cachedWindow(timestamp: number): HistoryWindow {
-    const start = historyHour(timestamp)
-    const snapshots = [-HOUR_MS, 0, HOUR_MS].flatMap(
+    const start = historyChunkStart(timestamp)
+    const snapshots = [-HISTORY_CHUNK_MS, 0, HISTORY_CHUNK_MS].flatMap(
       (offset) => this.cache.get(start + offset) ?? []
     )
-    return { start, end: start + HOUR_MS, snapshots }
+    return { start, end: start + HISTORY_CHUNK_MS, snapshots }
   }
 
   hasHistory(timestamp: number): boolean {
-    const key = historyHour(timestamp)
+    const key = historyChunkStart(timestamp)
     const current = this.cache.get(key)
     return (
       !!this.bounds &&
       !!current &&
-      (this.cache.has(key - HOUR_MS) ||
-        key === historyHour(this.bounds.earliest) ||
+      (this.cache.has(key - HISTORY_CHUNK_MS) ||
+        key === historyChunkStart(this.bounds.earliest) ||
         (current.length > 0 && current[0].timestamp <= timestamp))
     )
   }
@@ -155,14 +155,14 @@ export class HistoryStream {
     timestamp: number,
     signal: AbortSignal
   ): Promise<HistoryWindow> {
-    const key = historyHour(timestamp)
+    const key = historyChunkStart(timestamp)
     const current = await this.loadChunk(key, signal)
     if (
       this.bounds &&
-      key > historyHour(this.bounds.earliest) &&
+      key > historyChunkStart(this.bounds.earliest) &&
       !current.some((snapshot) => snapshot.timestamp <= timestamp)
     ) {
-      await this.loadChunk(key - HOUR_MS, signal)
+      await this.loadChunk(key - HISTORY_CHUNK_MS, signal)
     }
     signal.throwIfAborted()
     return this.cachedWindow(timestamp)
@@ -180,7 +180,7 @@ export class HistoryStream {
       Math.floor(latest / 1000) * 1000 <= this.bounds.latest
     )
       return false
-    this.cache.delete(historyHour(this.bounds.latest))
+    this.cache.delete(historyChunkStart(this.bounds.latest))
     this.latestExclusive = Math.floor(latest / 1000) * 1000 + 1000
     this.bounds = { ...this.bounds, latest: Math.floor(latest / 1000) * 1000 }
     return true

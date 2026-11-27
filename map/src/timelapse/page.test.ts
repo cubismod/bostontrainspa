@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import * as L from 'leaflet'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initTimelapsePage } from './page'
-import { HOUR_MS, type Snapshot } from './history'
+import { HOUR_MS, HISTORY_CHUNK_MS, type Snapshot } from './history'
 
 const api = vi.hoisted(() => ({
   bounds: null as { earliest: number; latest: number } | null,
@@ -56,8 +56,10 @@ const frames: Snapshot[] = [
 ]
 let observations: Snapshot[]
 const windowFor = (timestamp = first) => ({
-  start: Math.floor(timestamp / HOUR_MS) * HOUR_MS,
-  end: Math.floor(timestamp / HOUR_MS) * HOUR_MS + HOUR_MS,
+  start: Math.floor(timestamp / HISTORY_CHUNK_MS) * HISTORY_CHUNK_MS,
+  end:
+    Math.floor(timestamp / HISTORY_CHUNK_MS) * HISTORY_CHUNK_MS +
+    HISTORY_CHUNK_MS,
   snapshots: observations
 })
 const node = <T extends HTMLElement>(id: string) =>
@@ -122,11 +124,11 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
-  it('buffers hourly chunks covering 90 minutes ahead and stops at that horizon', async () => {
-    api.bounds!.latest = first + 4 * HOUR_MS
+  it('buffers 90-minute chunks covering 90 minutes ahead and stops at that horizon', async () => {
+    api.bounds!.latest = first + 4 * HISTORY_CHUNK_MS
     const cached = new Set([first])
     api.hasChunk.mockImplementation((timestamp: number) =>
-      cached.has(Math.floor(timestamp / HOUR_MS) * HOUR_MS)
+      cached.has(Math.floor(timestamp / HISTORY_CHUNK_MS) * HISTORY_CHUNK_MS)
     )
     api.loadChunk.mockImplementation(async (timestamp: number) => {
       cached.add(timestamp)
@@ -138,13 +140,13 @@ describe('streaming timelapse controls', () => {
     button('play').click()
     await settle()
     expect(api.loadChunk.mock.calls.map((call) => call[0])).toEqual([
-      first + HOUR_MS
+      first + HISTORY_CHUNK_MS
     ])
-    tick(3000) // Thirty recorded minutes at the default speed.
+    tick(9000) // Ninety recorded minutes at the default speed.
     await settle()
     expect(api.loadChunk.mock.calls.map((call) => call[0])).toEqual([
-      first + HOUR_MS,
-      first + 2 * HOUR_MS
+      first + HISTORY_CHUNK_MS,
+      first + 2 * HISTORY_CHUNK_MS
     ])
   })
 
@@ -204,10 +206,10 @@ describe('streaming timelapse controls', () => {
     expect(guide.getAttribute('aria-hidden')).toBe('false')
   })
 
-  it('prefetches only one neighboring hour while playing and does not load ahead while paused', async () => {
-    api.bounds!.latest = first + 3 * HOUR_MS
+  it('prefetches only one neighboring chunk while playing and does not load ahead while paused', async () => {
+    api.bounds!.latest = first + 3 * HISTORY_CHUNK_MS
     api.hasChunk.mockImplementation(
-      (timestamp: number) => timestamp < first + HOUR_MS
+      (timestamp: number) => timestamp < first + HISTORY_CHUNK_MS
     )
     let finishPrefetch!: (snapshots: Snapshot[]) => void
     api.loadChunk.mockImplementationOnce(
@@ -224,7 +226,7 @@ describe('streaming timelapse controls', () => {
     tick(100)
     tick(200)
     expect(api.loadChunk).toHaveBeenCalledOnce()
-    expect(api.loadChunk.mock.calls[0][0]).toBe(first + HOUR_MS)
+    expect(api.loadChunk.mock.calls[0][0]).toBe(first + HISTORY_CHUNK_MS)
     expect(api.loadChunk.mock.calls[0][2]).toEqual({ background: true })
     button('play').click()
     finishPrefetch([])
@@ -318,7 +320,7 @@ describe('streaming timelapse controls', () => {
     expect(api.windowAt).toHaveBeenCalledOnce()
   })
 
-  it('debounces dragging and reuses the active hour for the latest selected time', async () => {
+  it('debounces dragging and reuses the active chunk for the latest selected time', async () => {
     api.hasHistory.mockReturnValue(false)
     vi.useFakeTimers()
     dispose = initTimelapsePage()
@@ -368,7 +370,7 @@ describe('streaming timelapse controls', () => {
     expect(api.cachedWindow).toHaveBeenCalledWith(first + 180_000)
   })
 
-  it('ignores a delayed download after seeking to another hour', async () => {
+  it('ignores a delayed download after seeking to another chunk', async () => {
     api.bounds!.latest = first + 3 * HOUR_MS
     dispose = initTimelapsePage()
     await settle()
@@ -384,7 +386,7 @@ describe('streaming timelapse controls', () => {
     scrubber.value = String(first + 60_000)
     scrubber.dispatchEvent(new Event('change'))
     const oldSignal = api.windowAt.mock.lastCall![1] as AbortSignal
-    const target = first + HOUR_MS + 600_000
+    const target = first + HISTORY_CHUNK_MS + 600_000
     scrubber.value = String(target)
     scrubber.dispatchEvent(new Event('change'))
     await settle()
@@ -397,10 +399,10 @@ describe('streaming timelapse controls', () => {
     )
   })
 
-  it('buffers across an unloaded hour and resumes without advancing during the wait', async () => {
-    api.bounds!.latest = first + 2 * HOUR_MS
+  it('buffers across an unloaded chunk and resumes without advancing during the wait', async () => {
+    api.bounds!.latest = first + 2 * HISTORY_CHUNK_MS
     api.hasChunk.mockImplementation(
-      (timestamp: number) => timestamp < first + HOUR_MS
+      (timestamp: number) => timestamp < first + HISTORY_CHUNK_MS
     )
     dispose = initTimelapsePage()
     await settle()
@@ -412,18 +414,18 @@ describe('streaming timelapse controls', () => {
         })
     )
     button('play').click()
-    tick(6100) // 61 minutes at 600×, beyond the loaded hour.
+    tick(9100) // 91 minutes at 600×, beyond the loaded chunk.
     expect(node('status').textContent).toBe('Buffering…')
     expect(button('play').getAttribute('aria-label')).toBe('Pause')
     tick(20_000)
     finishLoad({
-      start: first + HOUR_MS,
-      end: first + 2 * HOUR_MS,
-      snapshots: [{ ...frames[1], timestamp: first + HOUR_MS }]
+      start: first + HISTORY_CHUNK_MS,
+      end: first + 2 * HISTORY_CHUNK_MS,
+      snapshots: [{ ...frames[1], timestamp: first + HISTORY_CHUNK_MS }]
     })
     await settle()
     expect(node<HTMLTimeElement>('time').dateTime).toBe(
-      new Date(first + 61 * 60_000).toISOString()
+      new Date(first + 91 * 60_000).toISOString()
     )
     expect(button('play').getAttribute('aria-label')).toBe('Pause')
     expect(node('notice').hidden).toBe(true)

@@ -1,6 +1,7 @@
 import type { VehicleFeature } from '../types'
 
 export const HOUR_MS = 60 * 60 * 1000
+export const HISTORY_CHUNK_MS = 90 * 60 * 1000
 export const HISTORY_DAYS = 5
 
 export interface Snapshot {
@@ -55,8 +56,8 @@ export function loadLatestTimestamp(
   return loadBoundaryTimestamp(baseUrl, 'latest', signal)
 }
 
-/** Build adjacent half-open ranges that satisfy the API's one-hour limit. */
-export function hourlyRanges(start: number, end: number): [number, number][] {
+/** Build adjacent half-open ranges that satisfy the API's 90-minute limit. */
+export function historyRanges(start: number, end: number): [number, number][] {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
     throw new Error('Choose a valid start and end time.')
   }
@@ -64,8 +65,8 @@ export function hourlyRanges(start: number, end: number): [number, number][] {
     throw new Error('Choose a range of five days or less.')
   }
   const ranges: [number, number][] = []
-  for (let cursor = start; cursor < end; cursor += HOUR_MS) {
-    ranges.push([cursor, Math.min(cursor + HOUR_MS, end)])
+  for (let cursor = start; cursor < end; cursor += HISTORY_CHUNK_MS) {
+    ranges.push([cursor, Math.min(cursor + HISTORY_CHUNK_MS, end)])
   }
   return ranges
 }
@@ -121,7 +122,7 @@ export async function loadHistory(
   onProgress: (loaded: number, total: number) => void = () => {},
   options: Pick<RequestInit, 'priority'> = {}
 ): Promise<Snapshot[]> {
-  const ranges = hourlyRanges(start, end)
+  const ranges = historyRanges(start, end)
   const snapshots = new Map<number, Snapshot>()
   for (const [index, [from, to]] of ranges.entries()) {
     signal.throwIfAborted()
