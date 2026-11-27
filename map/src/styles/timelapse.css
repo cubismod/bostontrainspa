@@ -292,6 +292,21 @@
   font-weight: 600;
 }
 
+.timelapse-tracking:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  border-bottom: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.2);
+  margin-bottom: 0.25rem;
+}
+
+.timelapse-tracking .app-chrome-button {
+  color: inherit;
+  white-space: nowrap;
+}
+
 .timelapse-status[data-error='true'] {
   outline: 1px solid #fca5a5;
 }

@@ -124,6 +124,44 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
+  it('centers a tracked vehicle through interpolation and seeking, and releases it on stop', async () => {
+    observations = [
+      frames[0],
+      { ...frames[1], timestamp: first + 60_000 },
+      { ...frames[2], timestamp: first + 120_000 }
+    ]
+    api.bounds!.latest = first + 120_000
+    dispose = initTimelapsePage()
+    await settle()
+    const pan = vi.spyOn(L.Map.prototype, 'panTo')
+    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
+    document
+      .querySelector<HTMLButtonElement>('.timelapse-popup button')!
+      .click()
+    expect(node('tracking').hidden).toBe(false)
+    expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.36)
+    node<HTMLSelectElement>('speed').value = '300'
+    button('play').click()
+    tick(100)
+    expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.355)
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.value = String(first + 60_000)
+    scrubber.dispatchEvent(new Event('change'))
+    expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.35)
+    scrubber.value = String(first + 120_000)
+    scrubber.dispatchEvent(new Event('change'))
+    expect(node('tracking-label').textContent).toContain('not in this snapshot')
+    scrubber.value = String(first)
+    scrubber.dispatchEvent(new Event('change'))
+    expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.36)
+    button('stop-tracking').click()
+    expect(node('tracking').hidden).toBe(true)
+    pan.mockClear()
+    button('play').click()
+    tick(150)
+    expect(pan).not.toHaveBeenCalled()
+  })
+
   it('buffers 90-minute chunks covering 90 minutes ahead and stops at that horizon', async () => {
     api.bounds!.latest = first + 4 * HISTORY_CHUNK_MS
     const cached = new Set([first])

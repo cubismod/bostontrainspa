@@ -4,6 +4,16 @@
 <main x-data class="timelapse-page" aria-labelledby="timelapse-title">
   <div id="map" aria-label="Timelapse map"></div>
   <section class="timelapse-dock" aria-label="Timelapse playback">
+    <div id="timelapse-tracking" class="timelapse-tracking" hidden>
+      <span id="timelapse-tracking-label"></span>
+      <button
+        id="timelapse-stop-tracking"
+        class="app-chrome-button"
+        type="button"
+      >
+        Stop tracking
+      </button>
+    </div>
     <div id="timelapse-notice" class="timelapse-status">
       <span class="material-symbols-rounded" aria-hidden="true"
         >hourglass_top</span
