@@ -17,6 +17,10 @@
 }
 
 @media (max-width: 38rem) {
+  .timelapse-header {
+    grid-template-columns: minmax(1.25rem, 1fr) auto auto;
+  }
+
   .timelapse-header .app-brand-wordmark {
     display: none;
   }

@@ -1,8 +1,9 @@
 import * as L from 'leaflet'
-import { createOpenStreetMapLayer, mapTilerStyle } from '../base-map'
+import { initMapSettings } from '../map-settings'
+import { initAppThemeControls } from '../app-theme-controls'
+import { initUiStore } from '../ui-store'
+import { initDialogs, bindDialogTrigger } from '../dialogs'
 import { getConfig } from '../config'
-import { balanceMapTilerAttribution } from '../map-attribution'
-import { getSavedColorMode, getSavedMapStyle } from '../map-preferences'
 import { initStandalonePage } from '../standalone-page'
 import {
   getRouteBadgeColor,
@@ -111,7 +112,16 @@ export function initTimelapsePage(): () => void {
     markerZoomAnimation: !reducedMotion
   }).setView([42.36565, -71.05236], 12)
   map.attributionControl.setPrefix(false)
-  const raster = createOpenStreetMapLayer().addTo(map)
+  if (document.getElementById('theme-modal')) {
+    initUiStore()
+    initAppThemeControls(lifetime.signal)
+    initDialogs()
+    bindDialogTrigger('theme-button', 'themeOpen')
+    bindDialogTrigger('display-button', 'displayOpen')
+  }
+  const disposeMapSettings = initMapSettings(map, config.mtKey, {
+    signal: lifetime.signal
+  })
   const vehicleLayer = L.layerGroup().addTo(map)
   const shapes = L.geoJSON(undefined, {
     style: (feature) => ({
@@ -123,28 +133,6 @@ export function initTimelapsePage(): () => void {
   }).addTo(map)
 
   async function loadMap(): Promise<void> {
-    const style =
-      getSavedMapStyle() || (config.mtKey ? 'basic' : 'openstreetmap')
-    if (config.mtKey && style !== 'openstreetmap') {
-      try {
-        const { MaptilerLayer } = await import('@maptiler/leaflet-maptilersdk')
-        if (disposed) return
-        const color = getSavedColorMode()
-        const dark =
-          color === 'dark' ||
-          (color !== 'light' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches)
-        const layer = new MaptilerLayer({
-          apiKey: config.mtKey,
-          style: mapTilerStyle(style, dark)
-        })
-        balanceMapTilerAttribution(layer, map)
-        layer.addTo(map)
-        raster.remove()
-      } catch {
-        // The raster map remains usable if WebGL or the SDK is unavailable.
-      }
-    }
     try {
       const response = await fetch(
         `${config.timelapseUrl.replace(/\/$/, '')}/shapes`,
@@ -804,6 +792,7 @@ export function initTimelapsePage(): () => void {
     clearInterval(refreshTimer)
     lifetime.abort()
     accessibilityObserver.disconnect()
+    disposeMapSettings()
     map.remove()
   }
 }

@@ -10,7 +10,15 @@ import { createUiStoreState } from '../ui-store'
 const templatePath = resolve(process.cwd(), '../layouts/index.html')
 const stylesPath = resolve(process.cwd(), 'src/styles/map.css')
 
-const readTemplate = (): string => readFileSync(templatePath, 'utf8')
+const readTemplate = (): string =>
+  readFileSync(templatePath, 'utf8').replace(
+    /{{ partial "(app-theme-dialog|app-map-settings)\.html" \. }}/g,
+    (_match, name: string) =>
+      readFileSync(
+        resolve(process.cwd(), `../layouts/partials/${name}.html`),
+        'utf8'
+      )
+  )
 const readStyles = (): string => readFileSync(stylesPath, 'utf8')
 
 const alpineRenderer = Alpine as typeof Alpine & {
@@ -193,6 +201,13 @@ describe('app chrome bindings', () => {
 
   it('keeps primary actions labeled with a More sheet for secondaries', () => {
     const html = readTemplate()
+    const page = new DOMParser().parseFromString(html, 'text/html')
+    expect(
+      page
+        .querySelector('.app-bottom-actions #timelapse-button')
+        ?.getAttribute('href')
+    ).toBe('/timelapse/')
+    expect(page.querySelector('#more-sheet a[href="/timelapse/"]')).toBeNull()
 
     expect(html).toContain('id="follow-location"')
     expect(html).toContain('id="nearby-button"')

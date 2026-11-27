@@ -90,7 +90,14 @@ describe('dialogs', () => {
         resolve(process.cwd(), '../layouts/index.html'),
         'utf8'
       )
-      const parsed = new DOMParser().parseFromString(template, 'text/html')
+      const expanded = template.replace(
+        '{{ partial "app-theme-dialog.html" . }}',
+        readFileSync(
+          resolve(process.cwd(), '../layouts/partials/app-theme-dialog.html'),
+          'utf8'
+        )
+      )
+      const parsed = new DOMParser().parseFromString(expanded, 'text/html')
       const dialog = parsed.getElementById(`${name}-modal`) as HTMLDialogElement
       document.body.appendChild(document.importNode(dialog, true))
       initDialogs()

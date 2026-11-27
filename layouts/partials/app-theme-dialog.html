@@ -1,0 +1,106 @@
+<dialog
+  id="theme-modal"
+  class="app-modal"
+  data-dialog-key="themeOpen"
+  aria-labelledby="theme-modal-title"
+>
+  <div role="document">
+    <div class="app-modal-header">
+      <div class="min-w-0">
+        <h2 id="theme-modal-title" class="app-modal-title">Theme</h2>
+        <p class="app-modal-description">
+          Choose an accent color for the tracker.
+        </p>
+      </div>
+      <button
+        id="theme-modal-close"
+        data-dialog-close
+        class="app-chrome-button app-modal-close"
+        aria-label="Close"
+        type="button"
+        autofocus
+      >
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <div class="app-modal-body">
+      <div class="app-theme-active">
+        <span
+          class="h-8 w-8 shrink-0 rounded-full border-2"
+          :style="`background: ${$store.ui.appTheme.activeColors.length > 1 ? `linear-gradient(90deg, ${$store.ui.appTheme.activeColors.join(', ')})` : $store.ui.appTheme.activeColor}; border-color: ${$store.ui.appTheme.activeForeground}`"
+          aria-hidden="true"
+        ></span>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-slate-100">
+            <span x-text="$store.ui.appTheme.activeLabel">Commuter Rail</span>
+            <span class="text-slate-400" x-text="$store.ui.appTheme.activeColor"
+              >#7B388C</span
+            >
+          </p>
+        </div>
+      </div>
+
+      <template x-for="group in $store.ui.themePresetGroups" :key="group.label">
+        <fieldset class="mt-4">
+          <legend class="app-modal-section-title" x-text="group.label">
+            MBTA Colors
+          </legend>
+          <div class="app-theme-grid">
+            <template x-for="preset in group.presets" :key="preset.key">
+              <label class="app-theme-preset">
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="app-theme-preset"
+                  :value="preset.key"
+                  :checked="$store.ui.appTheme.selectedValue === `preset:${preset.key}`"
+                />
+                <span
+                  class="h-4 w-4 rounded-full border border-white/40"
+                  :style="`background: ${preset.colors && preset.colors.length > 1 ? `linear-gradient(90deg, ${preset.colors.join(', ')})` : preset.color}`"
+                  aria-hidden="true"
+                ></span>
+                <span x-text="preset.label">Commuter Rail</span>
+              </label>
+            </template>
+          </div>
+        </fieldset>
+      </template>
+
+      <div class="mt-4">
+        <label for="theme-custom-color" class="app-modal-section-title"
+          >Custom</label
+        >
+        <div class="mt-2 flex gap-2">
+          <input
+            id="theme-custom-color"
+            type="text"
+            inputmode="text"
+            spellcheck="false"
+            class="min-w-0 flex-1 rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm font-semibold uppercase text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-white/40 focus:ring-2 focus:ring-white/20"
+            :value="$store.ui.appTheme.customColor"
+            aria-describedby="theme-custom-error"
+            placeholder="#7B388C"
+          />
+          <button
+            id="theme-custom-apply"
+            type="button"
+            class="inline-flex shrink-0 items-center rounded-md border border-white/15 bg-white/5 px-3 py-2 text-slate-200 transition hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          >
+            <span class="material-symbols-rounded" aria-hidden="true"
+              >check</span
+            >
+            <span class="sr-only">Apply</span>
+          </button>
+        </div>
+        <p
+          id="theme-custom-error"
+          class="mt-2 text-xs text-red-300"
+          x-show="$store.ui.appTheme.customError"
+          x-text="$store.ui.appTheme.customError"
+          x-cloak
+        ></p>
+      </div>
+    </div>
+  </div>
+</dialog>

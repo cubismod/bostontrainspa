@@ -1,0 +1,68 @@
+<section>
+  <h3 class="app-modal-section-title">Map style</h3>
+  <p class="mt-1 text-xs leading-5 text-slate-400">
+    Switch between the base map, streets, satellite hybrid, outdoor, and
+    OpenStreetMap.
+  </p>
+  <div class="app-map-styles">
+    <button
+      id="toggle-map-style"
+      class="app-map-style"
+      :aria-label="$store.ui.mapStyleToggleLabel"
+      :title="$store.ui.mapStyleToggleLabel"
+      type="button"
+    >
+      <span
+        class="material-symbols-rounded"
+        aria-hidden="true"
+        x-text="$store.ui.mapStyleToggleLabel === 'Switch to Basic' ? 'map' : 'add_road'"
+        >add_road</span
+      >
+      <span
+        class="block text-[10px] font-semibold leading-none"
+        x-text="$store.ui.mapStyleToggleLabel === 'Switch to Basic' ? 'Basic' : 'Streets'"
+        >Streets</span
+      >
+      <span class="sr-only" x-text="$store.ui.mapStyleToggleLabel"
+        >Switch to Streets</span
+      >
+    </button>
+    <button
+      id="use-openstreetmap"
+      class="app-map-style"
+      aria-label="Switch to OpenStreetMap"
+      title="Switch to OpenStreetMap"
+      type="button"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true">public</span>
+      <span class="block text-[10px] font-semibold leading-none">OSM</span>
+      <span class="sr-only">Switch to OpenStreetMap</span>
+    </button>
+    <button
+      id="use-hybrid"
+      class="app-map-style"
+      aria-label="Switch to Hybrid Satellite"
+      title="Switch to Hybrid Satellite"
+      type="button"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true"
+        >satellite_alt</span
+      >
+      <span class="block text-[10px] font-semibold leading-none"
+        >Satellite</span
+      >
+      <span class="sr-only">Switch to Hybrid Satellite</span>
+    </button>
+    <button
+      id="use-outdoor"
+      class="app-map-style"
+      aria-label="Switch to Outdoor"
+      title="Switch to Outdoor"
+      type="button"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true">forest</span>
+      <span class="block text-[10px] font-semibold leading-none">Outdoor</span>
+      <span class="sr-only">Switch to Outdoor</span>
+    </button>
+  </div>
+</section>

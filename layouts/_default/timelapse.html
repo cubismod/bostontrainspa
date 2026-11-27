@@ -1,7 +1,7 @@
 {{ define "head" }} {{ partial "app-styles.html" . }}
 <link rel="stylesheet" href="/timelapse.css" />
 {{ end }} {{ define "main" }} {{ partial "app-page-header.html" . }}
-<main class="timelapse-page" aria-labelledby="timelapse-title">
+<main x-data class="timelapse-page" aria-labelledby="timelapse-title">
   <div id="map" aria-label="Timelapse map"></div>
   <section class="timelapse-dock" aria-label="Timelapse playback">
     <div id="timelapse-notice" class="timelapse-status">
@@ -105,6 +105,29 @@
       Enable JavaScript to play recorded vehicle positions.
     </p></noscript
   >
+  <dialog
+    id="display-modal"
+    class="app-modal"
+    data-dialog-key="displayOpen"
+    aria-labelledby="display-modal-title"
+  >
+    <div role="document">
+      <div class="app-modal-header">
+        <h2 id="display-modal-title" class="app-modal-title">Map settings</h2>
+        <button
+          class="app-chrome-button app-modal-close"
+          type="button"
+          data-dialog-close
+          aria-label="Close"
+          autofocus
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="app-modal-body">{{ partial "app-map-settings.html" . }}</div>
+    </div>
+  </dialog>
+  {{ partial "app-theme-dialog.html" . }}
 </main>
 <script type="module" src="/timelapse.js"></script>
 {{ end }}

@@ -7,12 +7,36 @@
   {{ if eq .Layout "timelapse" }}
   <h1 id="timelapse-title">Timelapse</h1>
   {{ end }}
-  <a
-    class="app-chrome-button app-header-button"
-    href="/"
-    aria-label="Back to map"
-    title="Back to map"
-  >
-    <span class="material-symbols-rounded" aria-hidden="true">map</span>
-  </a>
+  <div class="app-header-actions">
+    {{ if eq .Layout "timelapse" }}
+    <button
+      id="theme-button"
+      class="app-chrome-button app-header-button"
+      type="button"
+      aria-label="Theme"
+      title="Theme"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true">palette</span>
+    </button>
+    <button
+      id="display-button"
+      class="app-chrome-button app-header-button"
+      type="button"
+      aria-label="Map settings"
+      title="Map settings"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true"
+        >display_settings</span
+      >
+    </button>
+    {{ end }}
+    <a
+      class="app-chrome-button app-header-button"
+      href="/"
+      aria-label="Back to map"
+      title="Back to map"
+    >
+      <span class="material-symbols-rounded" aria-hidden="true">map</span>
+    </a>
+  </div>
 </header>
