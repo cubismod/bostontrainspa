@@ -2,7 +2,6 @@
 <link rel="stylesheet" href="/timelapse.css" />
 {{ end }} {{ define "main" }} {{ partial "app-page-header.html" . }}
 <main class="timelapse-page" aria-labelledby="timelapse-title">
-  <h1 id="timelapse-title" class="sr-only">{{ .Title }}</h1>
   <div id="map" aria-label="Timelapse map"></div>
   <section class="timelapse-dock" aria-label="Timelapse playback">
     <div id="timelapse-notice" class="timelapse-status">

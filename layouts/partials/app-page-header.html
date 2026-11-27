@@ -1,7 +1,12 @@
-<header class="app-top-chrome app-page-header">
+<header
+  class="app-top-chrome app-page-header{{ if eq .Layout `timelapse` }} timelapse-header{{ end }}"
+>
   <a class="app-brand" href="/" aria-label="Boston Train Tracker map">
     {{ partial "app-brand-mark.html" . }}
   </a>
+  {{ if eq .Layout "timelapse" }}
+  <h1 id="timelapse-title">Timelapse</h1>
+  {{ end }}
   <a
     class="app-chrome-button app-header-button"
     href="/"

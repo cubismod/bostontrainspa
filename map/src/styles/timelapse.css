@@ -1,3 +1,24 @@
+.timelapse-header {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.timelapse-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--app-theme-foreground);
+}
+
+.timelapse-header .app-header-button {
+  justify-self: end;
+}
+
+@media (max-width: 38rem) {
+  .timelapse-header .app-brand-wordmark {
+    display: none;
+  }
+}
+
 .timelapse-page {
   position: fixed;
   inset: var(--app-top-chrome-height) 0 0;
