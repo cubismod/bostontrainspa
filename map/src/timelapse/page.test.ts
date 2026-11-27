@@ -124,7 +124,7 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
-  it('centers the vehicle with an open popup during playback and stops following when it closes', async () => {
+  it('loosely follows the open popup and stops following when it closes', async () => {
     observations = [
       frames[0],
       { ...frames[1], timestamp: first + 60_000 },
@@ -134,6 +134,17 @@ describe('streaming timelapse controls', () => {
     dispose = initTimelapsePage()
     await settle()
     const pan = vi.spyOn(L.Map.prototype, 'panTo')
+    const nudge = vi.spyOn(L.Map.prototype, 'panBy')
+    vi.spyOn(L.Map.prototype, 'getSize').mockReturnValue(L.point(600, 400))
+    vi.spyOn(L.Map.prototype, 'latLngToContainerPoint').mockImplementation(
+      (position) => {
+        const latLng = L.latLng(position)
+        return L.point(
+          300 + (latLng.lng + 71.05) * 10_000,
+          200 + (42.36 - latLng.lat) * 10_000
+        )
+      }
+    )
     document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
     expect(document.querySelector('#timelapse-tracking')).toBeNull()
     expect(document.querySelector('.timelapse-popup button')).toBeNull()
@@ -141,19 +152,22 @@ describe('streaming timelapse controls', () => {
     node<HTMLSelectElement>('speed').value = '300'
     button('play').click()
     tick(100)
-    expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.355)
+    expect(pan).toHaveBeenCalledTimes(1)
+    expect(nudge).not.toHaveBeenCalled()
     const scrubber = node<HTMLInputElement>('scrubber')
     scrubber.value = String(first + 60_000)
+    vi.spyOn(performance, 'now').mockReturnValue(1000)
     scrubber.dispatchEvent(new Event('change'))
-    expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.35)
+    expect(nudge).toHaveBeenCalledTimes(1)
+    expect(L.point(nudge.mock.lastCall![0]).y).toBeCloseTo(28)
     expect(document.querySelector('.timelapse-popup')).not.toBeNull()
     document.querySelector<HTMLElement>('.leaflet-popup-close-button')!.click()
-    pan.mockClear()
+    nudge.mockClear()
     scrubber.value = String(first)
     scrubber.dispatchEvent(new Event('change'))
     button('play').click()
     tick(150)
-    expect(pan).not.toHaveBeenCalled()
+    expect(nudge).not.toHaveBeenCalled()
   })
 
   it('buffers 90-minute chunks covering 90 minutes ahead and stops at that horizon', async () => {

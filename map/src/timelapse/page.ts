@@ -77,6 +77,8 @@ export function initTimelapsePage(): () => void {
   let seekTarget: number | null = null
   let activeSeekChunk: number | null = null
   const markers = new Map<string, L.Marker>()
+  let lastFollowPan = 0
+  let mapBeingDragged = false
   const popupObservations = new Map<
     string,
     { feature: VehicleFeature; timestamp: number }
@@ -178,10 +180,41 @@ export function initTimelapsePage(): () => void {
   function centerOpenPopup(): void {
     for (const marker of markers.values()) {
       if (marker.isPopupOpen()) {
-        if (!map.getCenter().equals(marker.getLatLng()))
-          map.panTo(marker.getLatLng(), { animate: false })
+        if (!map.getCenter().equals(marker.getLatLng())) {
+          lastFollowPan = performance.now()
+          map.panTo(marker.getLatLng(), {
+            animate: !reducedMotion,
+            duration: 0.35,
+            easeLinearity: 0.2
+          })
+        }
         return
       }
+    }
+  }
+
+  function followOpenPopup(): void {
+    if (mapBeingDragged || performance.now() - lastFollowPan < 500) return
+    for (const marker of markers.values()) {
+      if (!marker.isPopupOpen()) continue
+      const size = map.getSize()
+      if (!size.x || !size.y) return
+      const point = map.latLngToContainerPoint(marker.getLatLng())
+      // Let the vehicle move around most of the map. Nudge the view only when
+      // it leaves this broad safe area, instead of locking it to the center.
+      const target = L.point(
+        Math.max(size.x * 0.2, Math.min(size.x * 0.8, point.x)),
+        Math.max(size.y * 0.18, Math.min(size.y * 0.68, point.y))
+      )
+      const offset = point.subtract(target)
+      if (Math.abs(offset.x) < 1 && Math.abs(offset.y) < 1) return
+      lastFollowPan = performance.now()
+      map.panBy(offset, {
+        animate: !reducedMotion,
+        duration: 0.35,
+        easeLinearity: 0.2
+      })
+      return
     }
   }
 
@@ -269,7 +302,7 @@ export function initTimelapsePage(): () => void {
     const snapshot = snapshots[index]
     if (!snapshot) {
       clearMarkers()
-      centerOpenPopup()
+      followOpenPopup()
       count.textContent = 'No snapshot'
       updatePlayhead()
       return
@@ -288,7 +321,7 @@ export function initTimelapsePage(): () => void {
         if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
       }
     }
-    centerOpenPopup()
+    followOpenPopup()
     updatePlayhead()
   }
 
@@ -745,6 +778,13 @@ export function initTimelapsePage(): () => void {
     if (stream.bounds) seekTime(stream.bounds.earliest, true)
   })
   map.on('popupopen', centerOpenPopup)
+  map.on('dragstart', () => {
+    mapBeingDragged = true
+  })
+  map.on('dragend', () => {
+    mapBeingDragged = false
+    lastFollowPan = performance.now() + 600
+  })
   listen(next, 'click', () => {
     if (stream.bounds) seekTime(stream.bounds.latest, true)
   })
