@@ -444,7 +444,7 @@ export function initTimelapsePage(): () => void {
       !stream.bounds
     )
       return
-    const lead = Math.max(120_000, Number(speed.value) * 10_000)
+    const lead = 90 * 60_000
     let nextHour = currentWindow.end
     if (!neighbor && stream.hasChunk(nextHour)) nextHour += HOUR_MS
     if (

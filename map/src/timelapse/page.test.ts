@@ -122,6 +122,32 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
+  it('buffers hourly chunks covering 90 minutes ahead and stops at that horizon', async () => {
+    api.bounds!.latest = first + 4 * HOUR_MS
+    const cached = new Set([first])
+    api.hasChunk.mockImplementation((timestamp: number) =>
+      cached.has(Math.floor(timestamp / HOUR_MS) * HOUR_MS)
+    )
+    api.loadChunk.mockImplementation(async (timestamp: number) => {
+      cached.add(timestamp)
+      return []
+    })
+    dispose = initTimelapsePage()
+    await settle()
+    expect(api.loadChunk).not.toHaveBeenCalled()
+    button('play').click()
+    await settle()
+    expect(api.loadChunk.mock.calls.map((call) => call[0])).toEqual([
+      first + HOUR_MS
+    ])
+    tick(3000) // Thirty recorded minutes at the default speed.
+    await settle()
+    expect(api.loadChunk.mock.calls.map((call) => call[0])).toEqual([
+      first + HOUR_MS,
+      first + 2 * HOUR_MS
+    ])
+  })
+
   it('changes hourly subdivisions and labels when the timeline width changes', async () => {
     api.bounds!.latest = first + 6 * HOUR_MS
     let width = 600
