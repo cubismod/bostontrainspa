@@ -68,8 +68,9 @@
   bottom: max(2rem, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(34rem, calc(100% - 1.5rem));
-  padding: 0.3rem 0.65rem;
+  width: min(38rem, calc(100% - 1.5rem));
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem;
   background: rgb(23 30 42 / 65%);
   background: color-mix(in srgb, var(--app-theme-surface) 65%, transparent);
   border-color: rgb(var(--app-theme-foreground-rgb) / 0.3);
@@ -84,26 +85,165 @@
   backdrop-filter: none;
 }
 
+.timelapse-dock fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .timelapse-transport {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 44px) 5.75rem minmax(0, 1fr);
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.25rem;
+}
+
+.timelapse-transport .app-chrome-button {
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+.timelapse-transport .app-chrome-button:hover,
+.timelapse-speed-control:hover {
+  background: rgb(var(--app-theme-foreground-rgb) / 0.12);
+}
+
+.timelapse-transport #timelapse-play {
+  background: rgb(var(--app-theme-foreground-rgb) / 0.16);
+}
+
+.timelapse-speed-control {
+  position: relative;
+  border-radius: 0.65rem;
+  background: rgb(var(--app-theme-foreground-rgb) / 0.06);
+}
+
+.timelapse-speed-control > .material-symbols-rounded {
+  position: absolute;
+  inset-inline-end: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 1rem;
 }
 
 #timelapse-speed {
-  width: 5rem;
-  flex: 0 0 5rem;
-  min-height: 44px;
-  border: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.35);
-  border-radius: var(--app-control-radius);
-  background: var(--app-theme-surface);
-  color: var(--app-theme-foreground);
-  color-scheme: dark;
-  padding: 0.25rem 0.5rem;
+  appearance: none;
+  inline-size: 100%;
+  min-block-size: 44px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  padding: 0.5rem 1.5rem 0.5rem 0.5rem;
   text-align: center;
   text-align-last: center;
-  line-height: normal;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+#timelapse-speed option {
+  background: var(--app-theme-surface);
+  color: var(--app-theme-foreground);
+}
+
+.timelapse-range-guide {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 0.5rem);
+  padding: 0.75rem;
+  border: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.3);
+  border-radius: 1rem;
+  background: var(--app-chrome-surface);
+  color: var(--app-theme-foreground);
+  box-shadow: var(--app-chrome-shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.4rem);
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    visibility 160ms;
+}
+
+.timelapse-range-guide[aria-hidden='false'] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.timelapse-range-bounds {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.timelapse-range-bounds time:last-child {
+  text-align: end;
+}
+
+.timelapse-day-ticks {
+  position: relative;
+  block-size: 1.75rem;
+  margin: 0.6rem 7px 0;
+  border-block-start: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.35);
+}
+
+.timelapse-day-tick {
+  position: absolute;
+  inset-inline-start: var(--tick-position);
+  padding-block-start: 0.65rem;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.timelapse-day-tick::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  block-size: 0.4rem;
+  border-inline-start: 1px solid currentColor;
+}
+
+.a11y-reduce-motion .timelapse-range-guide {
+  transition: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timelapse-range-guide {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (max-width: 26rem) {
+  .timelapse-transport {
+    grid-template-columns: repeat(3, 44px) 5.75rem;
+    justify-content: center;
+  }
+
+  .timelapse-frame {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    inline-size: 100%;
+    padding-block: 0.25rem;
+  }
 }
 
 .timelapse-frame {

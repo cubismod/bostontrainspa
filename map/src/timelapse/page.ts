@@ -40,6 +40,13 @@ export function initTimelapsePage(): () => void {
   const previous = element<HTMLButtonElement>('previous')
   const next = element<HTMLButtonElement>('next')
   const speed = element<HTMLSelectElement>('speed')
+  const rangeGuide = element<HTMLDivElement>('range-guide')
+  const rangeStart = element<HTMLTimeElement>('range-start')
+  const rangeEnd = element<HTMLTimeElement>('range-end')
+  const dayTicks = element<HTMLDivElement>('day-ticks')
+  let rangeKey = ''
+  let rangeTimer: ReturnType<typeof setTimeout> | undefined
+  let draggingScrubber = false
   const lifetime = new AbortController()
   let request: AbortController | null = null
   let snapshots: Snapshot[] = []
@@ -286,12 +293,64 @@ export function initTimelapsePage(): () => void {
     scrubber.value = String(playbackTime)
     const bounds = stream.bounds
     if (!bounds) return
+    updateRangeGuide()
     controls.disabled = false
     scrubber.min = String(bounds.earliest)
     scrubber.max = String(bounds.latest)
     scrubber.disabled = play.disabled = bounds.earliest === bounds.latest
     previous.disabled = playbackTime <= bounds.earliest
     next.disabled = playbackTime >= bounds.latest
+  }
+
+  function updateRangeGuide(): void {
+    const bounds = stream.bounds
+    if (!bounds) return
+    const key = `${bounds.earliest}/${bounds.latest}`
+    if (key === rangeKey) return
+    rangeKey = key
+    rangeStart.dateTime = new Date(bounds.earliest).toISOString()
+    rangeEnd.dateTime = new Date(bounds.latest).toISOString()
+    rangeStart.textContent = formatTime(bounds.earliest)
+    rangeEnd.textContent = formatTime(bounds.latest)
+    const date = new Date(bounds.earliest)
+    date.setHours(0, 0, 0, 0)
+    date.setDate(date.getDate() + 1)
+    const duration = bounds.latest - bounds.earliest
+    const days = Math.ceil(duration / 86_400_000)
+    const labelEvery = Math.max(
+      1,
+      Math.ceil(days / Math.max(1, rangeGuide.clientWidth / 65))
+    )
+    const dayFormat = new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric'
+    })
+    const ticks = document.createDocumentFragment()
+    let index = 0
+    while (date.getTime() < bounds.latest) {
+      const position = (date.getTime() - bounds.earliest) / duration
+      const tick = document.createElement('span')
+      tick.className = 'timelapse-day-tick'
+      tick.style.setProperty('--tick-position', `${position * 100}%`)
+      if (index % labelEvery === 0 && position > 0.06 && position < 0.94)
+        tick.textContent = dayFormat.format(date)
+      ticks.append(tick)
+      // Advance by local calendar days so midnight ticks also work across DST.
+      date.setDate(date.getDate() + 1)
+      index++
+    }
+    dayTicks.replaceChildren(ticks)
+  }
+
+  function showRangeGuide(): void {
+    if (!stream.bounds) return
+    clearTimeout(rangeTimer)
+    rangeGuide.setAttribute('aria-hidden', 'false')
+    if (!draggingScrubber)
+      rangeTimer = setTimeout(
+        () => rangeGuide.setAttribute('aria-hidden', 'true'),
+        1400
+      )
   }
 
   function clearMarkers(): void {
@@ -598,8 +657,27 @@ export function initTimelapsePage(): () => void {
   listen(next, 'click', () => {
     if (stream.bounds) seekTime(stream.bounds.latest, true)
   })
-  listen(scrubber, 'input', () => seekTime(Number(scrubber.value)))
+  listen(scrubber, 'pointerdown', () => {
+    draggingScrubber = true
+    showRangeGuide()
+  })
+  const finishScrubbing = () => {
+    if (!draggingScrubber) return
+    draggingScrubber = false
+    showRangeGuide()
+  }
+  listen(window, 'pointerup', finishScrubbing)
+  listen(window, 'pointercancel', finishScrubbing)
+  listen(scrubber, 'focus', showRangeGuide)
+  listen(scrubber, 'input', () => {
+    showRangeGuide()
+    seekTime(Number(scrubber.value))
+  })
   listen(scrubber, 'change', () => seekTime(Number(scrubber.value), true))
+  listen(window, 'resize', () => {
+    rangeKey = ''
+    updateRangeGuide()
+  })
   listen(speed, 'change', () => {
     lastTick = performance.now()
     maybePrefetch()
@@ -620,6 +698,7 @@ export function initTimelapsePage(): () => void {
     request?.abort()
     prefetch?.abort()
     clearTimeout(seekTimer)
+    clearTimeout(rangeTimer)
   })
   const refreshTimer = setInterval(() => {
     void refreshLatest()
@@ -633,6 +712,7 @@ export function initTimelapsePage(): () => void {
     request?.abort()
     prefetch?.abort()
     clearTimeout(seekTimer)
+    clearTimeout(rangeTimer)
     clearInterval(refreshTimer)
     lifetime.abort()
     accessibilityObserver.disconnect()

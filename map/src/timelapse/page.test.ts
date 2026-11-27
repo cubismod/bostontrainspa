@@ -121,6 +121,38 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
+  it('shows the available range and local midnight ticks while scrubbing, then dismisses the guide', async () => {
+    vi.useFakeTimers()
+    api.bounds!.latest = first + 3 * 24 * HOUR_MS
+    dispose = initTimelapsePage()
+    await settle()
+    const guide = node('range-guide')
+    expect(guide.getAttribute('aria-hidden')).toBe('true')
+    expect(node<HTMLTimeElement>('range-start').dateTime).toBe(
+      new Date(first).toISOString()
+    )
+    expect(node<HTMLTimeElement>('range-end').dateTime).toBe(
+      new Date(api.bounds!.latest).toISOString()
+    )
+    const ticks = document.querySelectorAll<HTMLElement>('.timelapse-day-tick')
+    expect(ticks.length).toBeGreaterThanOrEqual(2)
+    const midnight = new Date(first)
+    midnight.setHours(0, 0, 0, 0)
+    midnight.setDate(midnight.getDate() + 1)
+    expect(
+      parseFloat(ticks[0].style.getPropertyValue('--tick-position'))
+    ).toBeCloseTo(((midnight.getTime() - first) / (3 * 24 * HOUR_MS)) * 100)
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.dispatchEvent(new Event('pointerdown'))
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(guide.getAttribute('aria-hidden')).toBe('false')
+    window.dispatchEvent(new Event('pointerup'))
+    await vi.advanceTimersByTimeAsync(1400)
+    expect(guide.getAttribute('aria-hidden')).toBe('true')
+    scrubber.dispatchEvent(new Event('input'))
+    expect(guide.getAttribute('aria-hidden')).toBe('false')
+  })
+
   it('prefetches only one neighboring hour while playing and does not load ahead while paused', async () => {
     api.bounds!.latest = first + 3 * HOUR_MS
     api.hasChunk.mockImplementation(

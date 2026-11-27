@@ -55,20 +55,41 @@
           >
         </button>
         <label class="sr-only" for="timelapse-speed">Playback speed</label>
-        <select id="timelapse-speed" aria-label="Playback speed">
-          <option value="75">0.125×</option>
-          <option value="150">0.25×</option>
-          <option value="300">0.5×</option>
-          <option value="600" selected>1×</option>
-          <option value="1200">2×</option>
-          <option value="2400">4×</option>
-        </select>
+        <div class="timelapse-speed-control">
+          <select id="timelapse-speed" aria-label="Playback speed">
+            <option value="75">0.125×</option>
+            <option value="150">0.25×</option>
+            <option value="300">0.5×</option>
+            <option value="600" selected>1×</option>
+            <option value="1200">2×</option>
+            <option value="2400">4×</option>
+          </select>
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >expand_more</span
+          >
+        </div>
         <div class="timelapse-frame">
           <time id="timelapse-time">Vehicle timelapse</time>
           <span id="timelapse-count"></span>
         </div>
       </div>
       <label class="sr-only" for="timelapse-scrubber">Recorded time</label>
+      <div
+        id="timelapse-range-guide"
+        class="timelapse-range-guide"
+        aria-hidden="true"
+      >
+        <div class="timelapse-range-bounds">
+          <time id="timelapse-range-start"></time>
+          <span aria-hidden="true">—</span>
+          <time id="timelapse-range-end"></time>
+        </div>
+        <div
+          id="timelapse-day-ticks"
+          class="timelapse-day-ticks"
+          aria-hidden="true"
+        ></div>
+      </div>
       <input
         id="timelapse-scrubber"
         type="range"
