@@ -199,7 +199,8 @@
   border-block-start: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.35);
 }
 
-.timelapse-day-tick {
+.timelapse-day-tick,
+.timelapse-time-tick {
   position: absolute;
   inset-inline-start: var(--tick-position);
   padding-block-start: 0.65rem;
@@ -208,13 +209,19 @@
   white-space: nowrap;
 }
 
-.timelapse-day-tick::before {
+.timelapse-day-tick::before,
+.timelapse-time-tick::before {
   content: '';
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 50%;
   block-size: 0.4rem;
   border-inline-start: 1px solid currentColor;
+}
+
+.timelapse-time-tick::before {
+  block-size: 0.25rem;
+  opacity: 0.5;
 }
 
 .a11y-reduce-motion .timelapse-range-guide {

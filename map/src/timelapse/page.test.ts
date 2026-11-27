@@ -121,6 +121,30 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
+  it('changes hourly subdivisions and labels when the timeline width changes', async () => {
+    api.bounds!.latest = first + 6 * HOUR_MS
+    let width = 600
+    Object.defineProperty(node('day-ticks'), 'clientWidth', {
+      get: () => width
+    })
+    dispose = initTimelapsePage()
+    await settle()
+    const ticks = () => [
+      ...document.querySelectorAll<HTMLElement>('.timelapse-time-tick')
+    ]
+    const wideTicks = ticks()
+    expect(wideTicks).toHaveLength(11)
+    expect(wideTicks[0].dataset.interval).toBe('0.5')
+    expect(wideTicks.some((tick) => tick.textContent)).toBe(true)
+    width = 120
+    window.dispatchEvent(new Event('resize'))
+    expect(ticks()).toHaveLength(5)
+    expect(ticks()[0].dataset.interval).toBe('1')
+    expect(ticks().filter((tick) => tick.textContent).length).toBeLessThan(
+      wideTicks.filter((tick) => tick.textContent).length
+    )
+  })
+
   it('shows the available range and local midnight ticks while scrubbing, then dismisses the guide', async () => {
     vi.useFakeTimers()
     api.bounds!.latest = first + 3 * 24 * HOUR_MS

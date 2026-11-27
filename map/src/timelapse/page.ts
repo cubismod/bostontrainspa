@@ -316,28 +316,77 @@ export function initTimelapsePage(): () => void {
     date.setHours(0, 0, 0, 0)
     date.setDate(date.getDate() + 1)
     const duration = bounds.latest - bounds.earliest
+    const width = Math.max(1, dayTicks.clientWidth)
+    const labelGap = 65
     const days = Math.ceil(duration / 86_400_000)
     const labelEvery = Math.max(
       1,
-      Math.ceil(days / Math.max(1, rangeGuide.clientWidth / 65))
+      Math.ceil(days / Math.max(1, width / labelGap))
     )
     const dayFormat = new Intl.DateTimeFormat(undefined, {
       month: 'short',
       day: 'numeric'
     })
     const ticks = document.createDocumentFragment()
+    const labelPositions: number[] = []
     let index = 0
     while (date.getTime() < bounds.latest) {
       const position = (date.getTime() - bounds.earliest) / duration
       const tick = document.createElement('span')
       tick.className = 'timelapse-day-tick'
       tick.style.setProperty('--tick-position', `${position * 100}%`)
-      if (index % labelEvery === 0 && position > 0.06 && position < 0.94)
+      if (
+        index % labelEvery === 0 &&
+        position * width > labelGap / 2 &&
+        (1 - position) * width > labelGap / 2
+      ) {
         tick.textContent = dayFormat.format(date)
+        labelPositions.push(position * width)
+      }
       ticks.append(tick)
       // Advance by local calendar days so midnight ticks also work across DST.
       date.setDate(date.getDate() + 1)
       index++
+    }
+    const intervals = [0.5, 1, 2, 3, 6, 12, 24]
+    const pixelsPerHour = duration > 0 ? (width * HOUR_MS) / duration : 0
+    const tickHours =
+      intervals.find((hours) => hours * pixelsPerHour >= 12) ?? 24
+    const labelHours =
+      intervals.find((hours) => hours * pixelsPerHour >= labelGap) ?? 24
+    const timeFormat = new Intl.DateTimeFormat(undefined, {
+      hour: 'numeric',
+      minute: '2-digit'
+    })
+    const halfHour = new Date(bounds.earliest)
+    halfHour.setMinutes(Math.floor(halfHour.getMinutes() / 30) * 30, 0, 0)
+    for (
+      let timestamp = halfHour.getTime() + HOUR_MS / 2;
+      timestamp < bounds.latest;
+      timestamp += HOUR_MS / 2
+    ) {
+      const instant = new Date(timestamp)
+      const hour = instant.getHours() + instant.getMinutes() / 60
+      // Local midnights already have their own date labels and longer marks.
+      if (hour === 0 || hour % tickHours !== 0) continue
+      const position = (timestamp - bounds.earliest) / duration
+      const pixels = position * width
+      const tick = document.createElement('span')
+      tick.className = 'timelapse-time-tick'
+      tick.dataset.interval = String(tickHours)
+      tick.style.setProperty('--tick-position', `${position * 100}%`)
+      if (
+        hour % labelHours === 0 &&
+        pixels > labelGap / 2 &&
+        width - pixels > labelGap / 2 &&
+        labelPositions.every(
+          (previous) => Math.abs(previous - pixels) >= labelGap
+        )
+      ) {
+        tick.textContent = timeFormat.format(instant)
+        labelPositions.push(pixels)
+      }
+      ticks.append(tick)
     }
     dayTicks.replaceChildren(ticks)
   }
