@@ -46,10 +46,6 @@ export function initTimelapsePage(): () => void {
   const previous = element<HTMLButtonElement>('previous')
   const next = element<HTMLButtonElement>('next')
   const speed = element<HTMLSelectElement>('speed')
-  const tracking = element<HTMLDivElement>('tracking')
-  const trackingLabel = element<HTMLSpanElement>('tracking-label')
-  const stopTrackingButton = element<HTMLButtonElement>('stop-tracking')
-  let trackedVehicle: string | null = null
   const rangeGuide = element<HTMLDivElement>('range-guide')
   const rangeStart = element<HTMLTimeElement>('range-start')
   const rangeEnd = element<HTMLTimeElement>('range-end')
@@ -176,40 +172,17 @@ export function initTimelapsePage(): () => void {
       line.textContent = text
       content.append(line)
     }
-    const trackButton = document.createElement('button')
-    trackButton.type = 'button'
-    trackButton.className = 'popup-action-btn popup-action-btn--track'
-    trackButton.textContent =
-      trackedVehicle === String(feature.id) ? 'Stop tracking' : 'Track vehicle'
-    trackButton.addEventListener('click', () => {
-      if (trackedVehicle === String(feature.id)) stopTracking()
-      else {
-        trackedVehicle = String(feature.id)
-        map.closePopup()
-        centerTrackedVehicle()
-      }
-    })
-    content.append(trackButton)
     return content
   }
 
-  function stopTracking(): void {
-    const marker = trackedVehicle ? markers.get(trackedVehicle) : undefined
-    trackedVehicle = null
-    tracking.hidden = true
-    if (marker?.isPopupOpen()) marker.getPopup()?.update()
-  }
-
-  function centerTrackedVehicle(): void {
-    if (!trackedVehicle) return
-    const marker = markers.get(trackedVehicle)
-    tracking.hidden = false
-    const label = marker
-      ? `Following vehicle ${trackedVehicle}`
-      : `Vehicle ${trackedVehicle} · not in this snapshot`
-    if (trackingLabel.textContent !== label) trackingLabel.textContent = label
-    if (marker && !map.getCenter().equals(marker.getLatLng()))
-      map.panTo(marker.getLatLng(), { animate: false })
+  function centerOpenPopup(): void {
+    for (const marker of markers.values()) {
+      if (marker.isPopupOpen()) {
+        if (!map.getCenter().equals(marker.getLatLng()))
+          map.panTo(marker.getLatLng(), { animate: false })
+        return
+      }
+    }
   }
 
   function renderFrame(index: number, progress: number): void {
@@ -252,12 +225,15 @@ export function initTimelapsePage(): () => void {
           icon,
           title: `${getRouteDisplayName(feature.properties.route || '')} · Vehicle ${id}`
         })
-          .bindPopup(() => {
-            const observation = popupObservations.get(id)
-            return observation
-              ? popup(observation.feature, observation.timestamp)
-              : ''
-          })
+          .bindPopup(
+            () => {
+              const observation = popupObservations.get(id)
+              return observation
+                ? popup(observation.feature, observation.timestamp)
+                : ''
+            },
+            { autoPan: false }
+          )
           .addTo(vehicleLayer)
         markers.set(id, marker)
       } else {
@@ -293,7 +269,7 @@ export function initTimelapsePage(): () => void {
     const snapshot = snapshots[index]
     if (!snapshot) {
       clearMarkers()
-      centerTrackedVehicle()
+      centerOpenPopup()
       count.textContent = 'No snapshot'
       updatePlayhead()
       return
@@ -312,7 +288,7 @@ export function initTimelapsePage(): () => void {
         if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
       }
     }
-    centerTrackedVehicle()
+    centerOpenPopup()
     updatePlayhead()
   }
 
@@ -768,8 +744,7 @@ export function initTimelapsePage(): () => void {
   listen(previous, 'click', () => {
     if (stream.bounds) seekTime(stream.bounds.earliest, true)
   })
-  listen(stopTrackingButton, 'click', stopTracking)
-  map.on('dragstart', stopTracking)
+  map.on('popupopen', centerOpenPopup)
   listen(next, 'click', () => {
     if (stream.bounds) seekTime(stream.bounds.latest, true)
   })

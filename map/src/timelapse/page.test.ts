@@ -124,7 +124,7 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
-  it('centers a tracked vehicle through interpolation and seeking, and releases it on stop', async () => {
+  it('centers the vehicle with an open popup during playback and stops following when it closes', async () => {
     observations = [
       frames[0],
       { ...frames[1], timestamp: first + 60_000 },
@@ -135,10 +135,8 @@ describe('streaming timelapse controls', () => {
     await settle()
     const pan = vi.spyOn(L.Map.prototype, 'panTo')
     document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
-    document
-      .querySelector<HTMLButtonElement>('.timelapse-popup button')!
-      .click()
-    expect(node('tracking').hidden).toBe(false)
+    expect(document.querySelector('#timelapse-tracking')).toBeNull()
+    expect(document.querySelector('.timelapse-popup button')).toBeNull()
     expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.36)
     node<HTMLSelectElement>('speed').value = '300'
     button('play').click()
@@ -148,15 +146,11 @@ describe('streaming timelapse controls', () => {
     scrubber.value = String(first + 60_000)
     scrubber.dispatchEvent(new Event('change'))
     expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.35)
-    scrubber.value = String(first + 120_000)
-    scrubber.dispatchEvent(new Event('change'))
-    expect(node('tracking-label').textContent).toContain('not in this snapshot')
+    expect(document.querySelector('.timelapse-popup')).not.toBeNull()
+    document.querySelector<HTMLElement>('.leaflet-popup-close-button')!.click()
+    pan.mockClear()
     scrubber.value = String(first)
     scrubber.dispatchEvent(new Event('change'))
-    expect((pan.mock.lastCall![0] as L.LatLng).lat).toBeCloseTo(42.36)
-    button('stop-tracking').click()
-    expect(node('tracking').hidden).toBe(true)
-    pan.mockClear()
     button('play').click()
     tick(150)
     expect(pan).not.toHaveBeenCalled()
