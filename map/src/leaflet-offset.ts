@@ -16,16 +16,29 @@ export function getLeafletTopOffset(): number {
   return Math.ceil(bottom - mapTop)
 }
 
-/** Read the shared CSS offset, including the measured dock override. */
+/** Map imagery below the visible viewport must also be excluded from popups. */
+function getMapToolbarBleed(): number {
+  const map = document.getElementById('map')
+  const viewport = map?.closest('.app-map-viewport, .timelapse-page')
+  if (!map || !viewport) return 0
+  return Math.max(
+    0,
+    map.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom
+  )
+}
+
+/** Read the dock offset and the area behind the browser toolbar. */
 export function getLeafletBottomOffset(): number {
   const offset = Number.parseFloat(
     getComputedStyle(document.documentElement).getPropertyValue(
       LEAFLET_BOTTOM_OFFSET_VAR
     )
   )
-  return Number.isFinite(offset) && offset >= 0
-    ? offset
-    : DEFAULT_LEAFLET_BOTTOM_OFFSET_PX
+  return (
+    (Number.isFinite(offset) && offset >= 0
+      ? offset
+      : DEFAULT_LEAFLET_BOTTOM_OFFSET_PX) + getMapToolbarBleed()
+  )
 }
 
 function getBottomMenuHeight(): number {
@@ -50,7 +63,11 @@ export function syncLeafletBottomOffset(): void {
   )
 
   document.querySelectorAll<HTMLElement>('.leaflet-bottom').forEach((el) => {
-    el.style.setProperty('bottom', offset, 'important')
+    el.style.setProperty(
+      'bottom',
+      `calc(${offset} + var(--app-map-toolbar-bleed))`,
+      'important'
+    )
   })
 
   const attribution = document.querySelector<HTMLElement>(

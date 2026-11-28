@@ -83,7 +83,9 @@ describe('syncLeafletBottomOffset', () => {
 
     syncLeafletBottomOffset()
 
-    expect(leafletBottom.style.getPropertyValue('bottom')).toBe('98px')
+    expect(leafletBottom.style.getPropertyValue('bottom')).toBe(
+      'calc(98px + var(--app-map-toolbar-bleed))'
+    )
     expect(leafletBottom.style.getPropertyPriority('bottom')).toBe('important')
   })
 })
@@ -109,6 +111,20 @@ describe('floating map control clearance', () => {
       toJSON: () => ({})
     })
   }
+
+  it('keeps popup padding above the browser toolbar as it expands and collapses', () => {
+    document.body.innerHTML =
+      '<div class="app-map-viewport"><div id="map"></div></div>'
+    document.documentElement.style.setProperty(
+      '--leaflet-bottom-offset',
+      '92px'
+    )
+    position('.app-map-viewport', 0, 0, 390, 684)
+    position('#map', 0, 0, 390, 844)
+    expect(getLeafletBottomOffset()).toBe(252)
+    position('.app-map-viewport', 0, 0, 390, 844)
+    expect(getLeafletBottomOffset()).toBe(92)
+  })
 
   it('includes the safe-area position and notice chip when reserving popup space', () => {
     document.body.innerHTML =

@@ -114,6 +114,20 @@ export function initTimelapsePage(): () => void {
     markerZoomAnimation: !reducedMotion
   }).setView([42.36565, -71.05236], 12)
   map.attributionControl.setPrefix(false)
+  const page = document.querySelector<HTMLElement>('.timelapse-page')!
+  const attribution = map.attributionControl.getContainer()!
+  const syncAttributionHeight = () => {
+    page.style.setProperty(
+      '--timelapse-attribution-height',
+      `${Math.ceil(attribution.getBoundingClientRect().height)}px`
+    )
+  }
+  syncAttributionHeight()
+  const attributionObserver =
+    typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(syncAttributionHeight)
+  attributionObserver?.observe(attribution)
   if (document.getElementById('theme-modal')) {
     initUiStore()
     initAppThemeControls(lifetime.signal)
@@ -852,6 +866,8 @@ export function initTimelapsePage(): () => void {
     clearInterval(refreshTimer)
     lifetime.abort()
     accessibilityObserver.disconnect()
+    attributionObserver?.disconnect()
+    page.style.removeProperty('--timelapse-attribution-height')
     disposeMapSettings()
     map.remove()
   }

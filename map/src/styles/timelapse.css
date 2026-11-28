@@ -27,13 +27,23 @@
 }
 
 .timelapse-page {
-  position: fixed;
-  inset: var(--app-top-chrome-height) 0 0;
+  --timelapse-attribution-bottom: max(0.25rem, env(safe-area-inset-bottom));
+  /* Safari clips fixed content above its floating browser toolbar. Keep the
+     page in the document and extend only the map behind the browser chrome. */
+  position: absolute;
+  inset: var(--app-top-chrome-height) 0 auto;
+  height: calc(100dvh - var(--app-top-chrome-height));
   color: var(--app-chrome-text);
 }
 
-.timelapse-page #map {
-  height: 100%;
+.timelapse-page .leaflet-bottom {
+  bottom: calc(
+    var(--timelapse-attribution-bottom) + var(--app-map-toolbar-bleed)
+  ) !important;
+}
+
+.timelapse-page #map .leaflet-control-attribution {
+  margin-bottom: 0;
 }
 
 .timelapse-dock {
@@ -69,7 +79,13 @@
 .timelapse-dock {
   position: absolute;
   z-index: 700;
-  bottom: max(2rem, env(safe-area-inset-bottom));
+  bottom: max(
+    2rem,
+    calc(
+      var(--timelapse-attribution-bottom) +
+        var(--timelapse-attribution-height, 26px) + 0.5rem
+    )
+  );
   left: 50%;
   transform: translateX(-50%);
   width: min(38rem, calc(100% - 1.5rem));
