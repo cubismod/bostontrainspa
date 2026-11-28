@@ -343,6 +343,7 @@
         <span class="app-bottom-label">Alerts</span>
       </button>
 
+      {{ if site.Params.timelapse_enabled }}
       <a
         id="timelapse-button"
         class="app-chrome-button app-action-button"
@@ -353,6 +354,7 @@
         <span class="material-symbols-rounded" aria-hidden="true">history</span>
         <span class="app-bottom-label">Timelapse</span>
       </a>
+      {{ end }}
       <button
         id="more-button"
         class="app-chrome-button app-action-button"
