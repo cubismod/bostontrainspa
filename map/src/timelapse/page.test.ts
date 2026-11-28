@@ -295,6 +295,56 @@ describe('streaming timelapse controls', () => {
     expect(api.loadChunk).not.toHaveBeenCalled()
   })
 
+  it('reloads an invalidated active chunk before playing refreshed history', async () => {
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'Date'
+      ]
+    })
+    api.bounds!.latest = first + 30 * 60_000
+    observations = [frames[0], { ...frames[2], timestamp: first + 20 * 60_000 }]
+    dispose = initTimelapsePage()
+    await settle()
+
+    api.refreshLatest.mockImplementationOnce(async () => {
+      api.bounds!.latest = first + 40 * 60_000
+      observations = [
+        frames[0],
+        {
+          ...frames[1],
+          timestamp: first + 35 * 60_000,
+          vehicles: [frames[1].vehicles[0]]
+        }
+      ]
+      api.hasChunk.mockReturnValue(false)
+      api.windowAt.mockImplementationOnce(async (timestamp: number) => {
+        api.hasChunk.mockReturnValue(true)
+        return windowFor(timestamp)
+      })
+      return true
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(api.windowAt).toHaveBeenCalledOnce()
+
+    node<HTMLSelectElement>('speed').value = '300'
+    button('play').click()
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    tick(9000)
+    await settle()
+
+    expect(api.windowAt).toHaveBeenCalledTimes(2)
+    expect(node<HTMLTimeElement>('time').dateTime).toBe(
+      new Date(first + 40 * 60_000).toISOString()
+    )
+    expect(document.querySelectorAll('.timelapse-vehicle-marker')).toHaveLength(
+      1
+    )
+  })
+
   it('keeps the bottom bar, covers all history and loads only the initial position', async () => {
     dispose = initTimelapsePage()
     await settle()

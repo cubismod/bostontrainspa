@@ -528,6 +528,10 @@ export function initTimelapsePage(): () => void {
       playbackTime + (now - lastTick) * Number(speed.value)
     )
     lastTick = now
+    if (currentWindow && !stream.hasChunk(currentWindow.start)) {
+      void loadAt(target, true)
+      return
+    }
     if (
       currentWindow &&
       (target < currentWindow.start || target >= currentWindow.end) &&
