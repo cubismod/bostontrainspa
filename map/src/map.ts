@@ -1,16 +1,6 @@
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import {
-  APP_THEME_PRESETS,
-  DEFAULT_APP_THEME_SELECTION,
-  applyAppTheme,
-  getReadableForeground,
-  getThemeColor,
-  getThemeColors,
-  getThemeLabel,
-  normalizeHexColor,
-  type AppThemeSelection
-} from './app-theme'
+import { initAppThemeControls } from './app-theme-controls'
 
 const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0
 
@@ -28,7 +18,7 @@ import {
 import { initNearbyModal } from './nearby-modal'
 import { createStopsLayer } from './stops'
 import { getDomRefs } from './dom-refs'
-import { syncMapStyleControls } from './map-style-controls'
+import { initMapSettings } from './map-settings'
 import {
   checkAllVehicleLayersHidden,
   createOverlayMaps,
@@ -51,19 +41,11 @@ import {
   getSavedStops,
   saveStops,
   getSavedClustering,
-  getSavedAppTheme,
   getSavedBeta,
-  getSavedColorMode,
-  getSavedCustomAppThemeColor,
-  getSavedMapStyle,
   getSavedVehicleIconMode,
-  saveAppTheme,
   saveBeta,
   saveClustering,
-  saveCustomAppThemeColor,
-  saveMapStyle,
-  saveVehicleIconMode,
-  type MapStylePreference
+  saveVehicleIconMode
 } from './map-preferences'
 import {
   currentMarkers,
@@ -116,11 +98,9 @@ import {
 import {
   getUiStoreState,
   initUiStore,
-  setAppThemeDisplayState,
   setBetaActive,
   setBetaToggleLabel,
   setClusteringToggleLabel,
-  setMapStyleToggleLabel,
   setModeConflictText,
   setCountsPrideVehicles,
   setRandomTrackingState,
@@ -136,7 +116,7 @@ import {
 } from './accessibility'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 import { initSearch } from './search'
-import { balanceMapTilerAttribution } from './map-attribution'
+
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 initStandalonePwaClass()
@@ -153,9 +133,6 @@ map.attributionControl.setPrefix(false)
 
 initUiStore()
 initAccessibilityControls(getUiStoreState())
-
-let currentAppThemeSelection = getInitialAppThemeSelection()
-applyCurrentAppTheme()
 
 setVehicleIconMode(getSavedVehicleIconMode() || 'vehicle')
 
@@ -388,98 +365,6 @@ function getClusteringToggleLabel(): string {
 
 function refreshClusteringLabel(): void {
   setClusteringToggleLabel(getUiStoreState(), getClusteringToggleLabel())
-}
-
-function getInitialAppThemeSelection(): AppThemeSelection {
-  const savedTheme = getSavedAppTheme()
-  if (savedTheme?.mode === 'preset') {
-    return { mode: 'preset', preset: savedTheme.preset }
-  }
-
-  if (savedTheme?.mode === 'custom') {
-    const savedCustomColor = getSavedCustomAppThemeColor()
-    if (savedCustomColor) {
-      return { mode: 'custom', color: savedCustomColor }
-    }
-  }
-
-  return DEFAULT_APP_THEME_SELECTION
-}
-
-function applyCurrentAppTheme(customError = ''): void {
-  const activeColor = getThemeColor(currentAppThemeSelection)
-  const activeColors = getThemeColors(currentAppThemeSelection)
-  const customColor =
-    currentAppThemeSelection.mode === 'custom'
-      ? activeColor
-      : getSavedCustomAppThemeColor() || activeColor
-
-  applyAppTheme(currentAppThemeSelection)
-  setAppThemeDisplayState(getUiStoreState(), {
-    selectedValue:
-      currentAppThemeSelection.mode === 'custom'
-        ? 'custom'
-        : `preset:${currentAppThemeSelection.preset}`,
-    activeLabel: getThemeLabel(currentAppThemeSelection),
-    activeColor,
-    activeColors,
-    activeForeground: getReadableForeground(activeColor),
-    customColor,
-    customError
-  })
-}
-
-function selectPresetAppTheme(
-  preset: AppThemeSelection & { mode: 'preset' }
-): void {
-  currentAppThemeSelection = preset
-  saveAppTheme(preset)
-  applyCurrentAppTheme()
-}
-
-function selectCustomAppTheme(color: string): void {
-  const normalized = normalizeHexColor(color)
-  if (!normalized) {
-    applyCurrentAppTheme('Enter a valid hex color, like #7B388C.')
-    return
-  }
-
-  currentAppThemeSelection = { mode: 'custom', color: normalized }
-  saveCustomAppThemeColor(normalized)
-  saveAppTheme({ mode: 'custom' })
-  applyCurrentAppTheme()
-}
-
-function initAppThemeControls(): void {
-  const refs = getDomRefs()
-
-  refs.themeModal?.addEventListener('change', (event) => {
-    const input = event.target
-    if (
-      !(input instanceof HTMLInputElement) ||
-      input.name !== 'app-theme-preset'
-    ) {
-      return
-    }
-
-    const preset = APP_THEME_PRESETS.find(
-      (themePreset) => themePreset.key === input.value
-    )
-    if (!preset) return
-    selectPresetAppTheme({ mode: 'preset', preset: preset.key })
-  })
-
-  refs.themeCustomColor?.addEventListener('input', () => {
-    setAppThemeDisplayState(getUiStoreState(), {
-      ...getUiStoreState().appTheme,
-      customColor: refs.themeCustomColor?.value || '',
-      customError: ''
-    })
-  })
-
-  refs.themeCustomApply?.addEventListener('click', () => {
-    selectCustomAppTheme(refs.themeCustomColor?.value || '')
-  })
 }
 
 function disableMapClustering(): void {
@@ -791,117 +676,10 @@ const connection =
     : undefined
 const effectiveType = connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
-const hasMapTilerKey = mtKey && mtKey.trim() !== ''
+const hasMapTilerKey = !!mtKey && mtKey.trim() !== ''
 const canUseMapTiler = hasMapTilerKey && !slowConnection
 
-const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
-const savedColorMode = getSavedColorMode()
-const manualDarkMode: boolean | null =
-  savedColorMode === 'dark' ? true : savedColorMode === 'light' ? false : null
-const getEffectiveDarkMode = () => manualDarkMode ?? isDarkMode
-const savedMapStyle = getSavedMapStyle()
-let selectedMapStyle: MapStylePreference =
-  savedMapStyle || (canUseMapTiler ? 'basic' : 'openstreetmap')
-let useStreets = selectedMapStyle === 'streets'
-const getCurrentStyle = () => {
-  if (selectedMapStyle === 'hybrid') return 'hybrid-v4'
-  if (selectedMapStyle === 'outdoor') return 'outdoor-v4'
-  const dark = getEffectiveDarkMode()
-  if (useStreets) {
-    return dark ? 'streets-v2-dark' : 'streets-v2'
-  }
-  return dark ? 'basic-v2-dark' : 'basic-v2'
-}
-type MapTilerBaseLayer = L.Layer & { setStyle: (style: string) => void }
-
-const OPENSTREETMAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-const OPENSTREETMAP_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-
-let mapTilerLayer: MapTilerBaseLayer | null = null
-let mapTilerLayerPromise: Promise<MapTilerBaseLayer | null> | null = null
-let openStreetMapLayer: L.TileLayer | null = null
-
-function createOpenStreetMapLayer(): L.TileLayer {
-  const raster = L.tileLayer(OPENSTREETMAP_TILE_URL, {
-    attribution: OPENSTREETMAP_ATTRIBUTION
-  })
-  raster.on('load', hideMapLoading)
-  return raster
-}
-
-function showOpenStreetMapLayer(): void {
-  if (mapTilerLayer && map.hasLayer(mapTilerLayer)) {
-    map.removeLayer(mapTilerLayer)
-  }
-  if (!openStreetMapLayer) {
-    openStreetMapLayer = createOpenStreetMapLayer()
-  }
-  if (!map.hasLayer(openStreetMapLayer)) {
-    openStreetMapLayer.addTo(map)
-  }
-}
-
-async function ensureMapTilerLayer(): Promise<MapTilerBaseLayer | null> {
-  if (!canUseMapTiler) return null
-  if (mapTilerLayer) return mapTilerLayer
-  if (!mapTilerLayerPromise) {
-    mapTilerLayerPromise = import('@maptiler/leaflet-maptilersdk')
-      .then(({ MaptilerLayer }) => {
-        mapTilerLayer = new MaptilerLayer({
-          apiKey: mtKey,
-          style: getCurrentStyle()
-        })
-        balanceMapTilerAttribution(mapTilerLayer, map)
-        // Fallback hide if tiles don't trigger load quickly
-        setTimeout(() => hideMapLoading(), 800)
-        return mapTilerLayer
-      })
-      .catch(() => null)
-  }
-  return mapTilerLayerPromise
-}
-
-function updateMapStyleControls(): void {
-  const refs = getDomRefs()
-  const nextLabel = useStreets ? 'Switch to Basic' : 'Switch to Streets'
-  setMapStyleToggleLabel(getUiStoreState(), nextLabel)
-  syncMapStyleControls(selectedMapStyle, refs)
-}
-
-async function applyBaseMapStyle(
-  style: MapStylePreference,
-  persist = true
-): Promise<void> {
-  selectedMapStyle = style
-  useStreets = style === 'streets'
-  updateMapStyleControls()
-  if (persist) {
-    saveMapStyle(style)
-  }
-
-  if (style === 'openstreetmap') {
-    showOpenStreetMapLayer()
-    return
-  }
-
-  const nextMapTilerLayer = await ensureMapTilerLayer()
-  if (selectedMapStyle !== style) return
-  if (!nextMapTilerLayer) {
-    showOpenStreetMapLayer()
-    return
-  }
-
-  if (!map.hasLayer(nextMapTilerLayer)) {
-    nextMapTilerLayer.addTo(map)
-  }
-  nextMapTilerLayer.setStyle(getCurrentStyle())
-  if (openStreetMapLayer && map.hasLayer(openStreetMapLayer)) {
-    map.removeLayer(openStreetMapLayer)
-  }
-}
-
-void applyBaseMapStyle(selectedMapStyle, false)
+initMapSettings(map, mtKey, { canUseMapTiler, onLoad: hideMapLoading })
 
 // Loading overlay functions
 function hideMapLoading(): void {
@@ -1237,38 +1015,6 @@ initNearbyModal(
   (id) => startManualTracking(id)
 )
 initAppThemeControls()
-
-const toggleMapStyleButton = getDomRefs().toggleMapStyle
-if (toggleMapStyleButton) {
-  updateMapStyleControls()
-  toggleMapStyleButton.addEventListener('click', async () => {
-    await applyBaseMapStyle(useStreets ? 'basic' : 'streets')
-  })
-}
-
-const useOpenStreetMapButton = getDomRefs().useOpenStreetMap
-if (useOpenStreetMapButton) {
-  updateMapStyleControls()
-  useOpenStreetMapButton.addEventListener('click', async () => {
-    await applyBaseMapStyle('openstreetmap')
-  })
-}
-
-const useHybridButton = getDomRefs().useHybrid
-if (useHybridButton) {
-  updateMapStyleControls()
-  useHybridButton.addEventListener('click', async () => {
-    await applyBaseMapStyle('hybrid')
-  })
-}
-
-const useOutdoorButton = getDomRefs().useOutdoor
-if (useOutdoorButton) {
-  updateMapStyleControls()
-  useOutdoorButton.addEventListener('click', async () => {
-    await applyBaseMapStyle('outdoor')
-  })
-}
 
 const toggleVehicleIconsButton = getDomRefs().toggleVehicleIcons
 if (toggleVehicleIconsButton) {

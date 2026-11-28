@@ -55,6 +55,7 @@
     <script>
       window.__CONFIG__ = {
         vehiclesUrl: "{{ site.Params.vehicles_url }}",
+        timelapseUrl: "{{ site.Params.timelapse_url | default "" }}",
         bosUrl: "{{ site.Params.bos_url }}",
         mtKey: "{{ site.Params.mt_key }}",
         prideVehicleIds: "{{ site.Params.pride_vehicle_ids }}",

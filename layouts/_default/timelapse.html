@@ -1,0 +1,133 @@
+{{ define "head" }} {{ partial "app-styles.html" . }}
+<link rel="stylesheet" href="/timelapse.css" />
+{{ end }} {{ define "main" }} {{ partial "app-page-header.html" . }}
+<main x-data class="timelapse-page" aria-labelledby="timelapse-title">
+  <div id="map" aria-label="Timelapse map"></div>
+  <section class="timelapse-dock" aria-label="Timelapse playback">
+    <div id="timelapse-notice" class="timelapse-status">
+      <span class="material-symbols-rounded" aria-hidden="true"
+        >hourglass_top</span
+      >
+      <p id="timelapse-status" role="status">Loading history…</p>
+      <button
+        id="timelapse-retry"
+        class="app-chrome-button"
+        type="button"
+        hidden
+      >
+        Retry
+      </button>
+    </div>
+    <fieldset id="timelapse-playback" disabled>
+      <legend class="sr-only">Playback</legend>
+      <div class="timelapse-transport">
+        <button
+          id="timelapse-previous"
+          class="app-chrome-button"
+          type="button"
+          aria-label="Go to beginning"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >skip_previous</span
+          >
+        </button>
+        <button
+          id="timelapse-play"
+          class="app-chrome-button"
+          type="button"
+          aria-label="Play"
+        >
+          <span
+            id="timelapse-play-icon"
+            class="material-symbols-rounded"
+            aria-hidden="true"
+            >play_arrow</span
+          >
+        </button>
+        <button
+          id="timelapse-next"
+          class="app-chrome-button"
+          type="button"
+          aria-label="Go to end"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >skip_next</span
+          >
+        </button>
+        <label class="sr-only" for="timelapse-speed">Playback speed</label>
+        <div class="timelapse-speed-control">
+          <select id="timelapse-speed" aria-label="Playback speed">
+            <option value="75">0.125×</option>
+            <option value="150">0.25×</option>
+            <option value="300">0.5×</option>
+            <option value="600" selected>1×</option>
+            <option value="1200">2×</option>
+            <option value="2400">4×</option>
+          </select>
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >expand_more</span
+          >
+        </div>
+        <div class="timelapse-frame">
+          <time id="timelapse-time">Vehicle timelapse</time>
+          <span id="timelapse-count"></span>
+        </div>
+      </div>
+      <label class="sr-only" for="timelapse-scrubber">Recorded time</label>
+      <div
+        id="timelapse-range-guide"
+        class="timelapse-range-guide"
+        aria-hidden="true"
+      >
+        <div class="timelapse-range-bounds">
+          <time id="timelapse-range-start"></time>
+          <span aria-hidden="true">—</span>
+          <time id="timelapse-range-end"></time>
+        </div>
+        <div
+          id="timelapse-day-ticks"
+          class="timelapse-day-ticks"
+          aria-hidden="true"
+        ></div>
+      </div>
+      <input
+        id="timelapse-scrubber"
+        type="range"
+        min="0"
+        max="0"
+        value="0"
+        step="1"
+      />
+    </fieldset>
+  </section>
+  <noscript
+    ><p class="timelapse-status">
+      Enable JavaScript to play recorded vehicle positions.
+    </p></noscript
+  >
+  <dialog
+    id="display-modal"
+    class="app-modal"
+    data-dialog-key="displayOpen"
+    aria-labelledby="display-modal-title"
+  >
+    <div role="document">
+      <div class="app-modal-header">
+        <h2 id="display-modal-title" class="app-modal-title">Map settings</h2>
+        <button
+          class="app-chrome-button app-modal-close"
+          type="button"
+          data-dialog-close
+          aria-label="Close"
+          autofocus
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="app-modal-body">{{ partial "app-map-settings.html" . }}</div>
+    </div>
+  </dialog>
+  {{ partial "app-theme-dialog.html" . }}
+</main>
+<script type="module" src="/timelapse.js"></script>
+{{ end }}

@@ -15,6 +15,8 @@ enableRobotsTXT = true
   rybbit_instance_url = "https://s.bostontraintracker.com"
   rybbit_site_id = "7c8e159da2b9"
   compression_enabled = true
+  timelapse_enabled = false
+  timelapse_url = "https://api.bostontraintracker.com"
 
 [build]
   [build.buildStats]

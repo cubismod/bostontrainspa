@@ -32,6 +32,10 @@ export default defineConfig({
         stats: resolve(
           fileURLToPath(new URL('.', import.meta.url)),
           'src/stats.ts'
+        ),
+        timelapse: resolve(
+          fileURLToPath(new URL('.', import.meta.url)),
+          'src/timelapse.ts'
         )
       },
       output: {
@@ -63,7 +67,7 @@ export default defineConfig({
   define: {
     global: 'globalThis'
   },
-  envPrefix: ['VITE_', 'MT_', 'VEHICLES_', 'BOS_'],
+  envPrefix: ['VITE_', 'MT_', 'VEHICLES_', 'BOS_', 'TIMELAPSE_'],
   resolve: {
     alias: {
       leaflet$: 'leaflet/dist/leaflet.js'

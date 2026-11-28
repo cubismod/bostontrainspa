@@ -76,6 +76,12 @@ API endpoints are configured in `hugo.toml` and injected into the page as `windo
   mt_key = ""  # MapTiler API key (optional, falls back to OSM tiles)
 ```
 
+The main menu's Timelapse button is controlled at build time by
+`params.timelapse_enabled`. It defaults to `false` in `hugo.toml` and
+`hugo_docker.toml`; set it to `true` in the config used for your build to show
+the button. This setting only controls the menu link; `/timelapse/` remains
+directly accessible.
+
 For Vite dev server, set environment variables instead:
 
 ```sh

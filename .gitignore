@@ -38,5 +38,6 @@ static/stats.js
 static/nearby.js
 static/page.js
 static/alerts.js
+static/timelapse.js
 
 .agents/skills/modern-web-guidance
