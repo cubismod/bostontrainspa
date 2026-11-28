@@ -133,7 +133,11 @@ describe('streaming timelapse controls', () => {
     api.bounds!.latest = first + 120_000
     dispose = initTimelapsePage()
     await settle()
-    const pan = vi.spyOn(L.Map.prototype, 'panTo')
+    const pan = vi.spyOn(L.Map.prototype, 'panTo').mockImplementation(function (
+      this: L.Map
+    ) {
+      return this
+    })
     const nudge = vi.spyOn(L.Map.prototype, 'panBy')
     vi.spyOn(L.Map.prototype, 'getSize').mockReturnValue(L.point(600, 400))
     vi.spyOn(L.Map.prototype, 'latLngToContainerPoint').mockImplementation(
