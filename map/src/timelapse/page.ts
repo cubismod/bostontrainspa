@@ -67,6 +67,8 @@ export function initTimelapsePage(): () => void {
   const jump = element<HTMLButtonElement>('jump')
   let jumpEnabled = false
   let jumpingVehicle = false
+  let trackedPlaybackMs = 0
+  let nextTimedJump = 120_000
   let waitingVehicle: string | null = null
   let resumeWhenHistoryArrives = false
   const rangeGuide = element<HTMLDivElement>('range-guide')
@@ -215,7 +217,11 @@ export function initTimelapsePage(): () => void {
     })
   }
 
-  function finishTracking(id: string): void {
+  function finishTracking(id: string, timed = false): void {
+    const candidates = [...markers.entries()].filter(
+      ([candidate]) => candidate !== id
+    )
+    if (timed && candidates.length === 0) return
     if (jumpEnabled && markers.size === 0) {
       waitingVehicle = id
       showNotification({
@@ -226,8 +232,7 @@ export function initTimelapsePage(): () => void {
       return
     }
     waitingVehicle = null
-    if (jumpEnabled && markers.size > 0) {
-      const candidates = [...markers.entries()]
+    if (jumpEnabled && candidates.length > 0) {
       const [nextId, marker] =
         candidates[Math.floor(Math.random() * candidates.length)]
       map.stop()
@@ -242,7 +247,9 @@ export function initTimelapsePage(): () => void {
       }
       showNotification({
         id: 'timelapse-tracking',
-        message: `Vehicle ${id} is no longer active. Now tracking vehicle ${nextId}.`,
+        message: timed
+          ? `Two minutes tracked. Now tracking vehicle ${nextId}.`
+          : `Vehicle ${id} is no longer active. Now tracking vehicle ${nextId}.`,
         kind: 'info'
       })
       return
@@ -752,9 +759,17 @@ export function initTimelapsePage(): () => void {
 
   function tick(now: number): void {
     if (!playing || buffering || !stream.bounds) return
+    const elapsed = Math.max(0, now - lastTick)
+    let selected: string | undefined
+    for (const [id, marker] of markers) {
+      if (marker.isPopupOpen()) {
+        selected = id
+        break
+      }
+    }
     const target = Math.min(
       stream.bounds.latest,
-      playbackTime + (now - lastTick) * Number(speed.value)
+      playbackTime + elapsed * Number(speed.value)
     )
     lastTick = now
     if (currentWindow && !stream.hasChunk(currentWindow.start)) {
@@ -784,6 +799,17 @@ export function initTimelapsePage(): () => void {
       nextPaint +=
         (Math.floor((now - nextPaint) / paintInterval) + 1) * paintInterval
       maybePrefetch()
+    }
+    if (!buffering && selected && markers.get(selected)?.isPopupOpen()) {
+      trackedPlaybackMs += elapsed
+      if (
+        jumpEnabled &&
+        trackedPlaybackMs >= nextTimedJump &&
+        playbackTime < stream.bounds.latest
+      ) {
+        nextTimedJump = trackedPlaybackMs + 1000
+        finishTracking(selected, true)
+      }
     }
     if (playbackTime >= stream.bounds.latest) {
       pause()
@@ -958,6 +984,8 @@ export function initTimelapsePage(): () => void {
   }
 
   function seekTime(timestamp: number, immediate = false): void {
+    trackedPlaybackMs = 0
+    nextTimedJump = 120_000
     waitingVehicle = null
     resumeWhenHistoryArrives = false
     if (!stream.bounds) return
@@ -1084,11 +1112,15 @@ export function initTimelapsePage(): () => void {
     lastCameraUpdate = performance.now()
   })
   map.on('popupopen', () => {
+    trackedPlaybackMs = 0
+    nextTimedJump = 120_000
     dismissNotification('timelapse-tracking')
     cameraZoom.reset()
     centerOpenPopup(!jumpingVehicle)
   })
   map.on('popupclose', () => {
+    trackedPlaybackMs = 0
+    nextTimedJump = 120_000
     if (cinematicEnabled) map.stop()
   })
   listen(cinematic, 'click', () => {

@@ -249,6 +249,66 @@ describe('streaming timelapse controls', () => {
     )
   })
 
+  it.each([false, true])(
+    'switches after two real playback minutes only with Jump enabled (%s)',
+    async (enabled) => {
+      observations = [
+        frames[0],
+        { ...frames[0], timestamp: first + HISTORY_CHUNK_MS }
+      ]
+      api.bounds!.latest = first + 3 * HISTORY_CHUNK_MS
+      dispose = initTimelapsePage()
+      await settle()
+      node<HTMLSelectElement>('speed').value = '75'
+      if (enabled) button('jump').click()
+      document
+        .querySelector<HTMLElement>(
+          '.timelapse-vehicle-marker[title*="Vehicle r1"]'
+        )!
+        .click()
+      button('play').click()
+      tick(119_999)
+      expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+        'Vehicle r1'
+      )
+      tick(120_000)
+      expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+        enabled ? 'Vehicle g1' : 'Vehicle r1'
+      )
+      expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    }
+  )
+
+  it('excludes paused time from the two-minute Jump interval', async () => {
+    observations = [
+      frames[0],
+      { ...frames[0], timestamp: first + HISTORY_CHUNK_MS }
+    ]
+    api.bounds!.latest = first + 3 * HISTORY_CHUNK_MS
+    dispose = initTimelapsePage()
+    await settle()
+    node<HTMLSelectElement>('speed').value = '75'
+    button('jump').click()
+    document
+      .querySelector<HTMLElement>(
+        '.timelapse-vehicle-marker[title*="Vehicle r1"]'
+      )!
+      .click()
+    button('play').click()
+    tick(60_000)
+    button('play').click()
+    vi.spyOn(performance, 'now').mockReturnValue(120_000)
+    button('play').click()
+    tick(179_999)
+    expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+      'Vehicle r1'
+    )
+    tick(180_000)
+    expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+      'Vehicle g1'
+    )
+  })
+
   it('keeps Jump off by default and toggles it without starting playback or selecting a vehicle', async () => {
     dispose = initTimelapsePage()
     await settle()
