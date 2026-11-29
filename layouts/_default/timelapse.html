@@ -89,6 +89,22 @@
             >videocam</span
           >
         </button>
+        <button
+          id="timelapse-jump"
+          class="app-chrome-button timelapse-jump"
+          type="button"
+          aria-pressed="false"
+          aria-describedby="timelapse-jump-hint"
+          title="Jump off: pause when the tracked vehicle becomes inactive"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >shuffle</span
+          >
+          Jump
+        </button>
+        <span id="timelapse-jump-hint" class="sr-only">
+          Automatically follow another random active vehicle when tracking ends.
+        </span>
         <div class="timelapse-frame">
           <time id="timelapse-time">Vehicle timelapse</time>
           <span id="timelapse-count"></span>

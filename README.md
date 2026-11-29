@@ -119,7 +119,13 @@ bostontraintrackerspa/
 └── public/                # Built site (gitignored)
 ```
 
-## Timelapse recording gaps
+## Timelapse playback
+
+The playback bar's Jump toggle is off by default. When enabled, it follows a
+random vehicle from the current recording after the tracked vehicle becomes
+inactive, keeping playback running. If no other active vehicle is available,
+playback pauses with a notice. Seeking while paused or closing a vehicle popup
+manually does not trigger a jump.
 
 Playback and seeking skip missing recording windows while keeping the last good
 map visible. Forward searches reuse cached chunks, remember empty chunks, and use

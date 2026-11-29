@@ -59,6 +59,9 @@ export function initTimelapsePage(): () => void {
   const cinematic = element<HTMLButtonElement>('cinematic')
   const cinematicIcon = element<HTMLSpanElement>('cinematic-icon')
   let cinematicEnabled = true
+  const jump = element<HTMLButtonElement>('jump')
+  let jumpEnabled = false
+  let jumpingVehicle = false
   const rangeGuide = element<HTMLDivElement>('range-guide')
   const rangeStart = element<HTMLTimeElement>('range-start')
   const rangeEnd = element<HTMLTimeElement>('range-end')
@@ -196,9 +199,34 @@ export function initTimelapsePage(): () => void {
     setStatus('')
     showNotification({
       id: 'timelapse-tracking',
-      message: `Vehicle ${id} is no longer active. Playback paused. Press Play to continue.`,
+      message: `Vehicle ${id} is no longer active. ${jumpEnabled ? 'No other active vehicles are available. ' : ''}Playback paused. Press Play to continue.`,
       kind: 'info'
     })
+  }
+
+  function finishTracking(id: string): void {
+    if (jumpEnabled && markers.size > 0) {
+      const candidates = [...markers.entries()]
+      const [nextId, marker] =
+        candidates[Math.floor(Math.random() * candidates.length)]
+      map.stop()
+      lastCameraUpdate = -Infinity
+      cameraZoom.reset()
+      // Cut to the new vehicle rather than sweeping the map between trips.
+      jumpingVehicle = true
+      try {
+        marker.openPopup()
+      } finally {
+        jumpingVehicle = false
+      }
+      showNotification({
+        id: 'timelapse-tracking',
+        message: `Vehicle ${id} is no longer active. Now tracking vehicle ${nextId}.`,
+        kind: 'info'
+      })
+      return
+    }
+    pauseForInactiveVehicle(id)
   }
 
   function popup(feature: VehicleFeature, timestamp: number): HTMLElement {
@@ -411,14 +439,17 @@ export function initTimelapsePage(): () => void {
       }
       if (motion) motions.push({ marker, motion })
     }
+    let finishedVehicle: string | null = null
     for (const [id, marker] of markers) {
       if (!present.has(id)) {
-        if (playing && marker.isPopupOpen()) pauseForInactiveVehicle(id)
+        if (playing && marker.isPopupOpen()) finishedVehicle = id
         vehicleLayer.removeLayer(marker)
         markers.delete(id)
         popupObservations.delete(id)
       }
     }
+    // All stale markers are gone before choosing from the new observation.
+    if (finishedVehicle !== null) finishTracking(finishedVehicle)
     count.textContent = `${visible.length} vehicles`
   }
 
@@ -967,8 +998,9 @@ export function initTimelapsePage(): () => void {
     lastCameraUpdate = performance.now()
   })
   map.on('popupopen', () => {
+    dismissNotification('timelapse-tracking')
     cameraZoom.reset()
-    centerOpenPopup()
+    centerOpenPopup(!jumpingVehicle)
   })
   map.on('popupclose', () => {
     if (cinematicEnabled) map.stop()
@@ -984,6 +1016,13 @@ export function initTimelapsePage(): () => void {
     lastCameraUpdate = -Infinity
     cameraZoom.reset()
     centerOpenPopup()
+  })
+  listen(jump, 'click', () => {
+    jumpEnabled = !jumpEnabled
+    jump.setAttribute('aria-pressed', String(jumpEnabled))
+    jump.title = jumpEnabled
+      ? 'Jump on: automatically follow another random active vehicle'
+      : 'Jump off: pause when the tracked vehicle becomes inactive'
   })
   map.on('dragstart', () => {
     mapBeingDragged = true
