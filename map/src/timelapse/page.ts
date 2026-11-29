@@ -67,6 +67,8 @@ export function initTimelapsePage(): () => void {
   const jump = element<HTMLButtonElement>('jump')
   let jumpEnabled = false
   let jumpingVehicle = false
+  let waitingVehicle: string | null = null
+  let resumeWhenHistoryArrives = false
   const rangeGuide = element<HTMLDivElement>('range-guide')
   const rangeStart = element<HTMLTimeElement>('range-start')
   const rangeEnd = element<HTMLTimeElement>('range-end')
@@ -195,6 +197,7 @@ export function initTimelapsePage(): () => void {
 
   function pause(): void {
     playing = false
+    resumeWhenHistoryArrives = false
     cameraZoom.reset()
     cancelAnimationFrame(animation)
     if (cinematicEnabled) map.stop()
@@ -213,6 +216,16 @@ export function initTimelapsePage(): () => void {
   }
 
   function finishTracking(id: string): void {
+    if (jumpEnabled && markers.size === 0) {
+      waitingVehicle = id
+      showNotification({
+        id: 'timelapse-tracking',
+        message: 'Waiting for active vehicles. Jump will resume automatically.',
+        kind: 'info'
+      })
+      return
+    }
+    waitingVehicle = null
     if (jumpEnabled && markers.size > 0) {
       const candidates = [...markers.entries()]
       const [nextId, marker] =
@@ -488,6 +501,13 @@ export function initTimelapsePage(): () => void {
     }
     // All stale markers are gone before choosing from the new observation.
     if (finishedVehicle !== null) finishTracking(finishedVehicle)
+    else if (
+      playing &&
+      jumpEnabled &&
+      waitingVehicle !== null &&
+      markers.size > 0
+    )
+      finishTracking(waitingVehicle)
     count.textContent = `${visible.length} vehicles`
   }
 
@@ -516,6 +536,8 @@ export function initTimelapsePage(): () => void {
         if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
       }
     }
+    if (playing && jumpEnabled && waitingVehicle !== null && markers.size > 0)
+      finishTracking(waitingVehicle)
     lastRenderedTime = playbackTime
     if (jumped) centerOpenPopup(false)
     else followOpenPopup()
@@ -763,8 +785,13 @@ export function initTimelapsePage(): () => void {
         (Math.floor((now - nextPaint) / paintInterval) + 1) * paintInterval
       maybePrefetch()
     }
-    if (playbackTime >= stream.bounds.latest) pause()
-    else if (playing && !buffering) animation = requestAnimationFrame(tick)
+    if (playbackTime >= stream.bounds.latest) {
+      pause()
+      resumeWhenHistoryArrives =
+        jumpEnabled &&
+        (waitingVehicle !== null ||
+          [...markers.values()].some((marker) => marker.isPopupOpen()))
+    } else if (playing && !buffering) animation = requestAnimationFrame(tick)
   }
 
   async function loadAt(timestamp: number, resume = false): Promise<void> {
@@ -812,7 +839,12 @@ export function initTimelapsePage(): () => void {
             continue
           }
           if (!later) {
+            const keepWaiting =
+              jumpEnabled &&
+              (waitingVehicle !== null ||
+                [...markers.values()].some((marker) => marker.isPopupOpen()))
             pause()
+            resumeWhenHistoryArrives = keepWaiting
             buffering = false
             controls.removeAttribute('data-seeking')
             if (lastRenderedTime !== null) {
@@ -846,7 +878,13 @@ export function initTimelapsePage(): () => void {
       renderPlayback(true, resolvedTime !== requestedTime)
       if (!snapshots.some((snapshot) => snapshot.timestamp > playbackTime))
         maybePrefetch(true)
-      if (playbackTime >= bounds.latest) pause()
+      if (playbackTime >= bounds.latest) {
+        pause()
+        resumeWhenHistoryArrives =
+          jumpEnabled &&
+          (waitingVehicle !== null ||
+            [...markers.values()].some((marker) => marker.isPopupOpen()))
+      }
       startTicking()
     } catch (error) {
       if (active.signal.aborted) return
@@ -920,6 +958,8 @@ export function initTimelapsePage(): () => void {
   }
 
   function seekTime(timestamp: number, immediate = false): void {
+    waitingVehicle = null
+    resumeWhenHistoryArrives = false
     if (!stream.bounds) return
     pause()
     cancelSeek()
@@ -981,9 +1021,17 @@ export function initTimelapsePage(): () => void {
     const active = new AbortController()
     request = active
     try {
+      const previousLatest = stream.bounds.latest
       const changed = await stream.refreshLatest(active.signal)
       if (active.signal.aborted || !changed) return
       updatePlayhead()
+      if (resumeWhenHistoryArrives && jumpEnabled) {
+        resumeWhenHistoryArrives = false
+        playing = true
+        playIcon.textContent = 'pause'
+        play.setAttribute('aria-label', 'Pause')
+        void loadAt(previousLatest + 1, true)
+      }
       // Extend the picker using metadata only. Fetch the new positions when
       // the user seeks or plays into them, rather than reloading while idle.
     } catch {
@@ -1057,6 +1105,10 @@ export function initTimelapsePage(): () => void {
   })
   listen(jump, 'click', () => {
     jumpEnabled = !jumpEnabled
+    if (!jumpEnabled) {
+      waitingVehicle = null
+      resumeWhenHistoryArrives = false
+    }
     jump.setAttribute('aria-pressed', String(jumpEnabled))
     jump.title = jumpEnabled
       ? 'Jump on: automatically follow another random active vehicle'
@@ -1107,10 +1159,29 @@ export function initTimelapsePage(): () => void {
   })
   listen(document, 'visibilitychange', () => {
     if (document.hidden) {
+      const waiting =
+        resumeWhenHistoryArrives ||
+        (jumpEnabled &&
+          playing &&
+          (waitingVehicle !== null ||
+            [...markers.values()].some((marker) => marker.isPopupOpen())))
       pause()
+      resumeWhenHistoryArrives = waiting
       prefetch?.abort()
       prefetch = null
-    }
+    } else if (
+      resumeWhenHistoryArrives &&
+      jumpEnabled &&
+      !buffering &&
+      stream.bounds &&
+      playbackTime < stream.bounds.latest
+    ) {
+      resumeWhenHistoryArrives = false
+      playing = true
+      playIcon.textContent = 'pause'
+      play.setAttribute('aria-label', 'Pause')
+      startTicking()
+    } else if (resumeWhenHistoryArrives) void refreshLatest()
   })
   listen(window, 'pagehide', () => {
     pause()

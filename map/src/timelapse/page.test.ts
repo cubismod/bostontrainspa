@@ -183,6 +183,72 @@ describe('streaming timelapse controls', () => {
     }
   )
 
+  it('resumes Jump tracking after an empty overnight recording', async () => {
+    observations = [
+      frames[0],
+      { timestamp: first + 600_000, vehicles: [] },
+      { ...frames[1], timestamp: first + 1_200_000 },
+      frames[2]
+    ]
+    dispose = initTimelapsePage()
+    await settle()
+    button('jump').click()
+    document
+      .querySelector<HTMLElement>(
+        '.timelapse-vehicle-marker[title*="Vehicle g1"]'
+      )!
+      .click()
+    button('play').click()
+    tick(1000)
+    expect(document.querySelector('.timelapse-popup')).toBeNull()
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    tick(2000)
+    expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+      'Vehicle r1'
+    )
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+  })
+
+  it('resumes waiting Jump playback when metadata extends the recording range', async () => {
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'Date'
+      ]
+    })
+    vi.spyOn(performance, 'now').mockReturnValue(0)
+    observations = [frames[0], { timestamp: first + 60_000, vehicles: [] }]
+    api.bounds!.latest = first + 60_000
+    dispose = initTimelapsePage()
+    await settle()
+    button('jump').click()
+    document
+      .querySelector<HTMLElement>(
+        '.timelapse-vehicle-marker[title*="Vehicle g1"]'
+      )!
+      .click()
+    button('play').click()
+    tick(100)
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    api.refreshLatest.mockImplementationOnce(async () => {
+      api.bounds!.latest = first + 180_000
+      observations = [
+        ...observations,
+        { ...frames[1], timestamp: first + 60_001 }
+      ]
+      return true
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    await settle()
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+      'Vehicle r1'
+    )
+  })
+
   it('keeps Jump off by default and toggles it without starting playback or selecting a vehicle', async () => {
     dispose = initTimelapsePage()
     await settle()
@@ -317,7 +383,7 @@ describe('streaming timelapse controls', () => {
     ).toContain('Playback paused.')
   })
 
-  it('pauses with an explanation if Jump has no other active vehicle to choose', async () => {
+  it('waits for another active vehicle when Jump has no candidate', async () => {
     api.bounds!.latest = first + 3_600_000
     dispose = initTimelapsePage()
     await settle()
@@ -329,12 +395,12 @@ describe('streaming timelapse controls', () => {
       .click()
     button('play').click()
     tick(3000)
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
     expect(document.querySelector('.timelapse-popup')).toBeNull()
     expect(
       document.querySelector('[data-notification-id="timelapse-tracking"]')
         ?.textContent
-    ).toContain('No other active vehicles are available. Playback paused.')
+    ).toContain('Waiting for active vehicles.')
   })
 
   it('does not jump when seeking while paused or when the popup is closed manually', async () => {
