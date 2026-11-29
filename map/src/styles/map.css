@@ -3202,25 +3202,13 @@ body:has(.app-policy-page) {
       border-box;
 }
 
-.popup-content-shell--holiday {
-  margin: -2px;
-  padding: 8px;
-  border: 3px solid transparent;
-  border-radius: var(--app-control-radius);
-  background:
-    linear-gradient(var(--app-chrome-surface), var(--app-chrome-surface))
-      padding-box,
-    linear-gradient(135deg, #c62828, #e9b949 42%, #16854a 70%, #c62828)
-      border-box;
-}
-
 .popup-holiday-badge {
   display: inline-flex;
   align-items: center;
   margin-left: 0.35rem;
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
-  background: linear-gradient(90deg, #c62828, #e9b949 48%, #16854a);
+  background: #16854a;
   color: #ffffff;
   font-family: var(--app-font-sans);
   font-size: 0.7rem;

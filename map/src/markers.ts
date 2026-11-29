@@ -801,8 +801,7 @@ export function buildVehiclePopupContent(
   const holidayVehicle = isHolidayVehicle(feature)
   const popupShellClass = [
     popupLayoutClasses.shell,
-    prideVehicle ? 'popup-content-shell--pride' : '',
-    holidayVehicle ? 'popup-content-shell--holiday' : ''
+    prideVehicle ? 'popup-content-shell--pride' : ''
   ]
     .filter(Boolean)
     .join(' ')

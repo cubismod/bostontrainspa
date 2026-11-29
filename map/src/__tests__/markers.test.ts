@@ -733,6 +733,15 @@ describe('vehicle popup rendering', () => {
 
       expect(html).toContain('popup-holiday-badge')
       expect(html).toContain('popup-holiday-row')
+      expect(html).not.toContain('popup-content-shell--holiday')
+      const styles = readFileSync(
+        resolve(process.cwd(), 'src/styles/map.css'),
+        'utf8'
+      )
+      expect(styles).not.toContain('.popup-content-shell--holiday')
+      expect(styles).not.toMatch(
+        /\.popup-holiday-badge\s*\{[^}]*linear-gradient/s
+      )
       expect(state.holidayVehicle).toBe(true)
     } finally {
       vi.useRealTimers()
