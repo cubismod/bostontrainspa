@@ -248,7 +248,7 @@ export function initTimelapsePage(): () => void {
     waitingVehicle = id
     showNotification({
       id: 'timelapse-tracking',
-      message: `Vehicle ${id} is no longer active. Waiting for another active vehicle; playback will continue.`,
+      message: `Vehicle ${id} is no longer active. Waiting for another active vehicle.`,
       kind: 'info'
     })
   }

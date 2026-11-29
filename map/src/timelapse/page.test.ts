@@ -461,7 +461,7 @@ describe('streaming timelapse controls', () => {
     expect(
       document.querySelector('[data-notification-id="timelapse-tracking"]')
         ?.textContent
-    ).toContain('Waiting for another active vehicle; playback will continue.')
+    ).toContain('Waiting for another active vehicle.')
   })
 
   it('does not jump when seeking while paused or when the popup is closed manually', async () => {
@@ -708,7 +708,7 @@ describe('streaming timelapse controls', () => {
       )!
       expect(toast).not.toBeNull()
       expect(toast.querySelector('[data-notice-message]')?.textContent).toBe(
-        'Vehicle g1 is no longer active. Waiting for another active vehicle; playback will continue.'
+        'Vehicle g1 is no longer active. Waiting for another active vehicle.'
       )
       expect(toast.dataset.kind).toBe('info')
       expect(node('notice').hidden).toBe(true)
