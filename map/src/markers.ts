@@ -858,7 +858,6 @@ export function buildVehiclePopupContent(
       <span class="material-symbols-rounded popup-vehicle-type" aria-hidden="true">${getVehicleTypeIcon(feature.properties.route || '')}</span>
       <span class="popup-route" x-html="routeBadge"></span>
       <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
-      <span class="popup-holiday-badge" x-show="holidayVehicle">Holiday</span>
       <div class="popup-destination" x-show="destination">
         <span class="popup-caption">To</span>
         <span class="popup-destination-name" x-text="destination"></span>

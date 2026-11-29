@@ -3202,22 +3202,6 @@ body:has(.app-policy-page) {
       border-box;
 }
 
-.popup-holiday-badge {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.35rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 4px;
-  background: #16854a;
-  color: #ffffff;
-  font-family: var(--app-font-sans);
-  font-size: 0.7rem;
-  font-weight: 800;
-  line-height: 1.2;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.4);
-  vertical-align: middle;
-}
-
 .popup-holiday-row {
   margin-bottom: 0.25rem;
   padding: 0.65rem 0.75rem;
