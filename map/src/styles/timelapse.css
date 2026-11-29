@@ -114,7 +114,7 @@
 
 .timelapse-transport {
   display: grid;
-  grid-template-columns: repeat(3, 44px) 5.75rem 44px 5rem minmax(0, 1fr);
+  grid-template-columns: repeat(3, 44px) 5.75rem repeat(2, 44px) minmax(0, 1fr);
   align-items: center;
   gap: 0.25rem;
 }
@@ -135,10 +135,6 @@
 .timelapse-transport #timelapse-play,
 .timelapse-transport .app-chrome-button[aria-pressed='true'] {
   background: rgb(var(--app-theme-foreground-rgb) / 0.16);
-}
-
-.timelapse-jump {
-  gap: 0.25rem;
 }
 
 .timelapse-speed-control {
