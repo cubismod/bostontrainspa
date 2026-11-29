@@ -43,6 +43,10 @@ export const PRIDE_VEHICLE_POPUP_DESCRIPTION =
   'The MBTA Pride Train is wrapped in a lovely pride livery to celebrate the best month of the year.'
 export const HOLIDAY_VEHICLE_POPUP_DESCRIPTION =
   'This vehicle is part of the MBTA holiday fleet.'
+const HOLIDAY_EMBLEM =
+  '<span class="material-symbols-rounded holiday-emblem" aria-hidden="true">ac_unit</span>'
+const HOLIDAY_MARKER_LIGHTS =
+  '<span class="holiday-marker-lights" aria-hidden="true"></span>'
 
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
@@ -393,7 +397,7 @@ function createTriangleIcon(
     className: `vehicle-triangle-icon${prideClass}${holidayClass}`,
     iconSize: L.point(iconSize, iconSize),
     iconAnchor: L.point(iconSize / 2, iconSize / 2),
-    html: `<span class="vehicle-triangle-icon__shape" style="--vehicle-icon-color: ${color}; --vehicle-icon-bearing: ${bearing}deg;"><span class="vehicle-triangle-icon__fill"></span></span>`
+    html: `<span class="vehicle-triangle-icon__shape" style="--vehicle-icon-color: ${color}; --vehicle-icon-bearing: ${bearing}deg;"><span class="vehicle-triangle-icon__fill"></span>${holidayVehicle ? HOLIDAY_MARKER_LIGHTS : ''}</span>`
   })
 }
 
@@ -579,7 +583,7 @@ function createVehicleIcon(
       className: 'vehicle-holiday-icon',
       iconSize: L.point(icon_size, icon_size),
       iconAnchor: L.point(icon_size / 2, icon_size / 2),
-      html: `<span class="vehicle-holiday-icon__ring"><img class="vehicle-holiday-icon__image" src="/images/icons/${icon}.svg" alt="" width="${icon_size}" height="${icon_size}" /></span>`
+      html: `<span class="vehicle-holiday-icon__ring"><img class="vehicle-holiday-icon__image" src="/images/icons/${icon}.svg" alt="" width="${icon_size}" height="${icon_size}" />${HOLIDAY_MARKER_LIGHTS}</span>`
     })
   }
 
@@ -801,7 +805,8 @@ export function buildVehiclePopupContent(
   const holidayVehicle = isHolidayVehicle(feature)
   const popupShellClass = [
     popupLayoutClasses.shell,
-    prideVehicle ? 'popup-content-shell--pride' : ''
+    prideVehicle ? 'popup-content-shell--pride' : '',
+    holidayVehicle ? 'popup-content-shell--holiday' : ''
   ]
     .filter(Boolean)
     .join(' ')
@@ -866,9 +871,6 @@ export function buildVehiclePopupContent(
     <div class="popup-pride-row" x-show="prideVehicle">
       <span x-text="prideDescription"></span>
     </div>
-    <div class="popup-holiday-row" x-show="holidayVehicle">
-      <span x-text="holidayDescription"></span>
-    </div>
     <div x-show="stopHtml || status" class="popup-stop">
       <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
       <div x-show="stopHtml" class="popup-stop-details">
@@ -913,6 +915,10 @@ export function buildVehiclePopupContent(
         <div x-show="alertsVisible" class="popup-alerts-content" x-html="alertsHtml"></div>
       </div>
     </template>
+    <div class="popup-holiday-row" x-show="holidayVehicle">
+      ${HOLIDAY_EMBLEM}
+      <span x-text="holidayDescription"></span>
+    </div>
     <div class="popup-updated">
       <span class="material-symbols-rounded" aria-hidden="true">update</span>
       <span>Updated <span x-text="formattedUpdatedTime"></span></span>
