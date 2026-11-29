@@ -124,6 +124,145 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
+  it('holds cinematic zoom during playback and stops following when the popup closes', async () => {
+    observations = [
+      frames[0],
+      { ...frames[1], timestamp: first + 60_000 },
+      { ...frames[1], timestamp: first + 120_000 }
+    ]
+    api.bounds!.latest = first + 120_000
+    dispose = initTimelapsePage()
+    await settle()
+    vi.spyOn(L.Map.prototype, 'getSize').mockImplementation(() =>
+      L.point(600, 400)
+    )
+    vi.spyOn(L.Map.prototype, 'stop').mockImplementation(function (
+      this: L.Map
+    ) {
+      return this
+    })
+    const view = vi
+      .spyOn(L.Map.prototype, 'setView')
+      .mockImplementation(function (this: L.Map) {
+        return this
+      })
+    const cinematic = button('cinematic')
+    expect(cinematic.getAttribute('aria-pressed')).toBe('true')
+    expect(node('cinematic-icon').textContent).toBe('videocam')
+    expect(view).not.toHaveBeenCalled()
+    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
+    expect(view).toHaveBeenCalledOnce()
+    const initialZoom = view.mock.lastCall![1]!
+    expect(initialZoom).toBeGreaterThanOrEqual(13)
+    vi.spyOn(L.Map.prototype, 'getZoom').mockReturnValue(initialZoom)
+    expect(view.mock.lastCall![2]).toMatchObject({ animate: false })
+    button('play').click()
+    tick(100)
+    expect(view).toHaveBeenCalledOnce()
+    vi.spyOn(performance, 'now').mockReturnValue(1100)
+    tick(1100)
+    expect(view).toHaveBeenCalledOnce()
+    button('play').click()
+    view.mockClear()
+    tick(1200)
+    expect(view).not.toHaveBeenCalled()
+    document.querySelector<HTMLElement>('.leaflet-popup-close-button')!.click()
+    vi.spyOn(performance, 'now').mockReturnValue(2200)
+    button('play').click()
+    tick(1200)
+    expect(view).not.toHaveBeenCalled()
+    cinematic.click()
+    expect(cinematic.getAttribute('aria-pressed')).toBe('false')
+    expect(node('cinematic-icon').textContent).toBe('videocam_off')
+    cinematic.click()
+    expect(cinematic.getAttribute('aria-pressed')).toBe('true')
+    expect(node('cinematic-icon').textContent).toBe('videocam')
+  })
+
+  it('leaves the camera still inside the safe area and damps panning without rezooming', async () => {
+    dispose = initTimelapsePage()
+    await settle()
+    vi.spyOn(L.Map.prototype, 'getSize').mockImplementation(() =>
+      L.point(600, 400)
+    )
+    const view = vi.spyOn(L.Map.prototype, 'setView')
+    let point = L.point(300, 200)
+    vi.spyOn(L.Map.prototype, 'latLngToContainerPoint').mockImplementation(
+      () => point
+    )
+    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
+    const map = view.mock.contexts[0] as L.Map
+    const zoom = map.getZoom()
+    view.mockClear()
+    const pan = vi.spyOn(L.Map.prototype, 'panBy').mockImplementation(function (
+      this: L.Map
+    ) {
+      return this
+    })
+    button('play').click()
+    vi.spyOn(performance, 'now').mockReturnValue(100)
+    tick(100)
+    expect(view).not.toHaveBeenCalled()
+    expect(pan).not.toHaveBeenCalled()
+    point = L.point(450, 200)
+    vi.spyOn(performance, 'now').mockReturnValue(200)
+    tick(200)
+    expect(view).not.toHaveBeenCalled()
+    expect(pan).toHaveBeenCalledOnce()
+    expect(L.point(pan.mock.lastCall![0]).x).toBeCloseTo(
+      30 * (1 - Math.exp(-100 / 250))
+    )
+    expect(pan.mock.lastCall![1]).toMatchObject({ animate: false })
+    expect(map.getZoom()).toBe(zoom)
+    point = L.point(540, 200)
+    vi.spyOn(performance, 'now').mockReturnValue(250)
+    tick(250)
+    expect(L.point(pan.mock.lastCall![0]).x).toBe(120)
+    expect(map.getZoom()).toBe(zoom)
+    pan.mockClear()
+    map.fire('dragstart')
+    pan.mockClear()
+    vi.spyOn(performance, 'now').mockReturnValue(300)
+    tick(300)
+    expect(pan).not.toHaveBeenCalled()
+    map.fire('dragend')
+    map.fire('zoomstart')
+    vi.spyOn(performance, 'now').mockReturnValue(1500)
+    tick(1500)
+    expect(pan).not.toHaveBeenCalled()
+    map.fire('zoomend')
+  })
+
+  it('uses fixed-zoom following when reduced motion is enabled', async () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn()
+        }) as unknown as MediaQueryList
+    )
+    dispose = initTimelapsePage()
+    await settle()
+    vi.spyOn(L.Map.prototype, 'getSize').mockImplementation(() =>
+      L.point(600, 400)
+    )
+    vi.spyOn(L.Map.prototype, 'stop').mockImplementation(function (
+      this: L.Map
+    ) {
+      return this
+    })
+    const view = vi.spyOn(L.Map.prototype, 'setView')
+    const pan = vi.spyOn(L.Map.prototype, 'panTo').mockImplementation(function (
+      this: L.Map
+    ) {
+      return this
+    })
+    document.querySelector<HTMLElement>('.timelapse-vehicle-marker')!.click()
+    expect(view).not.toHaveBeenCalled()
+    expect(pan.mock.lastCall![1]).toMatchObject({ animate: false })
+  })
+
   it('loosely follows the open popup and stops following when it closes', async () => {
     observations = [
       frames[0],
@@ -133,13 +272,16 @@ describe('streaming timelapse controls', () => {
     api.bounds!.latest = first + 120_000
     dispose = initTimelapsePage()
     await settle()
+    button('cinematic').click()
     const pan = vi.spyOn(L.Map.prototype, 'panTo').mockImplementation(function (
       this: L.Map
     ) {
       return this
     })
     const nudge = vi.spyOn(L.Map.prototype, 'panBy')
-    vi.spyOn(L.Map.prototype, 'getSize').mockReturnValue(L.point(600, 400))
+    vi.spyOn(L.Map.prototype, 'getSize').mockImplementation(() =>
+      L.point(600, 400)
+    )
     vi.spyOn(L.Map.prototype, 'latLngToContainerPoint').mockImplementation(
       (position) => {
         const latLng = L.latLng(position)

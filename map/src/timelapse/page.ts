@@ -13,6 +13,7 @@ import {
 } from '../utils'
 import type { VehicleFeature } from '../types'
 import { prefersReducedMotion } from '../accessibility'
+import { cinematicZoom, CinematicZoom } from './camera'
 import {
   createVehicleMotions,
   interpolatePosition,
@@ -46,6 +47,9 @@ export function initTimelapsePage(): () => void {
   const previous = element<HTMLButtonElement>('previous')
   const next = element<HTMLButtonElement>('next')
   const speed = element<HTMLSelectElement>('speed')
+  const cinematic = element<HTMLButtonElement>('cinematic')
+  const cinematicIcon = element<HTMLSpanElement>('cinematic-icon')
+  let cinematicEnabled = true
   const rangeGuide = element<HTMLDivElement>('range-guide')
   const rangeStart = element<HTMLTimeElement>('range-start')
   const rangeEnd = element<HTMLTimeElement>('range-end')
@@ -78,6 +82,9 @@ export function initTimelapsePage(): () => void {
   let activeSeekChunk: number | null = null
   const markers = new Map<string, L.Marker>()
   let lastFollowPan = 0
+  let lastCameraUpdate = -Infinity
+  let cameraZooming = false
+  const cameraZoom = new CinematicZoom()
   let mapBeingDragged = false
   const popupObservations = new Map<
     string,
@@ -97,6 +104,7 @@ export function initTimelapsePage(): () => void {
     const next = prefersReducedMotion()
     if (next === reducedMotion) return
     reducedMotion = next
+    map.stop()
     if (snapshots.length && !buffering) renderPlayback(true)
   }
   motionPreference.addEventListener('change', updateMotionPreference, {
@@ -109,6 +117,7 @@ export function initTimelapsePage(): () => void {
   })
   const map = L.map('map', {
     preferCanvas: true,
+    zoomSnap: 0.5,
     zoomAnimation: !reducedMotion,
     fadeAnimation: !reducedMotion,
     markerZoomAnimation: !reducedMotion
@@ -165,7 +174,9 @@ export function initTimelapsePage(): () => void {
 
   function pause(): void {
     playing = false
+    cameraZoom.reset()
     cancelAnimationFrame(animation)
+    if (cinematicEnabled) map.stop()
     playIcon.textContent = 'play_arrow'
     play.setAttribute('aria-label', 'Play')
   }
@@ -192,6 +203,10 @@ export function initTimelapsePage(): () => void {
   }
 
   function centerOpenPopup(): void {
+    if (cinematicEnabled && !reducedMotion) {
+      followCinematic(true)
+      return
+    }
     for (const marker of markers.values()) {
       if (marker.isPopupOpen()) {
         if (!map.getCenter().equals(marker.getLatLng())) {
@@ -207,7 +222,82 @@ export function initTimelapsePage(): () => void {
     }
   }
 
+  function followCinematic(initial = false): void {
+    const now = performance.now()
+    if (mapBeingDragged || cameraZooming || now < lastCameraUpdate) return
+    const elapsed = Math.min(100, Math.max(0, now - lastCameraUpdate))
+    lastCameraUpdate = now
+    for (const [id, marker] of markers) {
+      if (!marker.isPopupOpen()) continue
+      const size = map.getSize()
+      if (!size.x || !size.y) return
+      const snapshot = snapshots[selectedIndex]
+      const next = snapshots[selectedIndex + 1]
+      const gap = next && snapshot ? next.timestamp - snapshot.timestamp : 0
+      const motion = motions.find((entry) => entry.marker === marker)?.motion
+      const target = cinematicZoom(
+        popupObservations.get(id)?.feature.properties.speed,
+        motion,
+        gap,
+        Number(speed.value),
+        size.x,
+        size.y
+      )
+      const zoom = Math.max(
+        map.getMinZoom(),
+        Math.min(
+          map.getMaxZoom(),
+          playing || initial
+            ? cameraZoom.update(map.getZoom(), target, now, initial)
+            : map.getZoom()
+        )
+      )
+      const position = marker.getLatLng()
+      if (initial || zoom !== map.getZoom()) {
+        // Change framing once, rather than climbing a ladder of zoom levels.
+        // Following resumes after Leaflet finishes the zoom animation.
+        map.setView(position, zoom, { animate: playing && !initial })
+        return
+      }
+      const point = map.latLngToContainerPoint(position)
+      const safe = L.point(
+        Math.max(size.x * 0.3, Math.min(size.x * 0.7, point.x)),
+        Math.max(size.y * 0.3, Math.min(size.y * 0.6, point.y))
+      )
+      const offset = point.subtract(safe)
+      if (Math.abs(offset.x) < 1 && Math.abs(offset.y) < 1) return
+      if (
+        !playing ||
+        Math.abs(offset.x) > size.x ||
+        Math.abs(offset.y) > size.y
+      ) {
+        // Seeking and sparse observations can jump miles. Cut directly instead
+        // of sweeping the map across the intervening distance.
+        map.panTo(position, { animate: false })
+        return
+      }
+      // Follow at the existing paint cadence with a time-based damping factor.
+      // No directional look-ahead or restarting pan animations on every tick.
+      // Catch up promptly near the edge at fast playback, while retaining
+      // gentle damping for small corrections at lower speeds.
+      const edgePressure = Math.max(
+        Math.abs(offset.x) / (size.x * 0.2),
+        Math.abs(offset.y) / (size.y * 0.2)
+      )
+      const catchUp = Math.min(
+        1,
+        Math.max(1 - Math.exp(-elapsed / 250), edgePressure)
+      )
+      map.panBy(offset.multiplyBy(catchUp), { animate: false })
+      return
+    }
+  }
+
   function followOpenPopup(): void {
+    if (cinematicEnabled && !reducedMotion) {
+      followCinematic()
+      return
+    }
     if (mapBeingDragged || performance.now() - lastFollowPan < 500) return
     for (const marker of markers.values()) {
       if (!marker.isPopupOpen()) continue
@@ -484,6 +574,7 @@ export function initTimelapsePage(): () => void {
 
   function startTicking(): void {
     if (!playing || buffering || document.hidden) return
+    cameraZoom.reset()
     lastTick = performance.now()
     nextPaint = lastTick
     animation = requestAnimationFrame(tick)
@@ -795,13 +886,40 @@ export function initTimelapsePage(): () => void {
   listen(previous, 'click', () => {
     if (stream.bounds) seekTime(stream.bounds.earliest, true)
   })
-  map.on('popupopen', centerOpenPopup)
+  map.on('zoomstart', () => {
+    cameraZooming = true
+  })
+  map.on('zoomend', () => {
+    cameraZooming = false
+    lastCameraUpdate = performance.now()
+  })
+  map.on('popupopen', () => {
+    cameraZoom.reset()
+    centerOpenPopup()
+  })
+  map.on('popupclose', () => {
+    if (cinematicEnabled) map.stop()
+  })
+  listen(cinematic, 'click', () => {
+    cinematicEnabled = !cinematicEnabled
+    cinematic.setAttribute('aria-pressed', String(cinematicEnabled))
+    cinematicIcon.textContent = cinematicEnabled ? 'videocam' : 'videocam_off'
+    cinematic.title = cinematicEnabled
+      ? 'Cinematic tracking on — select a vehicle to follow'
+      : 'Cinematic tracking off'
+    map.stop()
+    lastCameraUpdate = -Infinity
+    cameraZoom.reset()
+    centerOpenPopup()
+  })
   map.on('dragstart', () => {
     mapBeingDragged = true
+    map.stop()
   })
   map.on('dragend', () => {
     mapBeingDragged = false
     lastFollowPan = performance.now() + 600
+    lastCameraUpdate = performance.now() + 600
   })
   listen(next, 'click', () => {
     if (stream.bounds) seekTime(stream.bounds.latest, true)
@@ -830,6 +948,7 @@ export function initTimelapsePage(): () => void {
   })
   listen(speed, 'change', () => {
     lastTick = performance.now()
+    cameraZoom.reset()
     maybePrefetch()
   })
   listen(retry, 'click', () => {

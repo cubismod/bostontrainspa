@@ -14,7 +14,7 @@ const MAX_GAP_MS = 125_000
 const MAX_SPEED_METERS_PER_SECOND = 55
 const GPS_TOLERANCE_METERS = 100
 
-function distanceMeters(from: Position, to: Position): number {
+export function distanceMeters(from: Position, to: Position): number {
   const radians = Math.PI / 180
   const latitude = (to[0] - from[0]) * radians
   const longitude = (to[1] - from[1]) * radians

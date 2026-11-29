@@ -114,7 +114,7 @@
 
 .timelapse-transport {
   display: grid;
-  grid-template-columns: repeat(3, 44px) 5.75rem minmax(0, 1fr);
+  grid-template-columns: repeat(3, 44px) 5.75rem 44px minmax(0, 1fr);
   align-items: center;
   gap: 0.25rem;
 }
@@ -132,7 +132,8 @@
   background: rgb(var(--app-theme-foreground-rgb) / 0.12);
 }
 
-.timelapse-transport #timelapse-play {
+.timelapse-transport #timelapse-play,
+.timelapse-transport #timelapse-cinematic[aria-pressed='true'] {
   background: rgb(var(--app-theme-foreground-rgb) / 0.16);
 }
 
@@ -258,7 +259,7 @@
 
 @media (max-width: 26rem) {
   .timelapse-transport {
-    grid-template-columns: repeat(3, 44px) 5.75rem;
+    grid-template-columns: repeat(3, 44px) minmax(4rem, 5.75rem) 44px;
     justify-content: center;
   }
 
