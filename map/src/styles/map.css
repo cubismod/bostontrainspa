@@ -2498,6 +2498,60 @@ body:has(.app-policy-page) {
   background: rgb(255 255 255 / 0.18);
 }
 
+.counts-holiday-section {
+  padding: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background:
+    linear-gradient(#111827, #111827) padding-box,
+    linear-gradient(135deg, #c62828, #e9b949 42%, #16854a 70%, #c62828)
+      border-box;
+}
+
+.counts-holiday-badge {
+  display: inline-flex;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c62828, #e9b949 50%, #16854a);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.counts-holiday-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.counts-holiday-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.12);
+  color: #ffffff;
+  font-weight: 700;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.counts-holiday-button:hover {
+  border-color: rgb(255 255 255 / 0.36);
+  background: rgb(255 255 255 / 0.18);
+}
+
 /* ===== Third-party hooks: popup link ===== */
 .leaflet-container .popup-link {
   color: #93c5fd;
@@ -2606,6 +2660,52 @@ body:has(.app-policy-page) {
   clip-path: circle(100%);
 }
 
+.vehicle-holiday-icon {
+  background: transparent;
+  border: 0;
+}
+
+.vehicle-holiday-icon__ring {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.vehicle-holiday-icon__ring::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 999px;
+  background: conic-gradient(
+    #c62828 0 25%,
+    #16854a 25% 50%,
+    #c62828 50% 75%,
+    #16854a 75% 100%
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 3px),
+    #000 calc(100% - 3px)
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 3px),
+    #000 calc(100% - 3px)
+  );
+}
+
+.vehicle-holiday-icon__image {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  clip-path: circle(100%);
+}
+
 .vehicle-triangle-icon__shape {
   display: block;
   position: relative;
@@ -2642,6 +2742,11 @@ body:has(.app-policy-page) {
     #732982,
     #e40303
   );
+}
+
+.vehicle-triangle-icon--holiday .vehicle-triangle-icon__shape::before {
+  inset: -3px;
+  background: linear-gradient(90deg, #c62828 50%, #16854a 50%);
 }
 
 .vehicle-triangle-icon__shape::after {
@@ -3095,6 +3200,17 @@ body:has(.app-policy-page) {
         #e40303
       )
       border-box;
+}
+
+.popup-holiday-row {
+  margin-bottom: 0.25rem;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  border: 1px solid var(--app-chrome-border);
+  border-left: 4px solid #e9b949;
+  border-radius: var(--app-control-radius);
+  background: var(--app-chrome-raised);
 }
 
 .popup-pride-badge {

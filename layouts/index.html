@@ -1072,6 +1072,57 @@
             </template>
           </div>
         </section>
+        <section
+          class="counts-holiday-section mt-4"
+          x-show="$store.ui.counts.holidayVehicles.length > 0"
+          x-cloak
+        >
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3
+                class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200"
+              >
+                Holiday trains &amp; buses
+              </h3>
+              <p class="mt-1 text-xs text-slate-300">Through December 31</p>
+            </div>
+            <span
+              class="counts-holiday-badge"
+              x-text="$store.ui.counts.holidayVehicles.length"
+            ></span>
+          </div>
+          <div class="mt-2 space-y-2">
+            <template
+              x-for="vehicle in $store.ui.counts.holidayVehicles"
+              :key="vehicle.id"
+            >
+              <div class="counts-holiday-card">
+                <div class="min-w-0">
+                  <div class="truncate text-sm font-semibold text-slate-50">
+                    <span x-text="vehicle.route"></span>
+                    <span class="text-slate-400">to</span>
+                    <span x-text="vehicle.headsign"></span>
+                  </div>
+                  <div
+                    class="mt-0.5 truncate text-[0.7rem] text-slate-300"
+                    x-text="vehicle.status"
+                  ></div>
+                </div>
+                <button
+                  class="counts-holiday-button"
+                  type="button"
+                  :data-holiday-vehicle-id="vehicle.id"
+                  :aria-label="`Navigate to holiday vehicle ${vehicle.route}`"
+                >
+                  <span class="material-symbols-rounded" aria-hidden="true"
+                    >near_me</span
+                  >
+                  <span>Go</span>
+                </button>
+              </div>
+            </template>
+          </div>
+        </section>
       </div>
     </div>
   </dialog>

@@ -6,10 +6,15 @@ import { resolve } from 'node:path'
 import {
   buildCountsRows,
   buildPrideVehicleViews,
+  buildHolidayVehicleViews,
   normalizeAlertsResponse,
   toAlertView
 } from '../dashboard-modals'
-import { createUiStoreState, setAlertsItems } from '../ui-store'
+import {
+  createUiStoreState,
+  setAlertsItems,
+  setCountsHolidayVehicles
+} from '../ui-store'
 import type { Alert } from '../alerts'
 
 const readTemplate = (): string =>
@@ -51,11 +56,11 @@ describe('dashboard modal helpers', () => {
     })
   })
 
-  it('builds Pride vehicle views from carriage ids', () => {
-    const result = buildPrideVehicleViews([
+  it('builds Pride vehicle views from carriage ids only during the campaign', () => {
+    const features = [
       {
         id: 'G-10000',
-        geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
+        geometry: { type: 'Point' as const, coordinates: [-71.06, 42.36] },
         properties: {
           route: 'Green-B',
           headsign: 'Government Center',
@@ -66,7 +71,7 @@ describe('dashboard modal helpers', () => {
       },
       {
         id: 'G-10001',
-        geometry: { type: 'Point', coordinates: [-71.07, 42.35] },
+        geometry: { type: 'Point' as const, coordinates: [-71.07, 42.35] },
         properties: {
           route: 'Green-C',
           headsign: 'Cleveland Circle',
@@ -75,9 +80,11 @@ describe('dashboard modal helpers', () => {
           'marker-symbol': 'rail'
         }
       }
-    ])
+    ]
 
-    expect(result).toEqual([
+    expect(
+      buildPrideVehicleViews(features, Date.parse('2026-06-15T12:00:00-04:00'))
+    ).toEqual([
       {
         id: 'G-10000',
         route: 'Green Line B',
@@ -85,6 +92,112 @@ describe('dashboard modal helpers', () => {
         status: 'In Transit'
       }
     ])
+    expect(
+      buildPrideVehicleViews(features, Date.parse('2026-09-01T00:00:00-04:00'))
+    ).toEqual([])
+  })
+
+  it('builds live holiday vehicle views and hides them after December 31', () => {
+    const beforeExpiry = Date.parse('2026-12-31T16:00:00-05:00')
+    const features = [
+      {
+        id: 'R-10000',
+        geometry: { type: 'Point' as const, coordinates: [-71.06, 42.36] },
+        properties: {
+          route: 'Red',
+          headsign: 'Alewife',
+          status: 'IN_TRANSIT_TO',
+          carriages: ['1962', '1963', '1938', '1939', '1940', '1941'],
+          'marker-symbol': 'rail'
+        }
+      },
+      {
+        id: '2027',
+        geometry: { type: 'Point' as const, coordinates: [-71.07, 42.35] },
+        properties: {
+          route: 'SL1',
+          headsign: 'Airport',
+          status: 'STOPPED_AT',
+          'marker-symbol': 'bus'
+        }
+      },
+      {
+        id: 'R-10001',
+        geometry: { type: 'Point' as const, coordinates: [-71.07, 42.35] },
+        properties: {
+          route: 'Red',
+          headsign: 'Ashmont',
+          status: 'STOPPED_AT',
+          carriages: ['1900', '1901'],
+          'marker-symbol': 'rail'
+        }
+      }
+    ]
+
+    expect(buildHolidayVehicleViews(features, beforeExpiry)).toEqual([
+      {
+        id: 'R-10000',
+        route: 'Red Line',
+        headsign: 'Alewife',
+        status: 'In Transit'
+      },
+      {
+        id: '2027',
+        route: 'Silver Line SL1',
+        headsign: 'Airport',
+        status: 'Stopped'
+      }
+    ])
+    expect(
+      buildHolidayVehicleViews(
+        features,
+        Date.parse('2027-01-01T00:00:00-05:00')
+      )
+    ).toEqual([])
+  })
+
+  it('renders the active holiday fleet in the counts modal', async () => {
+    const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const modal = parsed.getElementById('counts-modal')!
+    const state = createUiStoreState()
+    Alpine.store('ui', state)
+    const root = document.createElement('div')
+    root.setAttribute('x-data', '')
+    root.append(document.importNode(modal, true))
+    document.body.append(root)
+    const liveState = Alpine.store<typeof state>('ui')
+
+    try {
+      Alpine.initTree(root)
+      setCountsHolidayVehicles(liveState, [
+        {
+          id: 'R-10000',
+          route: 'Red Line',
+          headsign: 'Alewife',
+          status: 'In Transit'
+        }
+      ])
+      await Alpine.nextTick()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+
+      const section = root.querySelector<HTMLElement>(
+        '.counts-holiday-section'
+      )!
+      const card = root.querySelector<HTMLElement>('.counts-holiday-card')!
+      const button = card.querySelector<HTMLButtonElement>(
+        '[data-holiday-vehicle-id]'
+      )!
+      expect(section.textContent).toContain('Holiday trains & buses')
+      expect(section.textContent).toContain('Through December 31')
+      expect(card.textContent).toContain('Red Line')
+      expect(button.dataset.holidayVehicleId).toBe('R-10000')
+      expect(button.getAttribute('aria-label')).toBe(
+        'Navigate to holiday vehicle Red Line'
+      )
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
   })
 
   it('normalizes alerts payload shapes', () => {

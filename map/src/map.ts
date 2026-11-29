@@ -11,6 +11,7 @@ if (isTouchDevice) {
 
 import { getConfig } from './config'
 import {
+  buildHolidayVehicleViews,
   buildPrideVehicleViews,
   initDashboardModals,
   openAlert
@@ -102,6 +103,7 @@ import {
   setBetaToggleLabel,
   setClusteringToggleLabel,
   setModeConflictText,
+  setCountsHolidayVehicles,
   setCountsPrideVehicles,
   setRandomTrackingState,
   setResumeTrackingMessage,
@@ -446,6 +448,10 @@ function processVehicleData(
       getUiStoreState(),
       buildPrideVehicleViews(featuresArray)
     )
+    setCountsHolidayVehicles(
+      getUiStoreState(),
+      buildHolidayVehicleViews(featuresArray)
+    )
 
     // Tracking must be able to detach a marker, including on the first feed.
     updateMarkers(featuresArray, popupOpen ? openPopupMarkerId : null)
@@ -698,9 +704,9 @@ initPopupActions(document.getElementById('map')!, {
 
 document.getElementById('counts-modal')?.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest(
-    '[data-pride-vehicle-id]'
+    '[data-pride-vehicle-id], [data-holiday-vehicle-id]'
   ) as HTMLElement | null
-  const id = button?.dataset.prideVehicleId
+  const id = button?.dataset.prideVehicleId ?? button?.dataset.holidayVehicleId
   if (!id) return
 
   event.preventDefault()
