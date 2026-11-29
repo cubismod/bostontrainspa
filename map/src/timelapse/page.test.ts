@@ -124,6 +124,89 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
+  it.each(['cinematic', 'loose', 'reduced-motion'])(
+    'pauses when the selected vehicle disappears during %s tracking',
+    async (mode) => {
+      if (mode === 'reduced-motion') {
+        vi.mocked(window.matchMedia).mockImplementation(
+          (query: string) =>
+            ({
+              matches: query === '(prefers-reduced-motion: reduce)',
+              addEventListener: vi.fn(),
+              removeEventListener: vi.fn()
+            }) as unknown as MediaQueryList
+        )
+      }
+      dispose = initTimelapsePage()
+      await settle()
+      if (mode === 'loose') button('cinematic').click()
+      document
+        .querySelector<HTMLElement>(
+          '.timelapse-vehicle-marker[title*="Vehicle g1"]'
+        )!
+        .click()
+      button('play').click()
+      expect(button('play').getAttribute('aria-label')).toBe('Pause')
+      vi.mocked(requestAnimationFrame).mockClear()
+      tick(1000)
+      expect(button('play').getAttribute('aria-label')).toBe('Play')
+      expect(node('play-icon').textContent).toBe('play_arrow')
+      expect(document.querySelector('.timelapse-popup')).toBeNull()
+      expect(requestAnimationFrame).not.toHaveBeenCalled()
+      const stoppedAt = node<HTMLInputElement>('scrubber').value
+      tick(2000)
+      expect(node<HTMLInputElement>('scrubber').value).toBe(stoppedAt)
+      // Playback can be explicitly resumed after tracking ends.
+      button('play').click()
+      expect(button('play').getAttribute('aria-label')).toBe('Pause')
+      tick(1500)
+      expect(Number(node<HTMLInputElement>('scrubber').value)).toBeGreaterThan(
+        Number(stoppedAt)
+      )
+    }
+  )
+
+  it('keeps playing when an unselected vehicle disappears', async () => {
+    dispose = initTimelapsePage()
+    await settle()
+    document
+      .querySelector<HTMLElement>(
+        '.timelapse-vehicle-marker[title*="Vehicle r1"]'
+      )!
+      .click()
+    button('play').click()
+    tick(1000)
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    expect(document.querySelector('.timelapse-popup')).not.toBeNull()
+  })
+
+  it('stays paused when buffering loads an empty window for a tracked vehicle', async () => {
+    api.bounds!.latest = first + 2 * HISTORY_CHUNK_MS
+    api.hasChunk.mockImplementation(
+      (timestamp: number) => timestamp < first + HISTORY_CHUNK_MS
+    )
+    dispose = initTimelapsePage()
+    await settle()
+    document
+      .querySelector<HTMLElement>(
+        '.timelapse-vehicle-marker[title*="Vehicle r1"]'
+      )!
+      .click()
+    api.windowAt.mockResolvedValueOnce({
+      ...windowFor(first + HISTORY_CHUNK_MS),
+      snapshots: []
+    })
+    button('play').click()
+    tick(9100)
+    expect(node('status').textContent).toBe('Buffering…')
+    await settle()
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    expect(node('count').textContent).toBe('No snapshot')
+    const stoppedAt = node<HTMLInputElement>('scrubber').value
+    tick(20_000)
+    expect(node<HTMLInputElement>('scrubber').value).toBe(stoppedAt)
+  })
+
   it('holds cinematic zoom during playback and stops following when the popup closes', async () => {
     observations = [
       frames[0],

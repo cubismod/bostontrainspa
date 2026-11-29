@@ -393,6 +393,7 @@ export function initTimelapsePage(): () => void {
     }
     for (const [id, marker] of markers) {
       if (!present.has(id)) {
+        if (playing && marker.isPopupOpen()) pause()
         vehicleLayer.removeLayer(marker)
         markers.delete(id)
         popupObservations.delete(id)
@@ -551,6 +552,8 @@ export function initTimelapsePage(): () => void {
   }
 
   function clearMarkers(): void {
+    if (playing && [...markers.values()].some((marker) => marker.isPopupOpen()))
+      pause()
     vehicleLayer.clearLayers()
     markers.clear()
     popupObservations.clear()
@@ -662,7 +665,7 @@ export function initTimelapsePage(): () => void {
       maybePrefetch()
     }
     if (playbackTime >= stream.bounds.latest) pause()
-    else animation = requestAnimationFrame(tick)
+    else if (playing) animation = requestAnimationFrame(tick)
   }
 
   async function loadAt(timestamp: number, resume = false): Promise<void> {
