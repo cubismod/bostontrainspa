@@ -13,7 +13,12 @@ import {
 } from '../utils'
 import type { VehicleFeature } from '../types'
 import { prefersReducedMotion } from '../accessibility'
-import { cinematicZoom, CinematicZoom } from './camera'
+import {
+  cinematicZoom,
+  CinematicZoom,
+  downtownZoomBoost,
+  type CameraVehicle
+} from './camera'
 import {
   showNotification,
   dismissNotification,
@@ -98,6 +103,9 @@ export function initTimelapsePage(): () => void {
   let lastCameraUpdate = -Infinity
   let cameraZooming = false
   const cameraZoom = new CinematicZoom()
+  let densityVehicle = ''
+  let lastDensityCheck = -Infinity
+  let downtownBoost = 0
   let mapBeingDragged = false
   const popupObservations = new Map<
     string,
@@ -270,6 +278,17 @@ export function initTimelapsePage(): () => void {
     }
   }
 
+  function* cameraVehicles(): IterableIterator<CameraVehicle> {
+    for (const [id, marker] of markers) {
+      const position = marker.getLatLng()
+      yield {
+        id,
+        route: popupObservations.get(id)?.feature.properties.route || '',
+        position: [position.lat, position.lng]
+      }
+    }
+  }
+
   function followCinematic(initial = false): void {
     const now = performance.now()
     if (mapBeingDragged || cameraZooming || now < lastCameraUpdate) return
@@ -283,24 +302,43 @@ export function initTimelapsePage(): () => void {
       const next = snapshots[selectedIndex + 1]
       const gap = next && snapshot ? next.timestamp - snapshot.timestamp : 0
       const motion = motions.find((entry) => entry.marker === marker)?.motion
+      const position = marker.getLatLng()
+      if (initial || densityVehicle !== id || now - lastDensityCheck >= 750) {
+        downtownBoost = downtownZoomBoost(
+          {
+            id,
+            route: popupObservations.get(id)?.feature.properties.route || '',
+            position: [position.lat, position.lng]
+          },
+          cameraVehicles()
+        )
+        densityVehicle = id
+        lastDensityCheck = now
+      }
       const target = cinematicZoom(
         popupObservations.get(id)?.feature.properties.speed,
         motion,
         gap,
         Number(speed.value),
         size.x,
-        size.y
+        size.y,
+        downtownBoost
       )
       const zoom = Math.max(
         map.getMinZoom(),
         Math.min(
           map.getMaxZoom(),
           playing || initial
-            ? cameraZoom.update(map.getZoom(), target, now, initial)
+            ? cameraZoom.update(
+                map.getZoom(),
+                target,
+                now,
+                initial,
+                downtownBoost > 0
+              )
             : map.getZoom()
         )
       )
-      const position = marker.getLatLng()
       if (initial || zoom !== map.getZoom()) {
         // Change framing once, rather than climbing a ladder of zoom levels.
         // Following resumes after Leaflet finishes the zoom animation.

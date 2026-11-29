@@ -126,6 +126,63 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
+  it.each([false, true])(
+    'frames downtown train clusters while respecting reduced motion (%s)',
+    async (reduced) => {
+      vi.mocked(window.matchMedia).mockImplementation(
+        (query: string) =>
+          ({
+            matches: reduced && query === '(prefers-reduced-motion: reduce)',
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn()
+          }) as unknown as MediaQueryList
+      )
+      observations = [
+        {
+          timestamp: first,
+          vehicles: [
+            {
+              ...frames[0].vehicles[0],
+              geometry: { type: 'Point', coordinates: [-71.0618, 42.3565] }
+            },
+            {
+              ...frames[0].vehicles[1],
+              geometry: { type: 'Point', coordinates: [-71.062, 42.357] }
+            }
+          ]
+        },
+        frames[2]
+      ]
+      dispose = initTimelapsePage()
+      await settle()
+      vi.spyOn(L.Map.prototype, 'getSize').mockImplementation(() =>
+        L.point(600, 400)
+      )
+      const view = vi
+        .spyOn(L.Map.prototype, 'setView')
+        .mockImplementation(function (this: L.Map) {
+          return this
+        })
+      const pan = vi
+        .spyOn(L.Map.prototype, 'panTo')
+        .mockImplementation(function (this: L.Map) {
+          return this
+        })
+      document
+        .querySelector<HTMLElement>(
+          '.timelapse-vehicle-marker[title*="Vehicle r1"]'
+        )!
+        .click()
+      if (reduced) {
+        expect(view).not.toHaveBeenCalled()
+        expect(pan.mock.lastCall![1]).toMatchObject({ animate: false })
+      } else {
+        expect(view.mock.lastCall![1]).toBe(15.5)
+        expect(view.mock.lastCall![2]).toMatchObject({ animate: false })
+      }
+    }
+  )
+
   it('keeps Jump off by default and toggles it without starting playback or selecting a vehicle', async () => {
     dispose = initTimelapsePage()
     await settle()

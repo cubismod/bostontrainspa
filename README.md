@@ -121,6 +121,13 @@ bostontraintrackerspa/
 
 ## Timelapse playback
 
+Cinematic tracking normally keeps zoom between 13 and 14.5. Nearby rail vehicles
+in central Boston can earn a closer view, capped at 15.5. Proximity and distance
+from downtown taper the adjustment; automatic close-ins require two seconds of
+cluster presence, with an eight-second cooldown between animated zoom changes.
+Neighborhood checks run at most once every 750ms and use the displayed markers, without extra
+network requests. Reduced-motion mode keeps its fixed-zoom behavior.
+
 The playback bar's Jump toggle is off by default. When enabled, it follows a
 random vehicle from the current recording after the tracked vehicle becomes
 inactive, keeping playback running. If no other active vehicle is available,

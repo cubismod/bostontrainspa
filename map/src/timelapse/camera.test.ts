@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { cinematicZoom, CinematicZoom } from './camera'
+import {
+  cinematicZoom,
+  CinematicZoom,
+  downtownZoomBoost,
+  type CameraVehicle
+} from './camera'
 import type { VehicleMotion } from './interpolation'
 
 const motion: VehicleMotion = {
@@ -9,8 +14,114 @@ const motion: VehicleMotion = {
 }
 const zoom = (mph?: number, rate = 600, width = 1000, height = 800) =>
   cinematicZoom(mph, undefined, 60_000, rate, width, height)
+const downtown: CameraVehicle = {
+  id: 'r1',
+  route: 'Red',
+  position: [42.3565, -71.0618]
+}
+const neighbor: CameraVehicle = {
+  id: 'o1',
+  route: 'Orange',
+  position: [42.357, -71.062]
+}
 
 describe('cinematic camera', () => {
+  it('zooms closer for nearby rail vehicles in downtown Boston, capped at 15.5', () => {
+    const boost = downtownZoomBoost(downtown, [downtown, neighbor])
+    expect(boost).toBe(1.5)
+    expect(cinematicZoom(20, undefined, 60_000, 600, 1000, 800, boost)).toBe(
+      15.5
+    )
+    for (const rate of [75, 600, 1800]) {
+      for (const mph of [0, 20, 60, 125]) {
+        const level = cinematicZoom(
+          mph,
+          undefined,
+          60_000,
+          rate,
+          320,
+          640,
+          boost
+        )
+        expect(level).toBeGreaterThanOrEqual(13)
+        expect(level).toBeLessThanOrEqual(15.5)
+        expect(level).toBeGreaterThan(zoom(mph, rate, 320, 640))
+      }
+    }
+  })
+
+  it('ignores isolated trains, the selected vehicle itself, buses and ferries', () => {
+    expect(downtownZoomBoost(downtown, [downtown])).toBe(0)
+    expect(
+      downtownZoomBoost(downtown, [
+        { ...neighbor, route: 'SL1' },
+        { ...neighbor, route: 'Boat-F1' }
+      ])
+    ).toBe(0)
+    expect(downtownZoomBoost({ ...downtown, route: '1' }, [neighbor])).toBe(0)
+    expect(
+      downtownZoomBoost(downtown, [{ ...neighbor, route: 'Green-E' }])
+    ).toBe(1.5)
+    expect(
+      downtownZoomBoost(downtown, [{ ...neighbor, position: [NaN, -71.06] }])
+    ).toBe(0)
+  })
+
+  it('tapers the close-up with distance from downtown and nearby trains', () => {
+    const edge: CameraVehicle = { ...downtown, position: [42.374, -71.0618] }
+    const edgeBoost = downtownZoomBoost(edge, [
+      { ...neighbor, position: [42.3741, -71.0618] }
+    ])
+    expect(edgeBoost).toBeGreaterThan(0)
+    expect(edgeBoost).toBeLessThan(1.5)
+    const spread = downtownZoomBoost(downtown, [
+      { ...neighbor, position: [42.36, -71.0618] }
+    ])
+    expect(spread).toBeGreaterThan(0)
+    expect(spread).toBeLessThan(1.5)
+    expect(
+      downtownZoomBoost(downtown, [{ ...neighbor, position: [42.37, -71.06] }])
+    ).toBe(0)
+  })
+
+  it('does not walk other vehicles outside the downtown area', () => {
+    let visited = false
+    function* others() {
+      visited = true
+      yield neighbor
+    }
+    expect(
+      downtownZoomBoost({ ...downtown, position: [42.395, -71.14] }, others())
+    ).toBe(0)
+    expect(visited).toBe(false)
+    expect(
+      downtownZoomBoost({ ...downtown, position: [NaN, -71.06] }, [neighbor])
+    ).toBe(0)
+  })
+
+  it('requires a persistent downtown cluster and spaces animated changes apart', () => {
+    const camera = new CinematicZoom()
+    camera.update(12, 14.5, 0, true)
+    expect(camera.update(14.5, 15.5, 1000, false, true)).toBe(14.5)
+    expect(camera.update(14.5, 15.5, 2999, false, true)).toBe(14.5)
+    expect(camera.update(14.5, 15.5, 3000, false, true)).toBe(15.5)
+    expect(camera.update(15.5, 14.5, 4000)).toBe(15.5)
+    expect(camera.update(15.5, 14.5, 11_000)).toBe(14.5)
+    expect(camera.update(14.5, 15.5, 11_500, false, true)).toBe(14.5)
+    expect(camera.update(14.5, 15.5, 13_500, false, true)).toBe(14.5)
+    expect(camera.update(14.5, 15.5, 19_000, false, true)).toBe(15.5)
+  })
+
+  it('holds zoom through a brief downtown cluster instead of pulsing in and out', () => {
+    const camera = new CinematicZoom()
+    camera.update(12, 14.5, 0, true)
+    expect(camera.update(14.5, 15.5, 1000, false, true)).toBe(14.5)
+    expect(camera.update(14.5, 14.5, 2000)).toBe(14.5)
+    expect(camera.update(14.5, 15.5, 2500, false, true)).toBe(14.5)
+    expect(camera.update(14.5, 15.5, 4499, false, true)).toBe(14.5)
+    expect(camera.update(14.5, 15.5, 4500, false, true)).toBe(15.5)
+  })
+
   it('holds local framing through stops and pulls back for fast travel', () => {
     expect(zoom(0)).toBe(zoom(20))
     expect(zoom(60)).toBeLessThan(zoom(20))
