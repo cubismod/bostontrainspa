@@ -1074,24 +1074,28 @@
         </section>
         <section
           class="counts-holiday-section mt-4"
+          aria-labelledby="counts-holiday-title"
           x-show="$store.ui.counts.holidayVehicles.length > 0"
           x-cloak
         >
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <h3
-                class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200"
-              >
+          <div class="flex items-center gap-3">
+            <span
+              class="material-symbols-rounded holiday-emblem"
+              aria-hidden="true"
+              >ac_unit</span
+            >
+            <div class="min-w-0 flex-1">
+              <h3 id="counts-holiday-title" class="text-sm font-semibold">
                 Holiday trains &amp; buses
               </h3>
-              <p class="mt-1 text-xs text-slate-300">Through December 31</p>
+              <p class="mt-0.5 text-xs text-slate-300">Through December 31</p>
             </div>
             <span
               class="counts-holiday-badge"
               x-text="$store.ui.counts.holidayVehicles.length"
             ></span>
           </div>
-          <div class="mt-2 space-y-2">
+          <div class="mt-3 space-y-2">
             <template
               x-for="vehicle in $store.ui.counts.holidayVehicles"
               :key="vehicle.id"
