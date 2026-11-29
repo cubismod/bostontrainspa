@@ -48,7 +48,7 @@
     "src/main.ts",
     "src/standalone-page.ts"
   ],
-  "packageManager": "pnpm@12.22.0",
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "build": "vite build",
     "build:dev": "vite build --mode development",
