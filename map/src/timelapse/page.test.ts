@@ -209,7 +209,7 @@ describe('streaming timelapse controls', () => {
     expect(button('play').getAttribute('aria-label')).toBe('Pause')
   })
 
-  it('resumes waiting Jump playback when metadata extends the recording range', async () => {
+  it('resumes waiting playback when metadata extends the recording range', async () => {
     vi.useFakeTimers({
       toFake: [
         'setTimeout',
@@ -232,7 +232,7 @@ describe('streaming timelapse controls', () => {
       .click()
     button('play').click()
     tick(100)
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
     api.refreshLatest.mockImplementationOnce(async () => {
       api.bounds!.latest = first + 180_000
       observations = [
@@ -403,7 +403,7 @@ describe('streaming timelapse controls', () => {
     }
   )
 
-  it('can jump repeatedly, then returns to pausing when Jump is turned off', async () => {
+  it('can jump repeatedly, and still hands off inactive vehicles with Jump off', async () => {
     const next = (timestamp: number, id: string): Snapshot => ({
       timestamp,
       vehicles: [{ ...frames[1].vehicles[0], id }]
@@ -435,19 +435,20 @@ describe('streaming timelapse controls', () => {
     expect(button('play').getAttribute('aria-label')).toBe('Pause')
     button('jump').click()
     tick(3000)
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
-    expect(document.querySelector('.timelapse-popup')).toBeNull()
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+      'Vehicle c'
+    )
     expect(
       document.querySelector('[data-notification-id="timelapse-tracking"]')
         ?.textContent
-    ).toContain('Playback paused.')
+    ).toContain('Now tracking vehicle c.')
   })
 
-  it('waits for another active vehicle when Jump has no candidate', async () => {
+  it('keeps playing while waiting for another active vehicle without Jump', async () => {
     api.bounds!.latest = first + 3_600_000
     dispose = initTimelapsePage()
     await settle()
-    button('jump').click()
     document
       .querySelector<HTMLElement>(
         '.timelapse-vehicle-marker[title*="Vehicle r1"]'
@@ -460,7 +461,7 @@ describe('streaming timelapse controls', () => {
     expect(
       document.querySelector('[data-notification-id="timelapse-tracking"]')
         ?.textContent
-    ).toContain('Waiting for active vehicles.')
+    ).toContain('Waiting for another active vehicle; playback will continue.')
   })
 
   it('does not jump when seeking while paused or when the popup is closed manually', async () => {
@@ -635,7 +636,7 @@ describe('streaming timelapse controls', () => {
     expect(node('notice').hidden).toBe(true)
   })
 
-  it('renders real zero-vehicle observations and pauses tracked playback', async () => {
+  it('renders real zero-vehicle observations and keeps playback waiting for a vehicle', async () => {
     api.bounds!.latest = first + 3_600_000
     dispose = initTimelapsePage()
     await settle()
@@ -648,7 +649,7 @@ describe('streaming timelapse controls', () => {
     tick(3000)
     expect(node('count').textContent).toBe('0 vehicles')
     expect(api.nextWindowAt).not.toHaveBeenCalled()
-    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
     expect(
       document.querySelector('[data-notification-id="timelapse-tracking"]')
     ).not.toBeNull()
@@ -667,8 +668,17 @@ describe('streaming timelapse controls', () => {
   })
 
   it.each(['cinematic', 'loose', 'reduced-motion'])(
-    'pauses when the selected vehicle disappears during %s tracking',
+    'waits for and tracks the next vehicle after the selected one disappears during %s tracking',
     async (mode) => {
+      observations = [
+        frames[0],
+        { timestamp: first + 600_000, vehicles: [] },
+        {
+          timestamp: first + 1_200_000,
+          vehicles: [{ ...frames[1].vehicles[0], id: 'next' }]
+        }
+      ]
+      api.bounds!.latest = first + 1_800_000
       if (mode === 'reduced-motion') {
         vi.mocked(window.matchMedia).mockImplementation(
           (query: string) =>
@@ -691,33 +701,33 @@ describe('streaming timelapse controls', () => {
       expect(button('play').getAttribute('aria-label')).toBe('Pause')
       vi.mocked(requestAnimationFrame).mockClear()
       tick(1000)
-      expect(button('play').getAttribute('aria-label')).toBe('Play')
-      expect(node('play-icon').textContent).toBe('play_arrow')
+      expect(button('play').getAttribute('aria-label')).toBe('Pause')
+      expect(node('play-icon').textContent).toBe('pause')
       const toast = document.querySelector<HTMLElement>(
         '[data-notification-id="timelapse-tracking"]'
       )!
       expect(toast).not.toBeNull()
       expect(toast.querySelector('[data-notice-message]')?.textContent).toBe(
-        'Vehicle g1 is no longer active. Playback paused. Press Play to continue.'
+        'Vehicle g1 is no longer active. Waiting for another active vehicle; playback will continue.'
       )
       expect(toast.dataset.kind).toBe('info')
       expect(node('notice').hidden).toBe(true)
       expect(button('retry').hidden).toBe(true)
       expect(document.querySelector('.timelapse-popup')).toBeNull()
-      expect(requestAnimationFrame).not.toHaveBeenCalled()
-      const stoppedAt = node<HTMLInputElement>('scrubber').value
+      expect(requestAnimationFrame).toHaveBeenCalled()
+      const waitingAt = node<HTMLInputElement>('scrubber').value
       tick(2000)
-      expect(node<HTMLInputElement>('scrubber').value).toBe(stoppedAt)
-      // Playback can be explicitly resumed after tracking ends.
-      button('play').click()
       expect(button('play').getAttribute('aria-label')).toBe('Pause')
+      expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
+        'Vehicle next'
+      )
+      expect(Number(node<HTMLInputElement>('scrubber').value)).toBeGreaterThan(
+        Number(waitingAt)
+      )
       expect(
         document.querySelector('[data-notification-id="timelapse-tracking"]')
-      ).toBeNull()
-      tick(1500)
-      expect(Number(node<HTMLInputElement>('scrubber').value)).toBeGreaterThan(
-        Number(stoppedAt)
-      )
+          ?.textContent
+      ).toContain('Now tracking vehicle next.')
     }
   )
 

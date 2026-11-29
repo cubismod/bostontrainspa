@@ -128,12 +128,13 @@ cluster presence, with an eight-second cooldown between animated zoom changes.
 Neighborhood checks run at most once every 750ms and use the displayed markers, without extra
 network requests. Reduced-motion mode keeps its fixed-zoom behavior.
 
-The playback bar's Jump toggle is off by default. When enabled, it follows a
-random vehicle from the current recording after the tracked vehicle becomes
-inactive or after 30 seconds of actual playback time, keeping playback running.
-Paused and buffering time do not count toward the 30-second limit. If no other active vehicle is available,
-Jump waits through empty recordings and resumes when vehicles return. At the live
-edge it checks for newer recordings and continues automatically. Seeking while paused or closing a vehicle popup
+When the tracked vehicle becomes inactive, playback keeps running and follows
+another active vehicle as soon as one appears. If none is available, it waits
+through empty recordings and resumes when vehicles return. The playback bar's
+Jump toggle is off by default; when enabled, it also switches to a random vehicle
+after 30 seconds of actual playback time. Paused and buffering time do not count
+toward that interval. At the live edge it checks for newer recordings and
+continues automatically. Seeking while paused or closing a vehicle popup
 manually does not trigger a jump.
 
 Playback and seeking skip missing recording windows while keeping the last good

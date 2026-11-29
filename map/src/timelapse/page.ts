@@ -212,7 +212,7 @@ export function initTimelapsePage(): () => void {
     setStatus('')
     showNotification({
       id: 'timelapse-tracking',
-      message: `Vehicle ${id} is no longer active. ${jumpEnabled ? 'No other active vehicles are available. ' : ''}Playback paused. Press Play to continue.`,
+      message: `Vehicle ${id} is no longer active. Playback paused.`,
       kind: 'info'
     })
   }
@@ -222,17 +222,8 @@ export function initTimelapsePage(): () => void {
       ([candidate]) => candidate !== id
     )
     if (timed && candidates.length === 0) return
-    if (jumpEnabled && markers.size === 0) {
-      waitingVehicle = id
-      showNotification({
-        id: 'timelapse-tracking',
-        message: 'Waiting for active vehicles. Jump will resume automatically.',
-        kind: 'info'
-      })
-      return
-    }
-    waitingVehicle = null
-    if (jumpEnabled && candidates.length > 0) {
+    if (candidates.length > 0) {
+      waitingVehicle = null
       const [nextId, marker] =
         candidates[Math.floor(Math.random() * candidates.length)]
       map.stop()
@@ -254,7 +245,12 @@ export function initTimelapsePage(): () => void {
       })
       return
     }
-    pauseForInactiveVehicle(id)
+    waitingVehicle = id
+    showNotification({
+      id: 'timelapse-tracking',
+      message: `Vehicle ${id} is no longer active. Waiting for another active vehicle; playback will continue.`,
+      kind: 'info'
+    })
   }
 
   function popup(feature: VehicleFeature, timestamp: number): HTMLElement {
@@ -508,12 +504,7 @@ export function initTimelapsePage(): () => void {
     }
     // All stale markers are gone before choosing from the new observation.
     if (finishedVehicle !== null) finishTracking(finishedVehicle)
-    else if (
-      playing &&
-      jumpEnabled &&
-      waitingVehicle !== null &&
-      markers.size > 0
-    )
+    else if (playing && waitingVehicle !== null && markers.size > 0)
       finishTracking(waitingVehicle)
     count.textContent = `${visible.length} vehicles`
   }
@@ -543,7 +534,7 @@ export function initTimelapsePage(): () => void {
         if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
       }
     }
-    if (playing && jumpEnabled && waitingVehicle !== null && markers.size > 0)
+    if (playing && waitingVehicle !== null && markers.size > 0)
       finishTracking(waitingVehicle)
     lastRenderedTime = playbackTime
     if (jumped) centerOpenPopup(false)
@@ -812,11 +803,11 @@ export function initTimelapsePage(): () => void {
       }
     }
     if (playbackTime >= stream.bounds.latest) {
-      pause()
       resumeWhenHistoryArrives =
-        jumpEnabled &&
-        (waitingVehicle !== null ||
+        waitingVehicle !== null ||
+        (jumpEnabled &&
           [...markers.values()].some((marker) => marker.isPopupOpen()))
+      if (!resumeWhenHistoryArrives) pause()
     } else if (playing && !buffering) animation = requestAnimationFrame(tick)
   }
 
@@ -866,10 +857,10 @@ export function initTimelapsePage(): () => void {
           }
           if (!later) {
             const keepWaiting =
-              jumpEnabled &&
-              (waitingVehicle !== null ||
+              waitingVehicle !== null ||
+              (jumpEnabled &&
                 [...markers.values()].some((marker) => marker.isPopupOpen()))
-            pause()
+            if (!keepWaiting) pause()
             resumeWhenHistoryArrives = keepWaiting
             buffering = false
             controls.removeAttribute('data-seeking')
@@ -905,11 +896,11 @@ export function initTimelapsePage(): () => void {
       if (!snapshots.some((snapshot) => snapshot.timestamp > playbackTime))
         maybePrefetch(true)
       if (playbackTime >= bounds.latest) {
-        pause()
         resumeWhenHistoryArrives =
-          jumpEnabled &&
-          (waitingVehicle !== null ||
+          waitingVehicle !== null ||
+          (jumpEnabled &&
             [...markers.values()].some((marker) => marker.isPopupOpen()))
+        if (!resumeWhenHistoryArrives) pause()
       }
       startTicking()
     } catch (error) {
@@ -1039,7 +1030,7 @@ export function initTimelapsePage(): () => void {
   async function refreshLatest(): Promise<void> {
     if (
       document.hidden ||
-      playing ||
+      (playing && !resumeWhenHistoryArrives) ||
       buffering ||
       request ||
       prefetch ||
@@ -1053,7 +1044,7 @@ export function initTimelapsePage(): () => void {
       const changed = await stream.refreshLatest(active.signal)
       if (active.signal.aborted || !changed) return
       updatePlayhead()
-      if (resumeWhenHistoryArrives && jumpEnabled) {
+      if (resumeWhenHistoryArrives) {
         resumeWhenHistoryArrives = false
         playing = true
         playIcon.textContent = 'pause'
@@ -1137,14 +1128,10 @@ export function initTimelapsePage(): () => void {
   })
   listen(jump, 'click', () => {
     jumpEnabled = !jumpEnabled
-    if (!jumpEnabled) {
-      waitingVehicle = null
-      resumeWhenHistoryArrives = false
-    }
     jump.setAttribute('aria-pressed', String(jumpEnabled))
     jump.title = jumpEnabled
-      ? 'Jump on: automatically follow another random active vehicle'
-      : 'Jump off: pause when the tracked vehicle becomes inactive'
+      ? 'Jump on: switch vehicles every 30 seconds of playback'
+      : 'Jump off: do not switch vehicles on a timer'
   })
   map.on('dragstart', () => {
     mapBeingDragged = true
@@ -1193,17 +1180,16 @@ export function initTimelapsePage(): () => void {
     if (document.hidden) {
       const waiting =
         resumeWhenHistoryArrives ||
-        (jumpEnabled &&
-          playing &&
+        (playing &&
           (waitingVehicle !== null ||
-            [...markers.values()].some((marker) => marker.isPopupOpen())))
+            (jumpEnabled &&
+              [...markers.values()].some((marker) => marker.isPopupOpen()))))
       pause()
       resumeWhenHistoryArrives = waiting
       prefetch?.abort()
       prefetch = null
     } else if (
       resumeWhenHistoryArrives &&
-      jumpEnabled &&
       !buffering &&
       stream.bounds &&
       playbackTime < stream.bounds.latest
