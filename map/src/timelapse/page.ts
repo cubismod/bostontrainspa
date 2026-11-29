@@ -30,7 +30,12 @@ import {
   snapshotIndexAt,
   type Snapshot
 } from './history'
-import { HistoryStream, historyChunkStart, type HistoryWindow } from './stream'
+import {
+  HistoryStream,
+  historyChunkStart,
+  windowSnapshotIndex,
+  type HistoryWindow
+} from './stream'
 
 export function initTimelapsePage(): () => void {
   initStandalonePage()
@@ -72,6 +77,7 @@ export function initTimelapsePage(): () => void {
   const paintInterval = 1000 / 30
   let nextPaint = 0
   let displayedMinute = NaN
+  let lastRenderedTime: number | null = null
   let motions: { marker: L.Marker; motion: VehicleMotion }[] = []
   let disposed = false
   const stream = new HistoryStream(config.timelapseUrl, lifetime.signal)
@@ -216,7 +222,7 @@ export function initTimelapsePage(): () => void {
     return content
   }
 
-  function centerOpenPopup(): void {
+  function centerOpenPopup(animate = true): void {
     if (cinematicEnabled && !reducedMotion) {
       followCinematic(true)
       return
@@ -226,7 +232,7 @@ export function initTimelapsePage(): () => void {
         if (!map.getCenter().equals(marker.getLatLng())) {
           lastFollowPan = performance.now()
           map.panTo(marker.getLatLng(), {
-            animate: !reducedMotion,
+            animate: animate && !reducedMotion,
             duration: 0.35,
             easeLinearity: 0.2
           })
@@ -416,14 +422,15 @@ export function initTimelapsePage(): () => void {
     count.textContent = `${visible.length} vehicles`
   }
 
-  function renderPlayback(force = false): void {
-    const index = snapshotIndexAt(snapshots, playbackTime)
+  function renderPlayback(force = false, jumped = false): void {
+    const index = currentWindow
+      ? windowSnapshotIndex(currentWindow, playbackTime)
+      : -1
     const snapshot = snapshots[index]
     if (!snapshot) {
-      clearMarkers()
-      followOpenPopup()
-      count.textContent = 'No snapshot'
-      updatePlayhead()
+      // Keep the last good map (including its open popup) while finding data.
+      // Missing recordings are not evidence that a selected vehicle is inactive.
+      if (!buffering) void loadAt(playbackTime, playing)
       return
     }
     const next = snapshots[index + 1]
@@ -440,7 +447,9 @@ export function initTimelapsePage(): () => void {
         if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
       }
     }
-    followOpenPopup()
+    lastRenderedTime = playbackTime
+    if (jumped) centerOpenPopup(false)
+    else followOpenPopup()
     updatePlayhead()
   }
 
@@ -575,6 +584,7 @@ export function initTimelapsePage(): () => void {
     popupObservations.clear()
     motions = []
     selectedIndex = -1
+    lastRenderedTime = null
   }
 
   function setStatus(message: string, error = false): void {
@@ -685,7 +695,7 @@ export function initTimelapsePage(): () => void {
       maybePrefetch()
     }
     if (playbackTime >= stream.bounds.latest) pause()
-    else if (playing) animation = requestAnimationFrame(tick)
+    else if (playing && !buffering) animation = requestAnimationFrame(tick)
   }
 
   async function loadAt(timestamp: number, resume = false): Promise<void> {
@@ -714,18 +724,57 @@ export function initTimelapsePage(): () => void {
     }
     setStatus(resume ? 'Buffering…' : 'Loading positions…')
     try {
-      let loaded = await stream.windowAt(target, active.signal)
-      if (!resume && seekTarget !== null && seekTarget !== target)
-        loaded = await stream.windowAt(seekTarget, active.signal)
-      if (active.signal.aborted) return
+      let requestedTime = target
+      let resolvedTime = target
+      let loaded: HistoryWindow
+      for (;;) {
+        loaded = await stream.windowAt(requestedTime, active.signal)
+        if (active.signal.aborted) return
+        resolvedTime = requestedTime
+        if (windowSnapshotIndex(loaded, requestedTime) < 0) {
+          // Stop prefetching so the serial request queue serves this search first.
+          prefetch?.abort()
+          prefetch = null
+          setStatus('Looking for recorded positions…')
+          const later = await stream.nextWindowAt(requestedTime, active.signal)
+          if (active.signal.aborted) return
+          if (!resume && seekTarget !== null && seekTarget !== requestedTime) {
+            requestedTime = seekTarget
+            continue
+          }
+          if (!later) {
+            pause()
+            buffering = false
+            controls.removeAttribute('data-seeking')
+            if (lastRenderedTime !== null) {
+              playbackTime = lastRenderedTime
+              count.textContent = `${markers.size} vehicles`
+            } else count.textContent = 'No recorded positions'
+            setStatus(
+              lastRenderedTime !== null
+                ? 'No later recorded positions are available.'
+                : 'No recorded positions are available in this range.'
+            )
+            updatePlayhead()
+            return
+          }
+          loaded = later.window
+          resolvedTime = later.timestamp
+        }
+        if (!resume && seekTarget !== null && seekTarget !== requestedTime) {
+          requestedTime = seekTarget
+          continue
+        }
+        break
+      }
       currentWindow = loaded
       snapshots = loaded.snapshots
       selectedIndex = -1
-      playbackTime = seekTarget ?? target
+      playbackTime = resolvedTime
       buffering = false
       controls.removeAttribute('data-seeking')
       setStatus('')
-      renderPlayback(true)
+      renderPlayback(true, resolvedTime !== requestedTime)
       if (!snapshots.some((snapshot) => snapshot.timestamp > playbackTime))
         maybePrefetch(true)
       if (playbackTime >= bounds.latest) pause()

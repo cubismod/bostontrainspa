@@ -119,6 +119,15 @@ bostontraintrackerspa/
 └── public/                # Built site (gitignored)
 ```
 
+## Timelapse recording gaps
+
+Playback and seeking skip missing recording windows while keeping the last good
+map visible. Forward searches reuse cached chunks, remember empty chunks, and use
+the same paced, cancellable loader with a four-chunk payload cache. They stop at
+the next real observation; recorded snapshots with zero vehicles still render
+normally so inactive-vehicle tracking can pause playback. If there is no later
+recording, playback pauses on the last good map with an explanatory notice.
+
 ## App notifications
 
 Use `map/src/notifications.ts` for app feedback. `showNotification({ id, message,

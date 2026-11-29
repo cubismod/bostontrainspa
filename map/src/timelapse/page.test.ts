@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   bounds: null as { earliest: number; latest: number } | null,
   initialize: vi.fn(),
   windowAt: vi.fn(),
+  nextWindowAt: vi.fn(),
   hasChunk: vi.fn(),
   hasHistory: vi.fn(),
   cachedWindow: vi.fn(),
@@ -90,6 +91,7 @@ beforeEach(() => {
   api.windowAt
     .mockReset()
     .mockImplementation(async (timestamp: number) => windowFor(timestamp))
+  api.nextWindowAt.mockReset().mockResolvedValue(null)
   api.hasChunk.mockReset().mockReturnValue(true)
   api.hasHistory.mockReset().mockReturnValue(true)
   api.cachedWindow.mockReset().mockImplementation(windowFor)
@@ -124,6 +126,180 @@ afterEach(() => {
 })
 
 describe('streaming timelapse controls', () => {
+  it('jumps to the first available recording when the initial window starts with a gap', async () => {
+    observations = [{ ...frames[1], timestamp: first + 60_000 }, frames[2]]
+    api.nextWindowAt.mockResolvedValueOnce({
+      timestamp: first + 60_000,
+      window: windowFor()
+    })
+    dispose = initTimelapsePage()
+    await settle()
+    expect(api.nextWindowAt).toHaveBeenCalledOnce()
+    expect(node<HTMLInputElement>('scrubber').value).toBe(
+      String(first + 60_000)
+    )
+    expect(node('count').textContent).toBe('1 vehicles')
+    expect(node('notice').hidden).toBe(true)
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+  })
+
+  it('keeps the selected marker while searching forward, then resumes at the next recording', async () => {
+    api.bounds!.latest = first + 4 * HISTORY_CHUNK_MS
+    api.hasChunk.mockImplementation(
+      (timestamp: number) => timestamp < first + HISTORY_CHUNK_MS
+    )
+    dispose = initTimelapsePage()
+    await settle()
+    const marker = document.querySelector<HTMLElement>(
+      '.timelapse-vehicle-marker[title*="Vehicle r1"]'
+    )!
+    marker.click()
+    api.windowAt.mockResolvedValueOnce({
+      ...windowFor(first + HISTORY_CHUNK_MS),
+      snapshots: []
+    })
+    let finish!: (value: {
+      timestamp: number
+      window: ReturnType<typeof windowFor>
+    }) => void
+    api.nextWindowAt.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    button('play').click()
+    tick(9100)
+    await settle()
+    expect(node('status').textContent).toBe('Looking for recorded positions…')
+    expect(document.querySelector('.timelapse-popup')).not.toBeNull()
+    expect(marker.isConnected).toBe(true)
+    const timestamp = first + 2 * HISTORY_CHUNK_MS + 60_000
+    api.hasChunk.mockReturnValue(true)
+    finish({
+      timestamp,
+      window: {
+        ...windowFor(timestamp),
+        snapshots: [{ ...frames[1], timestamp }]
+      }
+    })
+    await settle()
+    expect(node<HTMLInputElement>('scrubber').value).toBe(String(timestamp))
+    expect(button('play').getAttribute('aria-label')).toBe('Pause')
+    expect(node('notice').hidden).toBe(true)
+    expect(document.querySelector('.timelapse-vehicle-marker')).toBe(marker)
+    expect(document.querySelector('.timelapse-popup')).not.toBeNull()
+    expect(
+      document.querySelector('[data-notification-id="timelapse-tracking"]')
+    ).toBeNull()
+  })
+
+  it('applies the latest seek when the scrubber changes within an active gap search', async () => {
+    api.bounds!.latest = first + 4 * HISTORY_CHUNK_MS
+    dispose = initTimelapsePage()
+    await settle()
+    api.hasHistory.mockReturnValue(false)
+    const target = first + HISTORY_CHUNK_MS + 60_000
+    api.windowAt.mockResolvedValueOnce({ ...windowFor(target), snapshots: [] })
+    let finish!: (value: null) => void
+    api.nextWindowAt.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.value = String(target)
+    scrubber.dispatchEvent(new Event('change'))
+    await settle()
+    const active = api.nextWindowAt.mock.lastCall![1] as AbortSignal
+    const latest = target + 60_000
+    api.windowAt.mockResolvedValueOnce({
+      ...windowFor(latest),
+      snapshots: [{ ...frames[1], timestamp: latest }]
+    })
+    scrubber.value = String(latest)
+    scrubber.dispatchEvent(new Event('change'))
+    expect(active.aborted).toBe(false)
+    finish(null)
+    await settle()
+    expect(scrubber.value).toBe(String(latest))
+    expect(node('notice').hidden).toBe(true)
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+  })
+
+  it('aborts a gap search when seeking elsewhere and ignores its delayed result', async () => {
+    api.bounds!.latest = first + 4 * HISTORY_CHUNK_MS
+    dispose = initTimelapsePage()
+    await settle()
+    api.hasHistory.mockReturnValue(false)
+    const target = first + HISTORY_CHUNK_MS
+    api.windowAt.mockResolvedValueOnce({ ...windowFor(target), snapshots: [] })
+    let finish!: (value: {
+      timestamp: number
+      window: ReturnType<typeof windowFor>
+    }) => void
+    api.nextWindowAt.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    const scrubber = node<HTMLInputElement>('scrubber')
+    scrubber.value = String(target)
+    scrubber.dispatchEvent(new Event('change'))
+    await settle()
+    const active = api.nextWindowAt.mock.lastCall![1] as AbortSignal
+    const latest = first + 2 * HISTORY_CHUNK_MS
+    api.windowAt.mockResolvedValueOnce({
+      ...windowFor(latest),
+      snapshots: [{ ...frames[1], timestamp: latest }]
+    })
+    scrubber.value = String(latest)
+    scrubber.dispatchEvent(new Event('change'))
+    await settle()
+    expect(active.aborted).toBe(true)
+    finish({
+      timestamp: target + 60_000,
+      window: { ...windowFor(target), snapshots: [] }
+    })
+    await settle()
+    expect(scrubber.value).toBe(String(latest))
+    expect(node('count').textContent).toBe('1 vehicles')
+    expect(node('notice').hidden).toBe(true)
+  })
+
+  it('renders real zero-vehicle observations and pauses tracked playback', async () => {
+    api.bounds!.latest = first + 3_600_000
+    dispose = initTimelapsePage()
+    await settle()
+    document
+      .querySelector<HTMLElement>(
+        '.timelapse-vehicle-marker[title*="Vehicle r1"]'
+      )!
+      .click()
+    button('play').click()
+    tick(3000)
+    expect(node('count').textContent).toBe('0 vehicles')
+    expect(api.nextWindowAt).not.toHaveBeenCalled()
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    expect(
+      document.querySelector('[data-notification-id="timelapse-tracking"]')
+    ).not.toBeNull()
+  })
+
+  it('shows an empty-history message when metadata has no actual recordings', async () => {
+    observations = []
+    dispose = initTimelapsePage()
+    await settle()
+    expect(node('count').textContent).toBe('No recorded positions')
+    expect(node('status').textContent).toBe(
+      'No recorded positions are available in this range.'
+    )
+    expect(button('play').getAttribute('aria-label')).toBe('Play')
+    expect(api.nextWindowAt).toHaveBeenCalledOnce()
+  })
+
   it.each(['cinematic', 'loose', 'reduced-motion'])(
     'pauses when the selected vehicle disappears during %s tracking',
     async (mode) => {
@@ -194,7 +370,7 @@ describe('streaming timelapse controls', () => {
     expect(node('notice').hidden).toBe(true)
   })
 
-  it('stays paused when buffering loads an empty window for a tracked vehicle', async () => {
+  it('keeps the last good map and pauses when a recording gap has no later snapshot', async () => {
     api.bounds!.latest = first + 2 * HISTORY_CHUNK_MS
     api.hasChunk.mockImplementation(
       (timestamp: number) => timestamp < first + HISTORY_CHUNK_MS
@@ -215,15 +391,15 @@ describe('streaming timelapse controls', () => {
     expect(node('status').textContent).toBe('Buffering…')
     await settle()
     expect(button('play').getAttribute('aria-label')).toBe('Play')
-    expect(node('count').textContent).toBe('No snapshot')
+    expect(node('count').textContent).toBe('2 vehicles')
+    expect(document.querySelector('.timelapse-popup')).not.toBeNull()
+    expect(node('status').textContent).toBe(
+      'No later recorded positions are available.'
+    )
     const toast = document.querySelector<HTMLElement>(
       '[data-notification-id="timelapse-tracking"]'
     )!
-    expect(toast).not.toBeNull()
-    expect(toast.querySelector('[data-notice-message]')?.textContent).toBe(
-      'Vehicle r1 is no longer active. Playback paused. Press Play to continue.'
-    )
-    expect(toast.dataset.kind).toBe('info')
+    expect(toast).toBeNull()
     const stoppedAt = node<HTMLInputElement>('scrubber').value
     tick(20_000)
     expect(node<HTMLInputElement>('scrubber').value).toBe(stoppedAt)
@@ -431,6 +607,18 @@ describe('streaming timelapse controls', () => {
       cached.add(timestamp)
       return []
     })
+    api.cachedWindow.mockImplementation((timestamp = first) => ({
+      ...windowFor(timestamp),
+      snapshots: [
+        ...frames,
+        ...[1, 2]
+          .filter((index) => cached.has(first + index * HISTORY_CHUNK_MS))
+          .map((index) => ({
+            ...frames[1],
+            timestamp: first + index * HISTORY_CHUNK_MS
+          }))
+      ]
+    }))
     dispose = initTimelapsePage()
     await settle()
     expect(api.loadChunk).not.toHaveBeenCalled()
@@ -734,6 +922,10 @@ describe('streaming timelapse controls', () => {
     scrubber.dispatchEvent(new Event('change'))
     const oldSignal = api.windowAt.mock.lastCall![1] as AbortSignal
     const target = first + HISTORY_CHUNK_MS + 600_000
+    api.windowAt.mockResolvedValueOnce({
+      ...windowFor(target),
+      snapshots: [{ ...frames[1], timestamp: target }]
+    })
     scrubber.value = String(target)
     scrubber.dispatchEvent(new Event('change'))
     await settle()
@@ -765,6 +957,7 @@ describe('streaming timelapse controls', () => {
     expect(node('status').textContent).toBe('Buffering…')
     expect(button('play').getAttribute('aria-label')).toBe('Pause')
     tick(20_000)
+    api.hasChunk.mockReturnValue(true)
     finishLoad({
       start: first + HISTORY_CHUNK_MS,
       end: first + 2 * HISTORY_CHUNK_MS,

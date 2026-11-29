@@ -3,6 +3,9 @@ import type { VehicleFeature } from '../types'
 export const HOUR_MS = 60 * 60 * 1000
 export const HISTORY_CHUNK_MS = 90 * 60 * 1000
 export const HISTORY_DAYS = 5
+// Allow one missing minute plus scheduling jitter when interpolating or
+// carrying a neighboring observation across a chunk boundary.
+export const MAX_SNAPSHOT_GAP_MS = 125_000
 
 export interface Snapshot {
   timestamp: number
