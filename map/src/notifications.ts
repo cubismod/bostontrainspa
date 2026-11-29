@@ -37,12 +37,18 @@ interface Notification {
   id: string
   message: string
   kind?: NoticeKind
+  /** Visible reading time; zero keeps the notice until explicitly dismissed. */
+  durationMs?: number
 }
 
 interface Toast extends Notification {
   element: HTMLElement
   previousFocus: HTMLElement | null
   announced: boolean
+  durationMs: number
+  hovered: boolean
+  timer?: ReturnType<typeof setTimeout>
+  fadeTimer?: ReturnType<typeof setTimeout>
 }
 
 let center: ReturnType<typeof createNotificationCenter> | undefined
@@ -80,9 +86,60 @@ function createNotificationCenter() {
     }
   }
 
+  function stopTimers(toast: Toast): void {
+    clearTimeout(toast.timer)
+    clearTimeout(toast.fadeTimer)
+    toast.timer = toast.fadeTimer = undefined
+    toast.element.classList.remove('is-leaving')
+  }
+
+  function canAutoDismiss(toast: Toast): boolean {
+    return (
+      visible &&
+      !document.hidden &&
+      !document.querySelector('dialog[open]') &&
+      !toast.hovered &&
+      !toast.element.contains(document.activeElement) &&
+      toast.durationMs > 0 &&
+      toasts.get(toast.id) === toast
+    )
+  }
+
+  function startTimer(toast: Toast): void {
+    if (!canAutoDismiss(toast)) {
+      stopTimers(toast)
+      return
+    }
+    if (toast.timer !== undefined || toast.fadeTimer !== undefined) return
+    toast.timer = setTimeout(() => {
+      toast.timer = undefined
+      if (!canAutoDismiss(toast)) return
+      toast.element.classList.add('is-leaving')
+      // CSS supplies zero duration for reduced motion. A timer also guarantees
+      // cleanup when transitionend isn't emitted (or animations are disabled).
+      const fadeMs = Math.max(
+        0,
+        ...getComputedStyle(toast.element)
+          .transitionDuration.split(',')
+          .map(
+            (value) =>
+              (parseFloat(value) || 0) *
+              (value.trim().endsWith('ms') ? 1 : 1000)
+          )
+      )
+      if (!fadeMs) dismiss(toast.id)
+      else
+        toast.fadeTimer = setTimeout(() => {
+          toast.fadeTimer = undefined
+          if (canAutoDismiss(toast)) dismiss(toast.id)
+          else stopTimers(toast)
+        }, fadeMs)
+    }, toast.durationMs)
+  }
+
   function sync(): void {
     const blocked = !!document.querySelector('dialog[open]')
-    const shouldShow = toasts.size > 0 && !blocked
+    const shouldShow = toasts.size > 0 && !blocked && !document.hidden
     if (!shouldShow && visible && nativePopover) region.hidePopover()
     region.hidden = !shouldShow
     if (shouldShow && !visible && nativePopover) {
@@ -95,6 +152,10 @@ function createNotificationCenter() {
       }
     }
     visible = shouldShow
+    for (const toast of toasts.values()) {
+      if (!shouldShow) toast.hovered = false
+      startTimer(toast)
+    }
     if (!shouldShow) return
     const messages: string[] = []
     for (const toast of toasts.values()) {
@@ -110,6 +171,7 @@ function createNotificationCenter() {
     const toast = toasts.get(id)
     if (!toast) return
     const hadFocus = toast.element.contains(document.activeElement)
+    stopTimers(toast)
     toasts.delete(id)
     toast.element.remove()
     sync()
@@ -122,10 +184,14 @@ function createNotificationCenter() {
   }
 
   function show(notification: Notification): void {
+    const durationMs = Number.isFinite(notification.durationMs)
+      ? Math.max(0, notification.durationMs ?? 0)
+      : 5000
     const existing = toasts.get(notification.id)
     if (
       existing?.message === notification.message &&
-      existing.kind === notification.kind
+      existing.kind === notification.kind &&
+      existing.durationMs === durationMs
     )
       return
     let toast = existing
@@ -162,18 +228,54 @@ function createNotificationCenter() {
               entry.element.contains(document.activeElement)
             )?.previousFocus ?? null)
           : (document.activeElement as HTMLElement | null),
-        announced: false
+        announced: false,
+        durationMs,
+        hovered: false
       }
+      const entry = toast
+      element.addEventListener(
+        'pointerenter',
+        () => {
+          entry.hovered = true
+          stopTimers(entry)
+        },
+        { signal: lifetime.signal }
+      )
+      element.addEventListener(
+        'pointerleave',
+        () => {
+          entry.hovered = false
+          startTimer(entry)
+        },
+        { signal: lifetime.signal }
+      )
+      element.addEventListener('focusin', () => stopTimers(entry), {
+        signal: lifetime.signal
+      })
+      element.addEventListener(
+        'focusout',
+        () => {
+          // focusout precedes the browser updating activeElement.
+          queueMicrotask(() => {
+            if (!lifetime.signal.aborted) startTimer(entry)
+          })
+        },
+        { signal: lifetime.signal }
+      )
       toasts.set(notification.id, toast)
       region.append(element)
     }
-    Object.assign(toast, notification, { announced: false })
+    stopTimers(toast)
+    Object.assign(toast, notification, { announced: false, durationMs })
     setInlineNotice(toast.element, toast.message, toast.kind)
     sync()
   }
 
   document.addEventListener('close', sync, {
     capture: true,
+    signal: lifetime.signal
+  })
+  document.addEventListener('visibilitychange', sync, {
     signal: lifetime.signal
   })
   const observer = new MutationObserver((changes) => {
@@ -202,6 +304,7 @@ function createNotificationCenter() {
   })
 
   function dispose(): void {
+    for (const toast of toasts.values()) stopTimers(toast)
     lifetime.abort()
     observer.disconnect()
     region.remove()
@@ -218,7 +321,7 @@ export function initNotifications(): void {
   center = createNotificationCenter()
 }
 
-/** Persistent, keyed notifications: repeat failures update rather than stack. */
+/** Keyed notifications: repeat events update rather than stack, then fade away. */
 export function showNotification(notification: Notification): void {
   initNotifications()
   center!.show(notification)

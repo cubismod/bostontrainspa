@@ -79,21 +79,127 @@ describe('shared notifications', () => {
     expect(announcer().textContent).toBe('Location unavailable')
   })
 
-  it('persists until dismissal without taking focus, then returns focus to the trigger', () => {
+  it('supports persistent notices without taking focus, then returns focus to the trigger', () => {
     vi.useFakeTimers()
     const origin = document.getElementById('origin')!
     origin.focus()
-    showNotification({ id: 'one', message: 'Tracking stopped' })
+    showNotification({ id: 'one', message: 'Tracking stopped', durationMs: 0 })
     expect(document.activeElement).toBe(origin)
     vi.advanceTimersByTime(120_000)
     expect(toast('one')).not.toBeNull()
     toast('one').querySelector('button')!.focus()
-    showNotification({ id: 'two', message: 'Location unavailable' })
+    showNotification({
+      id: 'two',
+      message: 'Location unavailable',
+      durationMs: 0
+    })
     toast('one').querySelector('button')!.click()
     expect(document.activeElement).toBe(toast('two').querySelector('button'))
     toast('two').querySelector('button')!.click()
     expect(document.activeElement).toBe(origin)
     expect(region().hidden).toBe(true)
+  })
+
+  it.each(['info', 'success', 'warning', 'error'] as const)(
+    'automatically removes %s toasts after five visible seconds when transitions are disabled',
+    (kind) => {
+      vi.useFakeTimers()
+      showNotification({ id: 'test', message: 'Playback paused', kind })
+      vi.advanceTimersByTime(4999)
+      expect(toast('test')).not.toBeNull()
+      vi.advanceTimersByTime(1)
+      expect(toast('test')).toBeNull()
+      expect(region().hidden).toBe(true)
+    }
+  )
+
+  it('fades before removal and cancels a fade when the user focuses the toast', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(globalThis, 'getComputedStyle').mockReturnValue({
+      transitionDuration: '0.18s'
+    } as CSSStyleDeclaration)
+    showNotification({ id: 'test', message: 'Playback paused' })
+    vi.advanceTimersByTime(5000)
+    expect(toast('test').classList.contains('is-leaving')).toBe(true)
+    toast('test').querySelector('button')!.focus()
+    expect(toast('test').classList.contains('is-leaving')).toBe(false)
+    vi.advanceTimersByTime(10_000)
+    expect(toast('test')).not.toBeNull()
+    toast('test').querySelector('button')!.blur()
+    await Promise.resolve()
+    vi.advanceTimersByTime(5000)
+    expect(toast('test').classList.contains('is-leaving')).toBe(true)
+    vi.advanceTimersByTime(179)
+    expect(toast('test')).not.toBeNull()
+    vi.advanceTimersByTime(1)
+    expect(toast('test')).toBeNull()
+  })
+
+  it('gives hovered toasts a fresh reading interval after the pointer leaves', () => {
+    vi.useFakeTimers()
+    showNotification({ id: 'test', message: 'Playback paused' })
+    vi.advanceTimersByTime(4000)
+    toast('test').dispatchEvent(new Event('pointerenter'))
+    vi.advanceTimersByTime(10_000)
+    expect(toast('test')).not.toBeNull()
+    toast('test').dispatchEvent(new Event('pointerleave'))
+    vi.advanceTimersByTime(4999)
+    expect(toast('test')).not.toBeNull()
+    vi.advanceTimersByTime(1)
+    expect(toast('test')).toBeNull()
+  })
+
+  it('does not consume reading time behind dialogs or in background tabs', async () => {
+    vi.useFakeTimers()
+    const dialog = document.createElement('dialog')
+    document.body.append(dialog)
+    dialog.open = true
+    showNotification({ id: 'test', message: 'Tracking stopped' })
+    vi.advanceTimersByTime(20_000)
+    expect(toast('test')).not.toBeNull()
+    dialog.open = false
+    await Promise.resolve()
+    vi.advanceTimersByTime(4000)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(20_000)
+    expect(toast('test')).not.toBeNull()
+    expect(region().hidden).toBe(true)
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(region().hidden).toBe(false)
+    vi.advanceTimersByTime(4999)
+    expect(toast('test')).not.toBeNull()
+    vi.advanceTimersByTime(1)
+    expect(toast('test')).toBeNull()
+  })
+
+  it('restarts reading time for updated messages and cancels their old removal timers', () => {
+    vi.useFakeTimers()
+    vi.spyOn(globalThis, 'getComputedStyle').mockReturnValue({
+      transitionDuration: '180ms'
+    } as CSSStyleDeclaration)
+    showNotification({ id: 'test', message: 'Tracking vehicle 1' })
+    vi.advanceTimersByTime(5000)
+    expect(toast('test').classList.contains('is-leaving')).toBe(true)
+    showNotification({ id: 'test', message: 'Tracking vehicle 2' })
+    expect(toast('test').classList.contains('is-leaving')).toBe(false)
+    vi.advanceTimersByTime(4999)
+    expect(toast('test')).not.toBeNull()
+    vi.advanceTimersByTime(181)
+    expect(toast('test')).toBeNull()
+  })
+
+  it('clears all pending expiration and fade timers on disposal', () => {
+    vi.useFakeTimers()
+    vi.spyOn(globalThis, 'getComputedStyle').mockReturnValue({
+      transitionDuration: '180ms'
+    } as CSSStyleDeclaration)
+    showNotification({ id: 'one', message: 'Tracking vehicle 1' })
+    vi.advanceTimersByTime(5000)
+    showNotification({ id: 'two', message: 'Tracking vehicle 2' })
+    disposeNotifications()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('queues messages while a dialog is open and announces them after it closes', async () => {

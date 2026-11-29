@@ -144,10 +144,14 @@ recording, playback pauses on the last good map with an explanatory notice.
 ## App notifications
 
 Use `map/src/notifications.ts` for app feedback. `showNotification({ id, message,
-kind })` shows a persistent, dismissible toast; reuse an event's `id` to update it
-without stacking duplicate notices, and call `dismissNotification(id)` when the
-condition resolves. Kinds are `info`, `success`, `warning`, and `error`. Toasts wait
-until open dialogs close and do not take keyboard focus.
+kind })` shows a dismissible toast that fades after five visible seconds; reuse
+an event's `id` to update it without stacking duplicate notices, and call
+`dismissNotification(id)` when the condition resolves. Kinds are `info`, `success`,
+`warning`, and `error`. Hover, keyboard focus, dialogs, and background tabs pause
+dismissal; updated messages receive a fresh reading interval. Reduced-motion
+preferences remove the fade animation. Set `durationMs: 0` for a notice that must
+remain until dismissed, or supply a custom reading interval in milliseconds.
+Toasts do not take keyboard focus, and inline alerts never auto-dismiss.
 
 For loading states or errors that need action in a specific view or dialog, use
 `setInlineNotice(container, message, kind)` instead. Give existing message and

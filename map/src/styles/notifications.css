@@ -61,7 +61,22 @@
 }
 
 .app-toast {
+  opacity: 1;
   box-shadow: var(--app-chrome-shadow);
+}
+
+.app-toast.is-leaving {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-toast {
+    transition: opacity 180ms ease-out;
+  }
+}
+
+.a11y-reduce-motion .app-toast {
+  transition: none;
 }
 
 .app-notice .app-notice-close {
