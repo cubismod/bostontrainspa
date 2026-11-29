@@ -58,6 +58,38 @@
   --app-chrome-shadow: 0 8px 28px rgb(2 6 23 / 0.24);
   --app-control-radius: 0.75rem;
   --app-panel-radius: 1rem;
+  --holiday-ice: #c4efff;
+  --holiday-night: #152338;
+  --holiday-bulb-red: radial-gradient(
+    circle closest-side,
+    #fff4f5 22%,
+    #ff4568 54%,
+    #ff456800
+  );
+  --holiday-bulb-cyan: radial-gradient(
+    circle closest-side,
+    #efffff 22%,
+    #38e4ff 54%,
+    #38e4ff00
+  );
+  --holiday-bulb-blue: radial-gradient(
+    circle closest-side,
+    #edf7ff 22%,
+    #5794ff 54%,
+    #5794ff00
+  );
+  --holiday-bulb-green: radial-gradient(
+    circle closest-side,
+    #f3fff3 22%,
+    #4cf16a 54%,
+    #4cf16a00
+  );
+  --holiday-bulb-amber: radial-gradient(
+    circle closest-side,
+    #fff7e4 22%,
+    #ffb44d 54%,
+    #ffb44d00
+  );
   --app-theme-color: #7b388c;
   --app-theme-color-stops: #7b388c;
   --app-theme-surface: #7b388c;
@@ -2498,26 +2530,69 @@ body:has(.app-policy-page) {
   background: rgb(255 255 255 / 0.18);
 }
 
-.counts-holiday-section {
-  padding: 0.75rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
+.holiday-emblem {
+  --holiday-emblem-size: 1.25rem;
+  display: inline-grid;
+  flex: none;
+  width: var(--holiday-emblem-size);
+  height: var(--holiday-emblem-size);
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--holiday-night);
+  color: var(--holiday-ice);
+  font-size: calc(var(--holiday-emblem-size) * 0.8);
+  pointer-events: none;
+}
+
+:is(.counts-holiday-section, .popup-holiday-row) {
+  --holiday-panel-tint: #203956;
+  --holiday-border: #5c7998;
+  border: 1px solid var(--holiday-border);
+  border-radius: var(--app-control-radius);
+  color: var(--app-chrome-text);
   background:
-    linear-gradient(#111827, #111827) padding-box,
-    linear-gradient(135deg, #c62828, #e9b949 42%, #16854a 70%, #c62828)
-      border-box;
+    linear-gradient(115deg, var(--holiday-panel-tint), transparent 75%),
+    var(--app-chrome-surface);
+}
+
+.counts-holiday-section::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: 0.75rem;
+  width: 3.5rem;
+  height: 6px;
+  background:
+    var(--holiday-bulb-red) left / 6px 6px no-repeat,
+    var(--holiday-bulb-cyan) 25% / 6px 6px no-repeat,
+    var(--holiday-bulb-blue) center / 6px 6px no-repeat,
+    var(--holiday-bulb-green) 75% / 6px 6px no-repeat,
+    var(--holiday-bulb-amber) right / 6px 6px no-repeat;
+  pointer-events: none;
+}
+
+.counts-holiday-section {
+  position: relative;
+  padding: 0.875rem;
+}
+
+.counts-holiday-section .holiday-emblem {
+  --holiday-emblem-size: 2rem;
 }
 
 .counts-holiday-badge {
-  display: inline-flex;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  flex: none;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding-inline: 0.375rem;
+  place-items: center;
+  border: 1px solid currentColor;
   border-radius: 999px;
-  background: linear-gradient(135deg, #c62828, #e9b949 50%, #16854a);
-  color: #ffffff;
-  font-weight: 800;
+  color: var(--holiday-ice);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .counts-holiday-card {
@@ -2525,10 +2600,10 @@ body:has(.app-policy-page) {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.6rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 6px;
-  background: rgb(255 255 255 / 0.06);
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--app-chrome-border);
+  border-radius: 0.5rem;
+  background: var(--app-chrome-raised);
 }
 
 .counts-holiday-button {
@@ -2536,20 +2611,28 @@ body:has(.app-policy-page) {
   flex-shrink: 0;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.35rem 0.55rem;
-  border: 1px solid rgb(255 255 255 / 0.2);
-  border-radius: 4px;
-  background: rgb(255 255 255 / 0.12);
-  color: #ffffff;
+  min-height: 2.25rem;
+  padding-inline: 0.55rem;
+  border: 1px solid var(--holiday-border);
+  border-radius: 0.375rem;
+  background: var(--app-chrome-surface);
+  color: var(--app-chrome-text);
+  font-size: 0.75rem;
   font-weight: 700;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
 }
 
-.counts-holiday-button:hover {
-  border-color: rgb(255 255 255 / 0.36);
-  background: rgb(255 255 255 / 0.18);
+.counts-holiday-button .material-symbols-rounded {
+  color: var(--holiday-ice);
+  font-size: 1rem;
+}
+
+.counts-holiday-button:is(:hover, :focus-visible) {
+  border-color: var(--holiday-ice);
+}
+
+.counts-holiday-button:focus-visible {
+  outline: 2px solid var(--app-chrome-text);
+  outline-offset: 2px;
 }
 
 /* ===== Third-party hooks: popup link ===== */
@@ -2666,37 +2749,33 @@ body:has(.app-policy-page) {
 }
 
 .vehicle-holiday-icon__ring {
-  box-sizing: border-box;
   position: relative;
-  display: flex;
+  display: block;
   width: 100%;
   height: 100%;
-  align-items: center;
-  justify-content: center;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--holiday-night),
+    0 1px 3px 3px rgb(15 23 42 / 0.35);
 }
 
-.vehicle-holiday-icon__ring::before {
-  content: '';
+.holiday-marker-lights {
   position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: 999px;
-  background: conic-gradient(
-    #c62828 0 25%,
-    #16854a 25% 50%,
-    #c62828 50% 75%,
-    #16854a 75% 100%
-  );
-  mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 3px),
-    #000 calc(100% - 3px)
-  );
-  -webkit-mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 3px),
-    #000 calc(100% - 3px)
-  );
+  z-index: 3;
+  pointer-events: none;
+}
+
+.vehicle-holiday-icon__ring > .holiday-marker-lights {
+  inset: -5px;
+  background:
+    var(--holiday-bulb-amber) top / 6px 6px no-repeat,
+    var(--holiday-bulb-red) 85% 15% / 6px 6px no-repeat,
+    var(--holiday-bulb-green) right / 6px 6px no-repeat,
+    var(--holiday-bulb-blue) 85% 85% / 6px 6px no-repeat,
+    var(--holiday-bulb-red) bottom / 6px 6px no-repeat,
+    var(--holiday-bulb-cyan) 15% 85% / 6px 6px no-repeat,
+    var(--holiday-bulb-blue) left / 6px 6px no-repeat,
+    var(--holiday-bulb-cyan) 15% 15% / 6px 6px no-repeat;
 }
 
 .vehicle-holiday-icon__image {
@@ -2745,8 +2824,21 @@ body:has(.app-policy-page) {
 }
 
 .vehicle-triangle-icon--holiday .vehicle-triangle-icon__shape::before {
-  inset: -3px;
-  background: linear-gradient(90deg, #c62828 50%, #16854a 50%);
+  inset: -2px;
+  background-color: var(--holiday-night);
+}
+
+.vehicle-triangle-icon__shape > .holiday-marker-lights {
+  inset: -2px;
+  /* Follow the tip, sloping edges, and tail of the rotating arrow. */
+  background:
+    var(--holiday-bulb-amber) top / 6px 6px no-repeat,
+    var(--holiday-bulb-red) 73% 36% / 6px 6px no-repeat,
+    var(--holiday-bulb-green) 96% 75% / 6px 6px no-repeat,
+    var(--holiday-bulb-red) 76% 98% / 6px 6px no-repeat,
+    var(--holiday-bulb-cyan) 24% 98% / 6px 6px no-repeat,
+    var(--holiday-bulb-blue) 4% 75% / 6px 6px no-repeat,
+    var(--holiday-bulb-cyan) 27% 36% / 6px 6px no-repeat;
 }
 
 .vehicle-triangle-icon__shape::after {
@@ -2911,6 +3003,39 @@ body:has(.app-policy-page) {
   background: var(--app-chrome-surface);
   color: var(--app-chrome-text);
   box-shadow: var(--app-chrome-shadow);
+}
+
+#map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday) {
+  position: relative;
+}
+
+#map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::before,
+#map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after {
+  --holiday-popup-bulb-size: 12px;
+  content: '';
+  position: absolute;
+  inset: calc(var(--holiday-popup-bulb-size) / -2);
+  pointer-events: none;
+  /* The second layer rotates this run of lights onto the other two edges. */
+  background:
+    var(--holiday-bulb-red) 8% top,
+    var(--holiday-bulb-cyan) 22% top,
+    var(--holiday-bulb-green) 36% top,
+    var(--holiday-bulb-amber) center top,
+    var(--holiday-bulb-blue) 64% top,
+    var(--holiday-bulb-cyan) 78% top,
+    var(--holiday-bulb-red) 92% top,
+    var(--holiday-bulb-green) left 12%,
+    var(--holiday-bulb-blue) left 31%,
+    var(--holiday-bulb-red) left center,
+    var(--holiday-bulb-cyan) left 69%,
+    var(--holiday-bulb-amber) left 88%;
+  background-size: var(--holiday-popup-bulb-size) var(--holiday-popup-bulb-size);
+  background-repeat: no-repeat;
+}
+
+#map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after {
+  transform: rotate(180deg);
 }
 
 #map .leaflet-popup-tip {
@@ -3203,14 +3328,12 @@ body:has(.app-policy-page) {
 }
 
 .popup-holiday-row {
-  margin-bottom: 0.25rem;
-  padding: 0.65rem 0.75rem;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  border: 1px solid var(--app-chrome-border);
-  border-left: 4px solid #e9b949;
-  border-radius: var(--app-control-radius);
-  background: var(--app-chrome-raised);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .popup-pride-badge {
@@ -3475,6 +3598,23 @@ body:has(.app-policy-page) {
 .a11y-high-contrast .app-chrome-button,
 .a11y-high-contrast .app-modal-action {
   border-color: #ffffff !important;
+}
+
+.a11y-high-contrast :is(.counts-holiday-section, .popup-holiday-row) {
+  --holiday-panel-tint: transparent;
+  --holiday-border: var(--app-chrome-border);
+  --holiday-ice: var(--app-chrome-text);
+  --holiday-night: var(--app-chrome-raised);
+}
+
+.a11y-high-contrast .counts-holiday-section::before,
+.a11y-high-contrast
+  #map
+  .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::before,
+.a11y-high-contrast
+  #map
+  .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after {
+  display: none;
 }
 
 /* Larger text: scale the root font size. rem-based sizes follow it. */

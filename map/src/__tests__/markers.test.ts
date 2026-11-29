@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import * as L from 'leaflet'
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 
@@ -362,7 +360,7 @@ describe('createIconForFeature caching', () => {
     }
   })
 
-  it('wraps a holiday train marker in its seasonal ring before expiry', () => {
+  it('adds decorative lights around a holiday train marker', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-31T16:00:00-05:00'))
     try {
@@ -371,31 +369,12 @@ describe('createIconForFeature caching', () => {
 
       expect(icon.options.className).toBe('vehicle-holiday-icon')
       expect(String(icon.options.html)).toContain('vehicle-holiday-icon__ring')
+      expect(String(icon.options.html)).toContain(
+        'class="holiday-marker-lights" aria-hidden="true"'
+      )
     } finally {
       vi.useRealTimers()
     }
-  })
-
-  it('uses a sharp red-and-green outline for holiday icons', () => {
-    const styles = readFileSync(
-      resolve(process.cwd(), 'src/styles/map.css'),
-      'utf8'
-    )
-    const holidayRing = styles.match(
-      /\.vehicle-holiday-icon__ring::before\s*\{([^}]+)\}/
-    )?.[1]
-    const holidayTriangle = styles.match(
-      /\.vehicle-triangle-icon--holiday \.vehicle-triangle-icon__shape::before\s*\{([^}]+)\}/
-    )?.[1]
-
-    expect(holidayRing).toContain('inset: -3px')
-    expect(holidayRing).toContain('mask: radial-gradient')
-    expect(holidayRing).toContain('#c62828')
-    expect(holidayRing).toContain('#16854a')
-    expect(holidayRing).not.toContain('filter: blur')
-    expect(holidayTriangle).toContain('inset: -3px')
-    expect(holidayTriangle).toContain('#c62828')
-    expect(holidayTriangle).toContain('#16854a')
   })
 
   it('adds a Pride class to matching triangle icons', () => {
@@ -431,6 +410,9 @@ describe('createIconForFeature caching', () => {
 
       expect(icon.options.className).toBe(
         'vehicle-triangle-icon vehicle-triangle-icon--holiday'
+      )
+      expect(String(icon.options.html)).toContain(
+        'class="holiday-marker-lights" aria-hidden="true"'
       )
     } finally {
       vi.useRealTimers()
@@ -712,7 +694,7 @@ describe('vehicle popup rendering', () => {
     }
   })
 
-  it('labels a holiday vehicle in the popup before the campaign expires', () => {
+  it('labels and decorates a holiday popup during the campaign', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-31T16:00:00-05:00'))
     try {
@@ -733,14 +715,21 @@ describe('vehicle popup rendering', () => {
 
       expect(html).not.toContain('popup-holiday-badge')
       expect(html).toContain('popup-holiday-row')
-      expect(html).not.toContain('popup-content-shell--holiday')
-      const styles = readFileSync(
-        resolve(process.cwd(), 'src/styles/map.css'),
-        'utf8'
-      )
-      expect(styles).not.toContain('.popup-content-shell--holiday')
-      expect(styles).not.toContain('.popup-holiday-badge')
+      expect(html).toContain('holiday-emblem" aria-hidden="true">ac_unit')
+      expect(html).toContain('popup-content-shell popup-content-shell--holiday')
       expect(state.holidayVehicle).toBe(true)
+      expect(
+        buildVehiclePopupContent(
+          { ...feature, properties: { ...feature.properties, carriages: [] } },
+          [],
+          false
+        )
+      ).not.toContain('popup-content-shell--holiday')
+
+      vi.setSystemTime(new Date('2027-01-01T00:00:00-05:00'))
+      expect(buildVehiclePopupContent(feature, [], false)).not.toContain(
+        'popup-content-shell--holiday'
+      )
     } finally {
       vi.useRealTimers()
     }
