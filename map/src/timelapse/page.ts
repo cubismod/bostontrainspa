@@ -36,6 +36,8 @@ export function initTimelapsePage(): () => void {
     return node as T
   }
   const notice = element<HTMLDivElement>('notice')
+  const noticeIcon = element<HTMLSpanElement>('notice-icon')
+  let trackingNotice = false
   const retry = element<HTMLButtonElement>('retry')
   const status = element<HTMLParagraphElement>('status')
   const controls = element<HTMLFieldSetElement>('playback')
@@ -179,6 +181,16 @@ export function initTimelapsePage(): () => void {
     if (cinematicEnabled) map.stop()
     playIcon.textContent = 'play_arrow'
     play.setAttribute('aria-label', 'Play')
+  }
+
+  function pauseForInactiveVehicle(id: string): void {
+    pause()
+    setStatus(
+      `Vehicle ${id} is no longer active. Playback paused. Press Play to continue.`,
+      false,
+      'info'
+    )
+    trackingNotice = true
   }
 
   function popup(feature: VehicleFeature, timestamp: number): HTMLElement {
@@ -393,7 +405,7 @@ export function initTimelapsePage(): () => void {
     }
     for (const [id, marker] of markers) {
       if (!present.has(id)) {
-        if (playing && marker.isPopupOpen()) pause()
+        if (playing && marker.isPopupOpen()) pauseForInactiveVehicle(id)
         vehicleLayer.removeLayer(marker)
         markers.delete(id)
         popupObservations.delete(id)
@@ -552,8 +564,10 @@ export function initTimelapsePage(): () => void {
   }
 
   function clearMarkers(): void {
-    if (playing && [...markers.values()].some((marker) => marker.isPopupOpen()))
-      pause()
+    const tracked = playing
+      ? [...markers].find(([, marker]) => marker.isPopupOpen())
+      : undefined
+    if (tracked) pauseForInactiveVehicle(tracked[0])
     vehicleLayer.clearLayers()
     markers.clear()
     popupObservations.clear()
@@ -561,9 +575,15 @@ export function initTimelapsePage(): () => void {
     selectedIndex = -1
   }
 
-  function setStatus(message: string, error = false): void {
+  function setStatus(
+    message: string,
+    error = false,
+    icon = 'hourglass_top'
+  ): void {
+    trackingNotice = false
     notice.hidden = !message
     status.textContent = message
+    noticeIcon.textContent = error ? 'error' : icon
     notice.dataset.error = String(error)
     retry.hidden = !error
   }
@@ -704,8 +724,8 @@ export function initTimelapsePage(): () => void {
       playbackTime = seekTarget ?? target
       buffering = false
       controls.removeAttribute('data-seeking')
-      renderPlayback(true)
       setStatus('')
+      renderPlayback(true)
       if (!snapshots.some((snapshot) => snapshot.timestamp > playbackTime))
         maybePrefetch(true)
       if (playbackTime >= bounds.latest) pause()
@@ -873,6 +893,7 @@ export function initTimelapsePage(): () => void {
       cancelAnimationFrame(seekAnimation)
       paintCachedSeek()
     }
+    if (trackingNotice) setStatus('')
     playing = true
     playIcon.textContent = 'pause'
     play.setAttribute('aria-label', 'Pause')
