@@ -35,6 +35,10 @@ import {
 
 const vehicles_url = getConfig().vehiclesUrl
 const prideVehicleIds = new Set(getConfig().prideVehicleIds)
+const PRIDE_CAMPAIGN_MONTH_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  month: 'numeric'
+})
 export const PRIDE_VEHICLE_POPUP_DESCRIPTION =
   'The MBTA Pride Train is wrapped in a lovely pride livery to celebrate the best month of the year.'
 export const HOLIDAY_VEHICLE_POPUP_DESCRIPTION =
@@ -129,13 +133,22 @@ function getVehicleLineColor(feature: VehicleFeature): string {
   return /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3e2426'
 }
 
-export function isPrideVehicle(feature: VehicleFeature): boolean {
+export function isPrideVehicle(
+  feature: VehicleFeature,
+  now = Date.now()
+): boolean {
   const carriages = feature.properties.carriages
   if (!Array.isArray(carriages) || prideVehicleIds.size === 0) {
     return false
   }
 
-  return carriages.some((carriage) => prideVehicleIds.has(String(carriage)))
+  const matchesPrideFleet = carriages.some((carriage) =>
+    prideVehicleIds.has(String(carriage))
+  )
+  if (!matchesPrideFleet) return false
+
+  const month = Number(PRIDE_CAMPAIGN_MONTH_FORMATTER.format(now))
+  return month >= 6 && month <= 8
 }
 
 // Midnight Jan 1 in Boston (EST), keeping the campaign active through Dec 31.

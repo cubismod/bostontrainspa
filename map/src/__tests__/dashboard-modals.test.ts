@@ -56,11 +56,11 @@ describe('dashboard modal helpers', () => {
     })
   })
 
-  it('builds Pride vehicle views from carriage ids', () => {
-    const result = buildPrideVehicleViews([
+  it('builds Pride vehicle views from carriage ids only during the campaign', () => {
+    const features = [
       {
         id: 'G-10000',
-        geometry: { type: 'Point', coordinates: [-71.06, 42.36] },
+        geometry: { type: 'Point' as const, coordinates: [-71.06, 42.36] },
         properties: {
           route: 'Green-B',
           headsign: 'Government Center',
@@ -71,7 +71,7 @@ describe('dashboard modal helpers', () => {
       },
       {
         id: 'G-10001',
-        geometry: { type: 'Point', coordinates: [-71.07, 42.35] },
+        geometry: { type: 'Point' as const, coordinates: [-71.07, 42.35] },
         properties: {
           route: 'Green-C',
           headsign: 'Cleveland Circle',
@@ -80,9 +80,11 @@ describe('dashboard modal helpers', () => {
           'marker-symbol': 'rail'
         }
       }
-    ])
+    ]
 
-    expect(result).toEqual([
+    expect(
+      buildPrideVehicleViews(features, Date.parse('2026-06-15T12:00:00-04:00'))
+    ).toEqual([
       {
         id: 'G-10000',
         route: 'Green Line B',
@@ -90,6 +92,9 @@ describe('dashboard modal helpers', () => {
         status: 'In Transit'
       }
     ])
+    expect(
+      buildPrideVehicleViews(features, Date.parse('2026-09-01T00:00:00-04:00'))
+    ).toEqual([])
   })
 
   it('builds live holiday vehicle views and hides them after December 31', () => {

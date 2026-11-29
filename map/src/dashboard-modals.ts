@@ -67,11 +67,12 @@ export function buildCountsRows(countsByType: CountsByType): {
 }
 
 export function buildPrideVehicleViews(
-  features: VehicleFeature[]
+  features: VehicleFeature[],
+  now = Date.now()
 ): PrideVehicleView[] {
   return features
     .filter((feature) => feature.properties['marker-symbol'] !== 'building')
-    .filter(isPrideVehicle)
+    .filter((feature) => isPrideVehicle(feature, now))
     .map((feature) => ({
       id: String(feature.id ?? ''),
       route: getRouteDisplayName(feature.properties.route || 'Unknown route'),

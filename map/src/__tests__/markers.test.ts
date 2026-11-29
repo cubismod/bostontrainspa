@@ -222,23 +222,49 @@ describe('createIconForFeature caching', () => {
   })
 
   it('detects Pride vehicles from carriage ids', () => {
-    expect(
-      isPrideVehicle(
-        createTestFeature({
-          carriages: ['3706', '3865']
-        })
-      )
-    ).toBe(true)
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-15T12:00:00-04:00'))
+    try {
+      expect(
+        isPrideVehicle(
+          createTestFeature({
+            carriages: ['3706', '3865']
+          })
+        )
+      ).toBe(true)
 
-    expect(
-      isPrideVehicle(
-        createTestFeature({
-          carriages: ['3904', '3920']
-        })
-      )
-    ).toBe(false)
+      expect(
+        isPrideVehicle(
+          createTestFeature({
+            carriages: ['3904', '3920']
+          })
+        )
+      ).toBe(false)
 
-    expect(isPrideVehicle(createTestFeature({ carriages: null }))).toBe(false)
+      expect(isPrideVehicle(createTestFeature({ carriages: null }))).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('limits Pride vehicle theming to June through August in Boston time', () => {
+    const feature = createTestFeature({ carriages: ['3706'] })
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-03-01T12:00:00-05:00'))
+      expect(isPrideVehicle(feature)).toBe(false)
+
+      vi.setSystemTime(new Date('2026-06-01T00:00:00-04:00'))
+      expect(isPrideVehicle(feature)).toBe(true)
+
+      vi.setSystemTime(new Date('2026-08-31T23:59:59-04:00'))
+      expect(isPrideVehicle(feature)).toBe(true)
+
+      vi.setSystemTime(new Date('2026-09-01T00:00:00-04:00'))
+      expect(isPrideVehicle(feature)).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('detects the supplied holiday train consists and bus IDs before expiry', () => {
@@ -315,17 +341,23 @@ describe('createIconForFeature caching', () => {
   })
 
   it('wraps Pride vehicle icons with a rainbow outline class', () => {
-    const prideFeature = createTestFeature({
-      carriages: ['3706', '3865']
-    })
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-15T12:00:00-04:00'))
+    try {
+      const prideFeature = createTestFeature({
+        carriages: ['3706', '3865']
+      })
 
-    const icon = createIconForFeature(prideFeature) as L.DivIcon
+      const icon = createIconForFeature(prideFeature) as L.DivIcon
 
-    expect(icon.options.className).toBe('vehicle-pride-icon')
-    expect(String(icon.options.html)).toContain('vehicle-pride-icon__ring')
-    expect(String(icon.options.html)).toContain(
-      '/images/icons/rail-metro-red.svg'
-    )
+      expect(icon.options.className).toBe('vehicle-pride-icon')
+      expect(String(icon.options.html)).toContain('vehicle-pride-icon__ring')
+      expect(String(icon.options.html)).toContain(
+        '/images/icons/rail-metro-red.svg'
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('wraps a holiday train marker in its seasonal ring before expiry', () => {
@@ -343,17 +375,23 @@ describe('createIconForFeature caching', () => {
   })
 
   it('adds a Pride class to matching triangle icons', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-15T12:00:00-04:00'))
     setVehicleIconMode('triangle')
-    const prideFeature = createTestFeature({
-      bearing: 135,
-      carriages: ['3706']
-    })
+    try {
+      const prideFeature = createTestFeature({
+        bearing: 135,
+        carriages: ['3706']
+      })
 
-    const icon = createIconForFeature(prideFeature) as L.DivIcon
+      const icon = createIconForFeature(prideFeature) as L.DivIcon
 
-    expect(icon.options.className).toBe(
-      'vehicle-triangle-icon vehicle-triangle-icon--pride'
-    )
+      expect(icon.options.className).toBe(
+        'vehicle-triangle-icon vehicle-triangle-icon--pride'
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('adds a holiday class to matching triangle icons', () => {
@@ -614,34 +652,40 @@ describe('vehicle popup rendering', () => {
     expect(String(state.routeBadge)).toContain('onerror')
   })
 
-  it('themes Pride vehicle popups from carriage ids', () => {
-    const feature: VehicleFeature = {
-      id: 'G-10000',
-      geometry: {
-        type: 'Point',
-        coordinates: [-71.0599, 42.3601]
-      },
-      properties: {
-        route: 'Green-B',
-        status: 'IN_TRANSIT_TO',
-        stop: 'Park Street',
-        headsign: 'Government Center',
-        carriages: ['3706', '3865'],
-        'marker-symbol': 'rail',
-        'marker-color': '#008150'
+  it('themes Pride vehicle popups from carriage ids during the campaign', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-15T12:00:00-04:00'))
+    try {
+      const feature: VehicleFeature = {
+        id: 'G-10000',
+        geometry: {
+          type: 'Point',
+          coordinates: [-71.0599, 42.3601]
+        },
+        properties: {
+          route: 'Green-B',
+          status: 'IN_TRANSIT_TO',
+          stop: 'Park Street',
+          headsign: 'Government Center',
+          carriages: ['3706', '3865'],
+          'marker-symbol': 'rail',
+          'marker-color': '#008150'
+        }
       }
+
+      const html = buildVehiclePopupContent(feature, [], false)
+      const state = decodePopupState(html)
+
+      expect(html).toContain('popup-content-shell--pride')
+      expect(html).toContain('popup-pride-badge')
+      expect(html).toContain('popup-pride-row')
+      expect(state.prideVehicle).toBe(true)
+      expect(state.prideDescription).toBe(PRIDE_VEHICLE_POPUP_DESCRIPTION)
+      expect(JSON.stringify(state)).not.toContain('3706')
+      expect(JSON.stringify(state)).not.toContain('3865')
+    } finally {
+      vi.useRealTimers()
     }
-
-    const html = buildVehiclePopupContent(feature, [], false)
-    const state = decodePopupState(html)
-
-    expect(html).toContain('popup-content-shell--pride')
-    expect(html).toContain('popup-pride-badge')
-    expect(html).toContain('popup-pride-row')
-    expect(state.prideVehicle).toBe(true)
-    expect(state.prideDescription).toBe(PRIDE_VEHICLE_POPUP_DESCRIPTION)
-    expect(JSON.stringify(state)).not.toContain('3706')
-    expect(JSON.stringify(state)).not.toContain('3865')
   })
 
   it('labels a holiday vehicle in the popup before the campaign expires', () => {
