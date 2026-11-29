@@ -44,33 +44,6 @@ body:has(.nearby-page) {
   background: transparent;
 }
 
-.nearby-location-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  width: fit-content;
-  max-width: 100%;
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--app-chrome-border);
-  border-radius: 9999px;
-  background: var(--app-chrome-surface);
-  color: var(--app-chrome-muted);
-  font-size: 0.75rem;
-  line-height: 1.25;
-}
-
-.nearby-location-status[hidden] {
-  display: none;
-}
-
-.nearby-location-status::before {
-  content: 'near_me';
-  flex: none;
-  font-family: 'Material Symbols Rounded';
-  font-size: 1rem;
-  line-height: 1;
-}
-
 .nearby-toolbar button {
   display: inline-flex;
   align-items: center;

@@ -15,6 +15,11 @@ import type { VehicleFeature } from '../types'
 import { prefersReducedMotion } from '../accessibility'
 import { cinematicZoom, CinematicZoom } from './camera'
 import {
+  showNotification,
+  dismissNotification,
+  setInlineNotice
+} from '../notifications'
+import {
   createVehicleMotions,
   interpolatePosition,
   type VehicleMotion
@@ -36,10 +41,7 @@ export function initTimelapsePage(): () => void {
     return node as T
   }
   const notice = element<HTMLDivElement>('notice')
-  const noticeIcon = element<HTMLSpanElement>('notice-icon')
-  let trackingNotice = false
   const retry = element<HTMLButtonElement>('retry')
-  const status = element<HTMLParagraphElement>('status')
   const controls = element<HTMLFieldSetElement>('playback')
   const scrubber = element<HTMLInputElement>('scrubber')
   const time = element<HTMLTimeElement>('time')
@@ -185,12 +187,12 @@ export function initTimelapsePage(): () => void {
 
   function pauseForInactiveVehicle(id: string): void {
     pause()
-    setStatus(
-      `Vehicle ${id} is no longer active. Playback paused. Press Play to continue.`,
-      false,
-      'info'
-    )
-    trackingNotice = true
+    setStatus('')
+    showNotification({
+      id: 'timelapse-tracking',
+      message: `Vehicle ${id} is no longer active. Playback paused. Press Play to continue.`,
+      kind: 'info'
+    })
   }
 
   function popup(feature: VehicleFeature, timestamp: number): HTMLElement {
@@ -575,16 +577,14 @@ export function initTimelapsePage(): () => void {
     selectedIndex = -1
   }
 
-  function setStatus(
-    message: string,
-    error = false,
-    icon = 'hourglass_top'
-  ): void {
-    trackingNotice = false
-    notice.hidden = !message
-    status.textContent = message
-    noticeIcon.textContent = error ? 'error' : icon
-    notice.dataset.error = String(error)
+  function setStatus(message: string, error = false): void {
+    dismissNotification('timelapse-tracking')
+    setInlineNotice(
+      notice,
+      message,
+      error ? 'error' : 'info',
+      error ? 'error' : 'hourglass_top'
+    )
     retry.hidden = !error
   }
 
@@ -893,7 +893,7 @@ export function initTimelapsePage(): () => void {
       cancelAnimationFrame(seekAnimation)
       paintCachedSeek()
     }
-    if (trackingNotice) setStatus('')
+    dismissNotification('timelapse-tracking')
     playing = true
     playIcon.textContent = 'pause'
     play.setAttribute('aria-label', 'Pause')
@@ -1001,6 +1001,7 @@ export function initTimelapsePage(): () => void {
 
   return () => {
     disposed = true
+    dismissNotification('timelapse-tracking')
     pause()
     request?.abort()
     prefetch?.abort()

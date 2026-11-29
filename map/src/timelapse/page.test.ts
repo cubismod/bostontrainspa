@@ -151,12 +151,15 @@ describe('streaming timelapse controls', () => {
       tick(1000)
       expect(button('play').getAttribute('aria-label')).toBe('Play')
       expect(node('play-icon').textContent).toBe('play_arrow')
-      expect(node('notice').hidden).toBe(false)
-      expect(node('status').textContent).toBe(
+      const toast = document.querySelector<HTMLElement>(
+        '[data-notification-id="timelapse-tracking"]'
+      )!
+      expect(toast).not.toBeNull()
+      expect(toast.querySelector('[data-notice-message]')?.textContent).toBe(
         'Vehicle g1 is no longer active. Playback paused. Press Play to continue.'
       )
-      expect(node('status').getAttribute('role')).toBe('status')
-      expect(node('notice-icon').textContent).toBe('info')
+      expect(toast.dataset.kind).toBe('info')
+      expect(node('notice').hidden).toBe(true)
       expect(button('retry').hidden).toBe(true)
       expect(document.querySelector('.timelapse-popup')).toBeNull()
       expect(requestAnimationFrame).not.toHaveBeenCalled()
@@ -166,7 +169,9 @@ describe('streaming timelapse controls', () => {
       // Playback can be explicitly resumed after tracking ends.
       button('play').click()
       expect(button('play').getAttribute('aria-label')).toBe('Pause')
-      expect(node('notice').hidden).toBe(true)
+      expect(
+        document.querySelector('[data-notification-id="timelapse-tracking"]')
+      ).toBeNull()
       tick(1500)
       expect(Number(node<HTMLInputElement>('scrubber').value)).toBeGreaterThan(
         Number(stoppedAt)
@@ -211,11 +216,14 @@ describe('streaming timelapse controls', () => {
     await settle()
     expect(button('play').getAttribute('aria-label')).toBe('Play')
     expect(node('count').textContent).toBe('No snapshot')
-    expect(node('notice').hidden).toBe(false)
-    expect(node('status').textContent).toBe(
+    const toast = document.querySelector<HTMLElement>(
+      '[data-notification-id="timelapse-tracking"]'
+    )!
+    expect(toast).not.toBeNull()
+    expect(toast.querySelector('[data-notice-message]')?.textContent).toBe(
       'Vehicle r1 is no longer active. Playback paused. Press Play to continue.'
     )
-    expect(node('notice-icon').textContent).toBe('info')
+    expect(toast.dataset.kind).toBe('info')
     const stoppedAt = node<HTMLInputElement>('scrubber').value
     tick(20_000)
     expect(node<HTMLInputElement>('scrubber').value).toBe(stoppedAt)

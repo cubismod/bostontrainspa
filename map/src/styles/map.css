@@ -3,6 +3,7 @@
 }
 
 @import 'tailwindcss';
+@import './notifications.css';
 @source "../../../layouts/**/*.html";
 @import 'leaflet/dist/leaflet.css';
 @import 'leaflet.markercluster/dist/MarkerCluster.css';

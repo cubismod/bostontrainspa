@@ -225,7 +225,9 @@ describe('standalone nearby page', () => {
     cleanup = initNearbyPage()
     expect(client.start).toHaveBeenCalledOnce()
     expect(
-      document.getElementById('nearby-location-status')?.textContent
+      document
+        .getElementById('nearby-location-status')
+        ?.querySelector('[data-notice-message]')?.textContent
     ).toContain('Central Boston')
     client.callbacks!.setLatestFeatures([
       vehicle('far', -71.2),
@@ -259,9 +261,11 @@ describe('standalone nearby page', () => {
     ])
     client.callbacks!.onData()
     expect(getUiStoreState().nearbyVehicles[0].id).toBe('user')
-    expect(document.getElementById('nearby-location-status')?.textContent).toBe(
-      ''
-    )
+    expect(
+      document
+        .getElementById('nearby-location-status')
+        ?.querySelector('[data-notice-message]')?.textContent
+    ).toBe('')
     expect(document.getElementById('nearby-location-status')?.hidden).toBe(true)
     document.getElementById('nearby-locate')!.click()
     expect(locate).toHaveBeenCalledTimes(2)
@@ -286,7 +290,9 @@ describe('standalone nearby page', () => {
     cleanup()
     success!({ coords: { latitude: 0, longitude: 0 } } as GeolocationPosition)
     expect(
-      document.getElementById('nearby-location-status')?.textContent
+      document
+        .getElementById('nearby-location-status')
+        ?.querySelector('[data-notice-message]')?.textContent
     ).toContain('Central Boston')
   })
 

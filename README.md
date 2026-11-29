@@ -119,6 +119,20 @@ bostontraintrackerspa/
 └── public/                # Built site (gitignored)
 ```
 
+## App notifications
+
+Use `map/src/notifications.ts` for app feedback. `showNotification({ id, message,
+kind })` shows a persistent, dismissible toast; reuse an event's `id` to update it
+without stacking duplicate notices, and call `dismissNotification(id)` when the
+condition resolves. Kinds are `info`, `success`, `warning`, and `error`. Toasts wait
+until open dialogs close and do not take keyboard focus.
+
+For loading states or errors that need action in a specific view or dialog, use
+`setInlineNotice(container, message, kind)` instead. Give existing message and
+icon elements `data-notice-message` and `data-notice-icon` attributes to preserve
+other controls such as Retry. Static inline alerts use the same `app-notice`
+class and `data-kind` attribute. Transit service alerts remain page content.
+
 ## Deployment
 
 Run `task build` and deploy the `public/` directory to any static hosting.

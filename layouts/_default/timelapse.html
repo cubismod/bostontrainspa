@@ -4,14 +4,17 @@
 <main x-data class="timelapse-page" aria-labelledby="timelapse-title">
   <div id="map" aria-label="Timelapse map"></div>
   <section class="timelapse-dock" aria-label="Timelapse playback">
-    <div id="timelapse-notice" class="timelapse-status">
+    <div id="timelapse-notice" class="app-notice">
       <span
         id="timelapse-notice-icon"
+        data-notice-icon
         class="material-symbols-rounded"
         aria-hidden="true"
         >hourglass_top</span
       >
-      <p id="timelapse-status" role="status">Loading history…</p>
+      <p id="timelapse-status" role="status" data-notice-message>
+        Loading history…
+      </p>
       <button
         id="timelapse-retry"
         class="app-chrome-button"
@@ -119,7 +122,7 @@
     </fieldset>
   </section>
   <noscript
-    ><p class="timelapse-status">
+    ><p class="app-notice">
       Enable JavaScript to play recorded vehicle positions.
     </p></noscript
   >

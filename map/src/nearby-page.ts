@@ -6,6 +6,7 @@ import { getFeaturesArray, getFreshVehicleFeatures } from './vehicle-features'
 import type { VehicleFeature } from './types'
 import { getUiStoreState, setSseState } from './ui-store'
 import { getCookie, setCookie } from './utils'
+import { setInlineNotice } from './notifications'
 
 const FREQUENT_BUSES_COOKIE = 'nearby-frequent-buses'
 
@@ -132,12 +133,15 @@ export function initNearbyPage(): () => void {
   const findLocation = (): void => {
     const request = ++locationRequest
     locate.disabled = true
-    status.hidden = false
-    status.textContent = 'Finding your location…'
+    setInlineNotice(status, 'Finding your location…', 'info', 'my_location')
     const fallback = (): void => {
       if (disposed || request !== locationRequest) return
       locate.disabled = false
-      status.textContent = 'Central Boston · location unavailable'
+      setInlineNotice(
+        status,
+        'Central Boston · location unavailable',
+        'warning'
+      )
       center = { lat: 42.36565, lng: -71.05236 }
       nearby.start(center)
     }
@@ -153,8 +157,7 @@ export function initNearbyPage(): () => void {
           lng: position.coords.longitude
         }
         locate.disabled = false
-        status.textContent = ''
-        status.hidden = true
+        setInlineNotice(status, '')
         nearby.start(center)
       },
       fallback,

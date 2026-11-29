@@ -4,8 +4,10 @@ import {
   getSavedCustomAppThemeColor
 } from './map-preferences'
 import { initStandalonePwaClass } from './pwa'
+import { initNotifications } from './notifications'
 
 export function initStandalonePage(): void {
+  initNotifications()
   const savedTheme = getSavedAppTheme()
   const customColor = getSavedCustomAppThemeColor()
   applyAppTheme(

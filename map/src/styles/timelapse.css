@@ -296,22 +296,6 @@
   accent-color: var(--app-theme-foreground);
 }
 
-.timelapse-status:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
-  padding: 0.4rem 0.55rem;
-  border-radius: var(--app-control-radius);
-  background: rgb(var(--app-theme-foreground-rgb) / 0.16);
-  color: var(--app-theme-foreground);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.timelapse-status[data-error='true'] {
-  outline: 1px solid #fca5a5;
-}
 #timelapse-retry {
   margin-left: auto;
   border: 1px solid rgb(var(--app-theme-foreground-rgb) / 0.5);
