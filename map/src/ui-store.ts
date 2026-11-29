@@ -78,6 +78,8 @@ export interface PrideVehicleView {
   status: string
 }
 
+export type HolidayVehicleView = PrideVehicleView
+
 export interface TrackingDisplayState {
   vehicleId: string
   label: string
@@ -143,6 +145,7 @@ export interface UiStoreState {
     totalsByLine: CountsTotals
     error: string
     prideVehicles: PrideVehicleView[]
+    holidayVehicles: HolidayVehicleView[]
   }
   alerts: {
     items: AlertView[]
@@ -393,7 +396,8 @@ export function createUiStoreState(): UiStoreState {
       rows: [],
       totalsByLine: { ...defaultTotals },
       error: '',
-      prideVehicles: []
+      prideVehicles: [],
+      holidayVehicles: []
     },
     alerts: createAlertsState(),
     nearbyVehicles: [],
@@ -628,6 +632,13 @@ export function setCountsPrideVehicles(
   vehicles: PrideVehicleView[]
 ): void {
   state.counts.prideVehicles = vehicles
+}
+
+export function setCountsHolidayVehicles(
+  state: UiStoreState,
+  vehicles: HolidayVehicleView[]
+): void {
+  state.counts.holidayVehicles = vehicles
 }
 
 export function setAlertsItems(state: UiStoreState, items: AlertView[]): void {

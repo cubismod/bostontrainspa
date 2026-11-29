@@ -9,10 +9,11 @@ import {
   type AlertView,
   type CountsRow,
   type CountsTotals,
+  type HolidayVehicleView,
   type PrideVehicleView
 } from './ui-store'
 import { bindDialogTrigger, initDialogs, openDialog } from './dialogs'
-import { isPrideVehicle } from './markers'
+import { isHolidayVehicle, isPrideVehicle } from './markers'
 import { getRouteDisplayName, getRouteBadgesHtml, niceStatus } from './utils'
 import type { VehicleFeature } from './types'
 import { formatStopName } from './vehicle-stop'
@@ -71,6 +72,25 @@ export function buildPrideVehicleViews(
   return features
     .filter((feature) => feature.properties['marker-symbol'] !== 'building')
     .filter(isPrideVehicle)
+    .map((feature) => ({
+      id: String(feature.id ?? ''),
+      route: getRouteDisplayName(feature.properties.route || 'Unknown route'),
+      headsign:
+        feature.properties.headsign ||
+        formatStopName(feature.properties.stop || '') ||
+        'Unknown destination',
+      status: niceStatus(feature.properties.status || '')
+    }))
+    .filter((vehicle) => vehicle.id.length > 0)
+}
+
+export function buildHolidayVehicleViews(
+  features: VehicleFeature[],
+  now = Date.now()
+): HolidayVehicleView[] {
+  return features
+    .filter((feature) => feature.properties['marker-symbol'] !== 'building')
+    .filter((feature) => isHolidayVehicle(feature, now))
     .map((feature) => ({
       id: String(feature.id ?? ''),
       route: getRouteDisplayName(feature.properties.route || 'Unknown route'),

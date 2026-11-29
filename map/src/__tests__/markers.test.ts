@@ -8,6 +8,7 @@ import {
   getVehicleRenderState,
   getIconName,
   isPrideVehicle,
+  isHolidayVehicle,
   PRIDE_VEHICLE_POPUP_DESCRIPTION,
   buildVehiclePopupContent,
   setVehicleIconMode,
@@ -240,6 +241,79 @@ describe('createIconForFeature caching', () => {
     expect(isPrideVehicle(createTestFeature({ carriages: null }))).toBe(false)
   })
 
+  it('detects the supplied holiday train consists and bus IDs before expiry', () => {
+    const beforeExpiry = Date.parse('2026-12-31T16:00:00-05:00')
+
+    expect(
+      isHolidayVehicle(
+        createTestFeature({
+          carriages: ['700', '701', '714', '715', '762', '763']
+        }),
+        beforeExpiry
+      )
+    ).toBe(true)
+    expect(
+      isHolidayVehicle(
+        {
+          ...createTestFeature({ 'marker-symbol': 'bus' }),
+          id: '2027'
+        },
+        beforeExpiry
+      )
+    ).toBe(true)
+    expect(
+      isHolidayVehicle(
+        createTestFeature({ carriages: ['700', '701'] }),
+        Date.parse('2027-01-01T00:00:00-05:00')
+      )
+    ).toBe(false)
+    expect(
+      isHolidayVehicle(
+        createTestFeature({ carriages: ['3904', '3920'] }),
+        beforeExpiry
+      )
+    ).toBe(false)
+  })
+
+  it.each([
+    '700',
+    '701',
+    '714',
+    '715',
+    '762',
+    '763',
+    '1462',
+    '1463',
+    '1502',
+    '1503',
+    '1410',
+    '1411',
+    '1962',
+    '1963',
+    '1938',
+    '1939',
+    '1940',
+    '1941',
+    '3875',
+    '3704'
+  ])('matches holiday train carriage %s', (carriage) => {
+    expect(
+      isHolidayVehicle(
+        createTestFeature({ carriages: [carriage] }),
+        Date.parse('2026-12-31T23:59:59.999-05:00')
+      )
+    ).toBe(true)
+  })
+
+  it.each(['2027', '1981'])('matches holiday bus %s', (id) => {
+    expect(
+      isHolidayVehicle(
+        { ...createTestFeature({ 'marker-symbol': 'bus' }), id },
+        Date.parse('2026-12-31T23:59:59.999-05:00')
+      )
+    ).toBe(true)
+  })
+
   it('wraps Pride vehicle icons with a rainbow outline class', () => {
     const prideFeature = createTestFeature({
       carriages: ['3706', '3865']
@@ -254,6 +328,20 @@ describe('createIconForFeature caching', () => {
     )
   })
 
+  it('wraps a holiday train marker in its seasonal ring before expiry', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-31T16:00:00-05:00'))
+    try {
+      const feature = createTestFeature({ carriages: ['700', '701'] })
+      const icon = createIconForFeature(feature) as L.DivIcon
+
+      expect(icon.options.className).toBe('vehicle-holiday-icon')
+      expect(String(icon.options.html)).toContain('vehicle-holiday-icon__ring')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('adds a Pride class to matching triangle icons', () => {
     setVehicleIconMode('triangle')
     const prideFeature = createTestFeature({
@@ -266,6 +354,25 @@ describe('createIconForFeature caching', () => {
     expect(icon.options.className).toBe(
       'vehicle-triangle-icon vehicle-triangle-icon--pride'
     )
+  })
+
+  it('adds a holiday class to matching triangle icons', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-31T16:00:00-05:00'))
+    setVehicleIconMode('triangle')
+    try {
+      const feature = createTestFeature({
+        bearing: 135,
+        carriages: ['3875', '3704']
+      })
+      const icon = createIconForFeature(feature) as L.DivIcon
+
+      expect(icon.options.className).toBe(
+        'vehicle-triangle-icon vehicle-triangle-icon--holiday'
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('flips triangle bearings that point opposite the next stop', () => {
@@ -535,5 +642,32 @@ describe('vehicle popup rendering', () => {
     expect(state.prideDescription).toBe(PRIDE_VEHICLE_POPUP_DESCRIPTION)
     expect(JSON.stringify(state)).not.toContain('3706')
     expect(JSON.stringify(state)).not.toContain('3865')
+  })
+
+  it('labels a holiday vehicle in the popup before the campaign expires', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-31T16:00:00-05:00'))
+    try {
+      const feature: VehicleFeature = {
+        id: 'R-10000',
+        geometry: { type: 'Point', coordinates: [-71.0599, 42.3601] },
+        properties: {
+          route: 'Red',
+          status: 'IN_TRANSIT_TO',
+          carriages: ['1962', '1963', '1938', '1939', '1940', '1941'],
+          'marker-symbol': 'rail',
+          'marker-color': '#FA2D27'
+        }
+      }
+
+      const html = buildVehiclePopupContent(feature, [], false)
+      const state = decodePopupState(html)
+
+      expect(html).toContain('popup-holiday-badge')
+      expect(html).toContain('popup-holiday-row')
+      expect(state.holidayVehicle).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

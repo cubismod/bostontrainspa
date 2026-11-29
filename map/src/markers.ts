@@ -37,6 +37,8 @@ const vehicles_url = getConfig().vehiclesUrl
 const prideVehicleIds = new Set(getConfig().prideVehicleIds)
 export const PRIDE_VEHICLE_POPUP_DESCRIPTION =
   'The MBTA Pride Train is wrapped in a lovely pride livery to celebrate the best month of the year.'
+export const HOLIDAY_VEHICLE_POPUP_DESCRIPTION =
+  'This vehicle is part of the MBTA holiday fleet.'
 
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
@@ -95,7 +97,8 @@ function getIconCacheKey(
   markerSize?: string,
   route?: string,
   bearing?: number,
-  isPrideVehicle?: boolean
+  isPrideVehicle?: boolean,
+  isHolidayVehicle?: boolean
 ): string {
   let bearingKey = ''
   if (
@@ -105,7 +108,7 @@ function getIconCacheKey(
   ) {
     bearingKey = String(quantizeBearing(bearing))
   }
-  return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}|${isPrideVehicle ? 'pride' : ''}`
+  return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}|${isPrideVehicle ? 'pride' : ''}|${isHolidayVehicle ? 'holiday' : ''}`
 }
 
 function getVehicleIconSize(feature: VehicleFeature): number {
@@ -133,6 +136,55 @@ export function isPrideVehicle(feature: VehicleFeature): boolean {
   }
 
   return carriages.some((carriage) => prideVehicleIds.has(String(carriage)))
+}
+
+// Midnight Jan 1 in Boston (EST), keeping the campaign active through Dec 31.
+const HOLIDAY_CAMPAIGN_END = Date.parse('2027-01-01T05:00:00.000Z')
+const HOLIDAY_TRAIN_CARRIAGE_IDS = new Set([
+  '700',
+  '701',
+  '714',
+  '715',
+  '762',
+  '763',
+  '1462',
+  '1463',
+  '1502',
+  '1503',
+  '1410',
+  '1411',
+  '1962',
+  '1963',
+  '1938',
+  '1939',
+  '1940',
+  '1941',
+  '3875',
+  '3704'
+])
+const HOLIDAY_BUS_IDS = new Set(['2027', '1981'])
+
+export function isHolidayVehicle(
+  feature: VehicleFeature,
+  now = Date.now()
+): boolean {
+  if (now >= HOLIDAY_CAMPAIGN_END) return false
+
+  const vehicleId = String(feature.id ?? '')
+  if (
+    feature.properties['marker-symbol'] === 'bus' &&
+    HOLIDAY_BUS_IDS.has(vehicleId)
+  ) {
+    return true
+  }
+
+  const carriages = feature.properties.carriages
+  return (
+    Array.isArray(carriages) &&
+    carriages.some((carriage) =>
+      HOLIDAY_TRAIN_CARRIAGE_IDS.has(String(carriage))
+    )
+  )
 }
 
 function normalizeBearing(bearing: number): number {
@@ -313,16 +365,19 @@ export function getVehicleRenderState(
 
 function createTriangleIcon(
   feature: VehicleFeature,
-  isPride?: boolean
+  isPride?: boolean,
+  isHoliday?: boolean
 ): L.DivIcon {
   const iconSize = Math.max(getVehicleIconSize(feature) + 8, 34)
   const color = getVehicleLineColor(feature)
   const bearing = quantizeBearing(getVehicleBearing(feature))
   const prideVehicle = isPride ?? isPrideVehicle(feature)
+  const holidayVehicle = isHoliday ?? isHolidayVehicle(feature)
   const prideClass = prideVehicle ? ' vehicle-triangle-icon--pride' : ''
+  const holidayClass = holidayVehicle ? ' vehicle-triangle-icon--holiday' : ''
 
   return L.divIcon({
-    className: `vehicle-triangle-icon${prideClass}`,
+    className: `vehicle-triangle-icon${prideClass}${holidayClass}`,
     iconSize: L.point(iconSize, iconSize),
     iconAnchor: L.point(iconSize / 2, iconSize / 2),
     html: `<span class="vehicle-triangle-icon__shape" style="--vehicle-icon-color: ${color}; --vehicle-icon-bearing: ${bearing}deg;"><span class="vehicle-triangle-icon__fill"></span></span>`
@@ -463,6 +518,7 @@ export function createIconForFeature(
   }
 
   const prideVehicle = isPrideVehicle(feature)
+  const holidayVehicle = isHolidayVehicle(feature)
 
   const cacheKey = getIconCacheKey(
     feature.properties['marker-symbol'],
@@ -470,7 +526,8 @@ export function createIconForFeature(
     feature.properties['marker-size'],
     feature.properties.route,
     feature.properties.bearing,
-    prideVehicle
+    prideVehicle,
+    holidayVehicle
   )
 
   const cached = iconCache.get(cacheKey)
@@ -480,8 +537,8 @@ export function createIconForFeature(
 
   const newIcon =
     vehicleIconMode === 'triangle'
-      ? createTriangleIcon(feature, prideVehicle)
-      : createVehicleIcon(feature, prideVehicle)
+      ? createTriangleIcon(feature, prideVehicle, holidayVehicle)
+      : createVehicleIcon(feature, prideVehicle, holidayVehicle)
 
   if (iconCache.size > 100) {
     const firstKey = iconCache.keys().next().value
@@ -494,13 +551,24 @@ export function createIconForFeature(
 
 function createVehicleIcon(
   feature: VehicleFeature,
-  isPride?: boolean
+  isPride?: boolean,
+  isHoliday?: boolean
 ): L.Icon | L.DivIcon {
   const icon_size = getVehicleIconSize(feature)
   let icon = 'bus-yellow'
   icon = getIconName(feature.properties)
 
   const prideVehicle = isPride ?? isPrideVehicle(feature)
+  const holidayVehicle = isHoliday ?? isHolidayVehicle(feature)
+
+  if (holidayVehicle) {
+    return L.divIcon({
+      className: 'vehicle-holiday-icon',
+      iconSize: L.point(icon_size, icon_size),
+      iconAnchor: L.point(icon_size / 2, icon_size / 2),
+      html: `<span class="vehicle-holiday-icon__ring"><img class="vehicle-holiday-icon__image" src="/images/icons/${icon}.svg" alt="" width="${icon_size}" height="${icon_size}" /></span>`
+    })
+  }
 
   if (prideVehicle) {
     return L.divIcon({
@@ -526,6 +594,8 @@ type PopupVehicleState = {
   routeBadge: string
   prideVehicle: boolean
   prideDescription: string
+  holidayVehicle: boolean
+  holidayDescription: string
   stopHtml: string
   stopLabel: string
   lastStop: string
@@ -715,9 +785,14 @@ export function buildVehiclePopupContent(
   const idStr = String(feature.id ?? '')
   const trackLabel = isTracking ? 'Stop tracking' : 'Track vehicle'
   const prideVehicle = isPrideVehicle(feature)
-  const popupShellClass = prideVehicle
-    ? `${popupLayoutClasses.shell} popup-content-shell--pride`
-    : popupLayoutClasses.shell
+  const holidayVehicle = isHolidayVehicle(feature)
+  const popupShellClass = [
+    popupLayoutClasses.shell,
+    prideVehicle ? 'popup-content-shell--pride' : '',
+    holidayVehicle ? 'popup-content-shell--holiday' : ''
+  ]
+    .filter(Boolean)
+    .join(' ')
   const statusChipClass = vehicleStatusChipClass(
     feature.properties.status || ''
   )
@@ -730,6 +805,8 @@ export function buildVehiclePopupContent(
     routeBadge: getRouteBadgeHtml(feature.properties.route || ''),
     prideVehicle,
     prideDescription: sanitizePopupText(PRIDE_VEHICLE_POPUP_DESCRIPTION),
+    holidayVehicle,
+    holidayDescription: sanitizePopupText(HOLIDAY_VEHICLE_POPUP_DESCRIPTION),
     stopHtml: stopDisplay,
     stopLabel: vehicleStopPrefix(feature.properties.status || ''),
     lastStop: sanitizePopupText(formatStopName(vehicleLastStop(feature))),
@@ -769,6 +846,7 @@ export function buildVehiclePopupContent(
       <span class="material-symbols-rounded popup-vehicle-type" aria-hidden="true">${getVehicleTypeIcon(feature.properties.route || '')}</span>
       <span class="popup-route" x-html="routeBadge"></span>
       <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
+      <span class="popup-holiday-badge" x-show="holidayVehicle">Holiday</span>
       <div class="popup-destination" x-show="destination">
         <span class="popup-caption">To</span>
         <span class="popup-destination-name" x-text="destination"></span>
@@ -776,6 +854,9 @@ export function buildVehiclePopupContent(
     </div>
     <div class="popup-pride-row" x-show="prideVehicle">
       <span x-text="prideDescription"></span>
+    </div>
+    <div class="popup-holiday-row" x-show="holidayVehicle">
+      <span x-text="holidayDescription"></span>
     </div>
     <div x-show="stopHtml || status" class="popup-stop">
       <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
