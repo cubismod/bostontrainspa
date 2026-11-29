@@ -68,7 +68,7 @@ export function initTimelapsePage(): () => void {
   let jumpEnabled = false
   let jumpingVehicle = false
   let trackedPlaybackMs = 0
-  let nextTimedJump = 120_000
+  let nextTimedJump = 30_000
   let waitingVehicle: string | null = null
   let resumeWhenHistoryArrives = false
   const rangeGuide = element<HTMLDivElement>('range-guide')
@@ -248,7 +248,7 @@ export function initTimelapsePage(): () => void {
       showNotification({
         id: 'timelapse-tracking',
         message: timed
-          ? `Two minutes tracked. Now tracking vehicle ${nextId}.`
+          ? `30 seconds tracked. Now tracking vehicle ${nextId}.`
           : `Vehicle ${id} is no longer active. Now tracking vehicle ${nextId}.`,
         kind: 'info'
       })
@@ -985,7 +985,7 @@ export function initTimelapsePage(): () => void {
 
   function seekTime(timestamp: number, immediate = false): void {
     trackedPlaybackMs = 0
-    nextTimedJump = 120_000
+    nextTimedJump = 30_000
     waitingVehicle = null
     resumeWhenHistoryArrives = false
     if (!stream.bounds) return
@@ -1113,14 +1113,14 @@ export function initTimelapsePage(): () => void {
   })
   map.on('popupopen', () => {
     trackedPlaybackMs = 0
-    nextTimedJump = 120_000
+    nextTimedJump = 30_000
     dismissNotification('timelapse-tracking')
     cameraZoom.reset()
     centerOpenPopup(!jumpingVehicle)
   })
   map.on('popupclose', () => {
     trackedPlaybackMs = 0
-    nextTimedJump = 120_000
+    nextTimedJump = 30_000
     if (cinematicEnabled) map.stop()
   })
   listen(cinematic, 'click', () => {

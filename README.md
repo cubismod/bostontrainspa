@@ -130,8 +130,8 @@ network requests. Reduced-motion mode keeps its fixed-zoom behavior.
 
 The playback bar's Jump toggle is off by default. When enabled, it follows a
 random vehicle from the current recording after the tracked vehicle becomes
-inactive or after two minutes of actual playback time, keeping playback running.
-Paused and buffering time do not count toward the two-minute limit. If no other active vehicle is available,
+inactive or after 30 seconds of actual playback time, keeping playback running.
+Paused and buffering time do not count toward the 30-second limit. If no other active vehicle is available,
 Jump waits through empty recordings and resumes when vehicles return. At the live
 edge it checks for newer recordings and continues automatically. Seeking while paused or closing a vehicle popup
 manually does not trigger a jump.

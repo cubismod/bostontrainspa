@@ -250,7 +250,7 @@ describe('streaming timelapse controls', () => {
   })
 
   it.each([false, true])(
-    'switches after two real playback minutes only with Jump enabled (%s)',
+    'switches after 30 real playback seconds only with Jump enabled (%s)',
     async (enabled) => {
       observations = [
         frames[0],
@@ -267,11 +267,11 @@ describe('streaming timelapse controls', () => {
         )!
         .click()
       button('play').click()
-      tick(119_999)
+      tick(29_999)
       expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
         'Vehicle r1'
       )
-      tick(120_000)
+      tick(30_000)
       expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
         enabled ? 'Vehicle g1' : 'Vehicle r1'
       )
@@ -279,7 +279,7 @@ describe('streaming timelapse controls', () => {
     }
   )
 
-  it('excludes paused time from the two-minute Jump interval', async () => {
+  it('excludes paused time from the 30-second Jump interval', async () => {
     observations = [
       frames[0],
       { ...frames[0], timestamp: first + HISTORY_CHUNK_MS }
@@ -295,15 +295,15 @@ describe('streaming timelapse controls', () => {
       )!
       .click()
     button('play').click()
-    tick(60_000)
+    tick(15_000)
     button('play').click()
-    vi.spyOn(performance, 'now').mockReturnValue(120_000)
+    vi.spyOn(performance, 'now').mockReturnValue(60_000)
     button('play').click()
-    tick(179_999)
+    tick(74_999)
     expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
       'Vehicle r1'
     )
-    tick(180_000)
+    tick(75_000)
     expect(document.querySelector('.timelapse-popup')?.textContent).toContain(
       'Vehicle g1'
     )
