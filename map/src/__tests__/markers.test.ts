@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import * as L from 'leaflet'
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 
@@ -372,6 +374,28 @@ describe('createIconForFeature caching', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('uses a sharp red-and-green outline for holiday icons', () => {
+    const styles = readFileSync(
+      resolve(process.cwd(), 'src/styles/map.css'),
+      'utf8'
+    )
+    const holidayRing = styles.match(
+      /\.vehicle-holiday-icon__ring::before\s*\{([^}]+)\}/
+    )?.[1]
+    const holidayTriangle = styles.match(
+      /\.vehicle-triangle-icon--holiday \.vehicle-triangle-icon__shape::before\s*\{([^}]+)\}/
+    )?.[1]
+
+    expect(holidayRing).toContain('inset: -3px')
+    expect(holidayRing).toContain('mask: radial-gradient')
+    expect(holidayRing).toContain('#c62828')
+    expect(holidayRing).toContain('#16854a')
+    expect(holidayRing).not.toContain('filter: blur')
+    expect(holidayTriangle).toContain('inset: -3px')
+    expect(holidayTriangle).toContain('#c62828')
+    expect(holidayTriangle).toContain('#16854a')
   })
 
   it('adds a Pride class to matching triangle icons', () => {
