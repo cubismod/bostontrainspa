@@ -3016,7 +3016,7 @@ body:has(.app-policy-page) {
     var(--holiday-bulb-red) left center,
     var(--holiday-bulb-cyan) left 69%,
     var(--holiday-bulb-amber) left 88%;
-  background-size: var(--holiday-popup-bulb-size) var(--holiday-popup-bulb-size);
+  background-size: var(--holiday-frame-bulb-size) var(--holiday-frame-bulb-size);
   background-repeat: no-repeat;
 }
 
