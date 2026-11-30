@@ -199,6 +199,27 @@ describe('app chrome bindings', () => {
     expect(html).not.toContain('theme-modal-backdrop')
   })
 
+  it('places holiday trains in the primary actions during the campaign', () => {
+    const page = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const actions = page.querySelector('.app-bottom-actions')!
+    const button = actions.querySelector<HTMLButtonElement>(
+      '#holiday-trains-button'
+    )
+
+    expect(button).not.toBeNull()
+    expect(button?.getAttribute('x-show')).toBe(
+      '$store.ui.counts.holidayVehicles.length > 0'
+    )
+    expect(button?.getAttribute('aria-label')).toBe('Holiday trains')
+    expect(button?.getAttribute('title')).toBe('Holiday trains')
+    expect(
+      button?.querySelector('.app-bottom-label')?.textContent?.trim()
+    ).toBe('Holiday trains')
+    expect(
+      button?.compareDocumentPosition(actions.querySelector('#alerts-button')!)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('keeps primary actions labeled with a More sheet for secondaries', () => {
     const html = readTemplate()
     const page = new DOMParser().parseFromString(html, 'text/html')

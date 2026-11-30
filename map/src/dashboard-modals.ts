@@ -201,11 +201,13 @@ async function fetchAndPopulateAlerts(vehiclesUrl: string): Promise<void> {
 
 function initCountsModal(vehiclesUrl: string): void {
   let countsLoaded = false
-  bindDialogTrigger('counts-button', 'countsOpen', () => {
-    if (countsLoaded) return
-    countsLoaded = true
-    void fetchAndPopulateCounts(vehiclesUrl)
-  })
+  for (const id of ['counts-button', 'holiday-trains-button']) {
+    bindDialogTrigger(id, 'countsOpen', () => {
+      if (countsLoaded) return
+      countsLoaded = true
+      void fetchAndPopulateCounts(vehiclesUrl)
+    })
+  }
 }
 
 function initAlertsModal(vehiclesUrl: string): void {

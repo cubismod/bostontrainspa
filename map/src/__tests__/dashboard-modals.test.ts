@@ -7,6 +7,7 @@ import {
   buildCountsRows,
   buildPrideVehicleViews,
   buildHolidayVehicleViews,
+  initDashboardModals,
   normalizeAlertsResponse,
   toAlertView
 } from '../dashboard-modals'
@@ -197,6 +198,40 @@ describe('dashboard modal helpers', () => {
     } finally {
       Alpine.destroyTree(root)
       root.remove()
+    }
+  })
+
+  it('opens the vehicle counts modal from the Holiday trains action', async () => {
+    const root = document.createElement('div')
+    root.innerHTML = `
+      <button id="counts-button"></button>
+      <button id="holiday-trains-button"></button>
+      <dialog id="counts-modal" data-dialog-key="countsOpen"></dialog>
+      <dialog id="alerts-modal" data-dialog-key="alertsOpen"></dialog>
+    `
+    document.body.append(root)
+    const countsModal = root.querySelector<HTMLDialogElement>('#counts-modal')!
+    const showModal = vi.fn(() => countsModal.setAttribute('open', ''))
+    Object.defineProperty(countsModal, 'showModal', { value: showModal })
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url.endsWith('/alerts')
+          ? []
+          : { success: true, counts: {}, totals_by_line: {} }
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    try {
+      initDashboardModals('/api')
+      root.querySelector<HTMLButtonElement>('#holiday-trains-button')!.click()
+      await vi.waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith('/api/vehicles/counts')
+      )
+      expect(showModal).toHaveBeenCalledOnce()
+    } finally {
+      root.remove()
+      vi.unstubAllGlobals()
     }
   })
 

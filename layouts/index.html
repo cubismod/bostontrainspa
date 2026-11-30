@@ -321,6 +321,28 @@
       </button>
 
       <button
+        id="holiday-trains-button"
+        class="app-chrome-button app-action-button relative overflow-visible"
+        type="button"
+        aria-label="Holiday trains"
+        title="Holiday trains"
+        x-show="$store.ui.counts.holidayVehicles.length > 0"
+        x-cloak
+      >
+        <span class="relative inline-flex">
+          <span class="material-symbols-rounded" aria-hidden="true"
+            >ac_unit</span
+          >
+          <span
+            class="app-theme-badge absolute -right-2 -top-2 min-w-[1rem] rounded-full border px-1 text-[10px] leading-4"
+            x-text="$store.ui.counts.holidayVehicles.length"
+            aria-hidden="true"
+          ></span>
+        </span>
+        <span class="app-bottom-label">Holiday trains</span>
+      </button>
+
+      <button
         id="alerts-button"
         class="app-chrome-button app-action-button relative overflow-visible"
         aria-label="Alerts"
