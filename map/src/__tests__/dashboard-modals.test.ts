@@ -108,6 +108,8 @@ describe('dashboard modal helpers', () => {
           route: 'Red',
           headsign: 'Alewife',
           status: 'IN_TRANSIT_TO',
+          stop: 'Park Street',
+          last_stop: 'Charles/MGH',
           carriages: ['1962', '1963', '1938', '1939', '1940', '1941'],
           'marker-symbol': 'rail'
         }
@@ -119,6 +121,7 @@ describe('dashboard modal helpers', () => {
           route: 'SL1',
           headsign: 'Airport',
           status: 'STOPPED_AT',
+          stop: 'South Station',
           'marker-symbol': 'bus'
         }
       },
@@ -142,7 +145,11 @@ describe('dashboard modal helpers', () => {
         routeBadgeHtml: expect.stringContaining('route-badge'),
         vehicleTypeIcon: 'directions_subway',
         headsign: 'Alewife',
-        status: 'In Transit'
+        status: 'In Transit',
+        stop: 'Park Street',
+        stopPrefix: 'In Transit to',
+        lastStop: 'Charles/MGH',
+        stopEta: ''
       },
       {
         id: '2027',
@@ -150,7 +157,11 @@ describe('dashboard modal helpers', () => {
         routeBadgeHtml: expect.stringContaining('route-badge'),
         vehicleTypeIcon: 'directions_bus',
         headsign: 'Airport',
-        status: 'Stopped'
+        status: 'Stopped',
+        stop: 'South Station',
+        stopPrefix: 'Stopped at',
+        lastStop: '',
+        stopEta: ''
       }
     ])
     expect(
@@ -182,7 +193,11 @@ describe('dashboard modal helpers', () => {
             '<span class="route-badge" style="background-color:#da291c;color:#ffffff;">Red Line</span>',
           vehicleTypeIcon: 'directions_subway',
           headsign: 'Alewife',
-          status: 'In Transit'
+          status: 'In Transit',
+          stop: 'Park Street',
+          stopPrefix: 'In Transit to',
+          lastStop: 'Charles/MGH',
+          stopEta: ''
         }
       ])
       await Alpine.nextTick()
@@ -206,6 +221,12 @@ describe('dashboard modal helpers', () => {
         'directions_subway'
       )
       expect(card.querySelector('.route-badge')).not.toBeNull()
+      expect(
+        card
+          .querySelector('.app-nearby-stop-name')
+          ?.textContent?.replace(/\s+/g, ' ')
+          .trim()
+      ).toBe('In Transit to Park Street from Charles/MGH')
       expect(button.textContent).toContain('Track on map')
     } finally {
       Alpine.destroyTree(root)

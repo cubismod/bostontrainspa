@@ -22,7 +22,12 @@ import {
 } from './utils'
 import { getVehicleTypeIcon } from './route-classification'
 import type { VehicleFeature } from './types'
-import { formatStopName } from './vehicle-stop'
+import {
+  formatStopName,
+  vehicleLastStop,
+  vehicleStopPrefix
+} from './vehicle-stop'
+import { nearbyArrival } from './nearby-arrival'
 import {
   buildAlertRoutes,
   alertRouteLabel,
@@ -109,7 +114,15 @@ export function buildHolidayVehicleViews(
           feature.properties.headsign ||
           formatStopName(feature.properties.stop || '') ||
           'Unknown destination',
-        status: niceStatus(feature.properties.status || '')
+        status: niceStatus(feature.properties.status || ''),
+        stop: formatStopName(feature.properties.stop || ''),
+        stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
+        lastStop: formatStopName(vehicleLastStop(feature)),
+        stopEta: nearbyArrival(feature),
+        platformCode:
+          feature.properties.status === 'STOPPED_AT'
+            ? feature.properties.platform_code || undefined
+            : undefined
       }
     })
     .filter((vehicle) => vehicle.id.length > 0)

@@ -85,6 +85,11 @@ export interface HolidayVehicleView {
   vehicleTypeIcon: string
   headsign: string
   status: string
+  stop: string
+  stopPrefix: string
+  lastStop: string
+  stopEta: string
+  platformCode?: string
 }
 
 export interface TrackingDisplayState {

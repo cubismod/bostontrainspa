@@ -2592,6 +2592,24 @@ body:has(.app-policy-page) {
   border-bottom-color: transparent;
 }
 
+.counts-holiday-card .app-nearby-stop {
+  min-width: 0;
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.counts-holiday-card .app-nearby-status {
+  min-width: 0;
+}
+
+.counts-holiday-card .app-nearby-stop-name {
+  white-space: normal;
+}
+
+.counts-holiday-card .app-nearby-eta {
+  margin-left: 0;
+}
+
 .counts-holiday-button {
   flex: none;
   margin: 0;

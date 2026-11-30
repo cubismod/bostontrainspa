@@ -1143,6 +1143,44 @@
                   </div>
                   <div
                     class="app-nearby-stop text-slate-300"
+                    x-show="vehicle.stop || vehicle.stopEta || vehicle.platformCode"
+                  >
+                    <span class="app-nearby-status">
+                      <span
+                        x-show="vehicle.stop"
+                        class="app-nearby-stop-name"
+                      >
+                        <span x-text="vehicle.stopPrefix + ' '"></span>
+                        <span
+                          class="text-slate-200"
+                          x-text="vehicle.stop"
+                        ></span>
+                        <span x-show="vehicle.lastStop">
+                          from
+                          <span
+                            class="text-slate-200"
+                            x-text="vehicle.lastStop"
+                          ></span>
+                        </span>
+                      </span>
+                      <span
+                        class="app-nearby-platform"
+                        x-show="vehicle.platformCode"
+                        x-text="`Platform ${vehicle.platformCode}`"
+                      ></span>
+                    </span>
+                    <span
+                      class="popup-status app-nearby-eta"
+                      :class="{ 'popup-status--incoming': vehicle.status === 'INCOMING_AT', 'popup-status--moving': vehicle.status === 'IN_TRANSIT_TO' }"
+                      x-show="vehicle.stopEta"
+                      ><span class="material-symbols-rounded" aria-hidden="true"
+                        >schedule</span
+                      ><span x-text="vehicle.stopEta"></span
+                    ></span>
+                  </div>
+                  <div
+                    class="app-nearby-stop text-slate-300"
+                    x-show="!vehicle.stop && !vehicle.stopEta && !vehicle.platformCode"
                     x-text="vehicle.status"
                   ></div>
                 </div>
