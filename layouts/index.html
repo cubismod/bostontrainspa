@@ -1116,33 +1116,43 @@
               x-text="$store.ui.counts.holidayVehicles.length"
             ></span>
           </div>
-          <div class="mt-3 space-y-2">
+          <div class="mt-2">
             <template
               x-for="vehicle in $store.ui.counts.holidayVehicles"
               :key="vehicle.id"
             >
               <div class="counts-holiday-card">
-                <div class="min-w-0">
-                  <div class="truncate text-sm font-semibold text-slate-50">
-                    <span x-text="vehicle.route"></span>
-                    <span class="text-slate-400">to</span>
-                    <span x-text="vehicle.headsign"></span>
+                <span
+                  class="material-symbols-rounded popup-vehicle-type"
+                  aria-hidden="true"
+                  x-text="vehicle.vehicleTypeIcon"
+                ></span>
+                <div class="app-nearby-details min-w-0 flex-1">
+                  <div class="app-nearby-destination">
+                    <span
+                      class="app-nearby-route"
+                      :title="vehicle.route"
+                      x-html="vehicle.routeBadgeHtml"
+                    ></span>
+                    <span
+                      class="app-nearby-headsign"
+                      x-show="vehicle.headsign"
+                      :title="vehicle.headsign"
+                      x-text="vehicle.headsign"
+                    ></span>
                   </div>
                   <div
-                    class="mt-0.5 truncate text-[0.7rem] text-slate-300"
+                    class="app-nearby-stop text-slate-300"
                     x-text="vehicle.status"
                   ></div>
                 </div>
                 <button
-                  class="counts-holiday-button"
+                  class="nearby-details-track counts-holiday-button"
                   type="button"
                   :data-holiday-vehicle-id="vehicle.id"
-                  :aria-label="`Navigate to holiday vehicle ${vehicle.route}`"
+                  :aria-label="`Track holiday vehicle ${vehicle.route} on map`"
                 >
-                  <span class="material-symbols-rounded" aria-hidden="true"
-                    >near_me</span
-                  >
-                  <span>Go</span>
+                  Track on map
                 </button>
               </div>
             </template>

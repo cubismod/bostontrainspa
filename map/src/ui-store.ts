@@ -78,7 +78,14 @@ export interface PrideVehicleView {
   status: string
 }
 
-export type HolidayVehicleView = PrideVehicleView
+export interface HolidayVehicleView {
+  id: string
+  route: string
+  routeBadgeHtml: string
+  vehicleTypeIcon: string
+  headsign: string
+  status: string
+}
 
 export interface TrackingDisplayState {
   vehicleId: string

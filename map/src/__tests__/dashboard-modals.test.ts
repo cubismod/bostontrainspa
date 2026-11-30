@@ -139,12 +139,16 @@ describe('dashboard modal helpers', () => {
       {
         id: 'R-10000',
         route: 'Red Line',
+        routeBadgeHtml: expect.stringContaining('route-badge'),
+        vehicleTypeIcon: 'directions_subway',
         headsign: 'Alewife',
         status: 'In Transit'
       },
       {
         id: '2027',
         route: 'Silver Line SL1',
+        routeBadgeHtml: expect.stringContaining('route-badge'),
+        vehicleTypeIcon: 'directions_bus',
         headsign: 'Airport',
         status: 'Stopped'
       }
@@ -174,6 +178,9 @@ describe('dashboard modal helpers', () => {
         {
           id: 'R-10000',
           route: 'Red Line',
+          routeBadgeHtml:
+            '<span class="route-badge" style="background-color:#da291c;color:#ffffff;">Red Line</span>',
+          vehicleTypeIcon: 'directions_subway',
           headsign: 'Alewife',
           status: 'In Transit'
         }
@@ -189,12 +196,17 @@ describe('dashboard modal helpers', () => {
         '[data-holiday-vehicle-id]'
       )!
       expect(section.textContent).toContain('Holiday trains & buses')
-      expect(section.textContent).toContain('Through December 31')
+      expect(section.textContent).not.toContain('Through December 31')
       expect(card.textContent).toContain('Red Line')
       expect(button.dataset.holidayVehicleId).toBe('R-10000')
       expect(button.getAttribute('aria-label')).toBe(
-        'Navigate to holiday vehicle Red Line'
+        'Track holiday vehicle Red Line on map'
       )
+      expect(card.querySelector('.popup-vehicle-type')?.textContent).toBe(
+        'directions_subway'
+      )
+      expect(card.querySelector('.route-badge')).not.toBeNull()
+      expect(button.textContent).toContain('Track on map')
     } finally {
       Alpine.destroyTree(root)
       root.remove()
