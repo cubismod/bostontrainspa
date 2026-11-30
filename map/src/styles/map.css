@@ -2556,22 +2556,6 @@ body:has(.app-policy-page) {
     var(--app-chrome-surface);
 }
 
-.counts-holiday-section::before {
-  content: '';
-  position: absolute;
-  inset-block-start: -4px;
-  inset-inline-end: 0.75rem;
-  width: 3.5rem;
-  height: 6px;
-  background:
-    var(--holiday-bulb-red) left / 6px 6px no-repeat,
-    var(--holiday-bulb-cyan) 25% / 6px 6px no-repeat,
-    var(--holiday-bulb-blue) center / 6px 6px no-repeat,
-    var(--holiday-bulb-green) 75% / 6px 6px no-repeat,
-    var(--holiday-bulb-amber) right / 6px 6px no-repeat;
-  pointer-events: none;
-}
-
 .counts-holiday-section {
   position: relative;
   padding: 0.875rem;
@@ -3010,11 +2994,13 @@ body:has(.app-policy-page) {
 }
 
 #map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::before,
-#map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after {
-  --holiday-popup-bulb-size: 12px;
+.counts-holiday-section::before,
+#map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after,
+.counts-holiday-section::after {
+  --holiday-frame-bulb-size: 12px;
   content: '';
   position: absolute;
-  inset: calc(var(--holiday-popup-bulb-size) / -2);
+  inset: calc(var(--holiday-frame-bulb-size) / -2);
   pointer-events: none;
   /* The second layer rotates this run of lights onto the other two edges. */
   background:
@@ -3034,7 +3020,8 @@ body:has(.app-policy-page) {
   background-repeat: no-repeat;
 }
 
-#map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after {
+#map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after,
+.counts-holiday-section::after {
   transform: rotate(180deg);
 }
 
@@ -3608,6 +3595,7 @@ body:has(.app-policy-page) {
 }
 
 .a11y-high-contrast .counts-holiday-section::before,
+.a11y-high-contrast .counts-holiday-section::after,
 .a11y-high-contrast
   #map
   .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::before,
