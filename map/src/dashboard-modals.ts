@@ -14,9 +14,20 @@ import {
 } from './ui-store'
 import { bindDialogTrigger, initDialogs, openDialog } from './dialogs'
 import { isHolidayVehicle, isPrideVehicle } from './markers'
-import { getRouteDisplayName, getRouteBadgesHtml, niceStatus } from './utils'
+import {
+  getRouteDisplayName,
+  getRouteBadgesHtml,
+  getRouteBadgeHtml,
+  niceStatus
+} from './utils'
+import { getVehicleTypeIcon } from './route-classification'
 import type { VehicleFeature } from './types'
-import { formatStopName } from './vehicle-stop'
+import {
+  formatStopName,
+  vehicleLastStop,
+  vehicleStopPrefix
+} from './vehicle-stop'
+import { nearbyArrival } from './nearby-arrival'
 import {
   buildAlertRoutes,
   alertRouteLabel,
@@ -73,15 +84,29 @@ export function buildPrideVehicleViews(
   return features
     .filter((feature) => feature.properties['marker-symbol'] !== 'building')
     .filter((feature) => isPrideVehicle(feature, now))
-    .map((feature) => ({
-      id: String(feature.id ?? ''),
-      route: getRouteDisplayName(feature.properties.route || 'Unknown route'),
-      headsign:
-        feature.properties.headsign ||
-        formatStopName(feature.properties.stop || '') ||
-        'Unknown destination',
-      status: niceStatus(feature.properties.status || '')
-    }))
+    .map((feature) => {
+      const route = feature.properties.route || 'Unknown route'
+      return {
+        id: String(feature.id ?? ''),
+        route: getRouteDisplayName(route),
+        routeBadgeHtml: getRouteBadgeHtml(route),
+        vehicleTypeIcon: getVehicleTypeIcon(route),
+        headsign:
+          feature.properties.headsign ||
+          formatStopName(feature.properties.stop || '') ||
+          'Unknown destination',
+        status: feature.properties.status || '',
+        statusText: niceStatus(feature.properties.status || ''),
+        stop: formatStopName(feature.properties.stop || ''),
+        stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
+        lastStop: formatStopName(vehicleLastStop(feature)),
+        stopEta: nearbyArrival(feature),
+        platformCode:
+          feature.properties.status === 'STOPPED_AT'
+            ? feature.properties.platform_code || undefined
+            : undefined
+      }
+    })
     .filter((vehicle) => vehicle.id.length > 0)
 }
 
@@ -92,15 +117,29 @@ export function buildHolidayVehicleViews(
   return features
     .filter((feature) => feature.properties['marker-symbol'] !== 'building')
     .filter((feature) => isHolidayVehicle(feature, now))
-    .map((feature) => ({
-      id: String(feature.id ?? ''),
-      route: getRouteDisplayName(feature.properties.route || 'Unknown route'),
-      headsign:
-        feature.properties.headsign ||
-        formatStopName(feature.properties.stop || '') ||
-        'Unknown destination',
-      status: niceStatus(feature.properties.status || '')
-    }))
+    .map((feature) => {
+      const route = feature.properties.route || 'Unknown route'
+      return {
+        id: String(feature.id ?? ''),
+        route: getRouteDisplayName(route),
+        routeBadgeHtml: getRouteBadgeHtml(route),
+        vehicleTypeIcon: getVehicleTypeIcon(route),
+        headsign:
+          feature.properties.headsign ||
+          formatStopName(feature.properties.stop || '') ||
+          'Unknown destination',
+        status: feature.properties.status || '',
+        statusText: niceStatus(feature.properties.status || ''),
+        stop: formatStopName(feature.properties.stop || ''),
+        stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
+        lastStop: formatStopName(vehicleLastStop(feature)),
+        stopEta: nearbyArrival(feature),
+        platformCode:
+          feature.properties.status === 'STOPPED_AT'
+            ? feature.properties.platform_code || undefined
+            : undefined
+      }
+    })
     .filter((vehicle) => vehicle.id.length > 0)
 }
 
@@ -201,11 +240,17 @@ async function fetchAndPopulateAlerts(vehiclesUrl: string): Promise<void> {
 
 function initCountsModal(vehiclesUrl: string): void {
   let countsLoaded = false
-  bindDialogTrigger('counts-button', 'countsOpen', () => {
-    if (countsLoaded) return
-    countsLoaded = true
-    void fetchAndPopulateCounts(vehiclesUrl)
-  })
+  for (const id of [
+    'counts-button',
+    'holiday-trains-button',
+    'pride-trains-button'
+  ]) {
+    bindDialogTrigger(id, 'countsOpen', () => {
+      if (countsLoaded) return
+      countsLoaded = true
+      void fetchAndPopulateCounts(vehiclesUrl)
+    })
+  }
 }
 
 function initAlertsModal(vehiclesUrl: string): void {

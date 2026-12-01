@@ -74,11 +74,32 @@ export interface NearestVehicleView {
 export interface PrideVehicleView {
   id: string
   route: string
+  routeBadgeHtml: string
+  vehicleTypeIcon: string
   headsign: string
   status: string
+  statusText: string
+  stop: string
+  stopPrefix: string
+  lastStop: string
+  stopEta: string
+  platformCode?: string
 }
 
-export type HolidayVehicleView = PrideVehicleView
+export interface HolidayVehicleView {
+  id: string
+  route: string
+  routeBadgeHtml: string
+  vehicleTypeIcon: string
+  headsign: string
+  status: string
+  statusText: string
+  stop: string
+  stopPrefix: string
+  lastStop: string
+  stopEta: string
+  platformCode?: string
+}
 
 export interface TrackingDisplayState {
   vehicleId: string

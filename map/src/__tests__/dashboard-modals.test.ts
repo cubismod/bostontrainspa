@@ -7,13 +7,15 @@ import {
   buildCountsRows,
   buildPrideVehicleViews,
   buildHolidayVehicleViews,
+  initDashboardModals,
   normalizeAlertsResponse,
   toAlertView
 } from '../dashboard-modals'
 import {
   createUiStoreState,
   setAlertsItems,
-  setCountsHolidayVehicles
+  setCountsHolidayVehicles,
+  setCountsPrideVehicles
 } from '../ui-store'
 import type { Alert } from '../alerts'
 
@@ -65,6 +67,9 @@ describe('dashboard modal helpers', () => {
           route: 'Green-B',
           headsign: 'Government Center',
           status: 'IN_TRANSIT_TO',
+          stop: 'Park Street',
+          last_stop: 'Charles/MGH',
+          stop_eta: '4 minutes',
           carriages: ['3706', '3865'],
           'marker-symbol': 'rail'
         }
@@ -76,7 +81,9 @@ describe('dashboard modal helpers', () => {
           route: 'Green-C',
           headsign: 'Cleveland Circle',
           status: 'STOPPED_AT',
-          carriages: ['3904', '3920'],
+          stop: 'Kenmore',
+          platform_code: '2',
+          carriages: ['3706', '3920'],
           'marker-symbol': 'rail'
         }
       }
@@ -88,8 +95,30 @@ describe('dashboard modal helpers', () => {
       {
         id: 'G-10000',
         route: 'Green Line B',
+        routeBadgeHtml: expect.stringContaining('route-badge'),
+        vehicleTypeIcon: 'tram',
         headsign: 'Government Center',
-        status: 'In Transit'
+        status: 'IN_TRANSIT_TO',
+        statusText: 'In Transit',
+        stop: 'Park Street',
+        stopPrefix: 'In Transit to',
+        lastStop: 'Charles/MGH',
+        stopEta: '4 min',
+        platformCode: undefined
+      },
+      {
+        id: 'G-10001',
+        route: 'Green Line C',
+        routeBadgeHtml: expect.stringContaining('route-badge'),
+        vehicleTypeIcon: 'tram',
+        headsign: 'Cleveland Circle',
+        status: 'STOPPED_AT',
+        statusText: 'Stopped',
+        stop: 'Kenmore',
+        stopPrefix: 'Stopped at',
+        lastStop: '',
+        stopEta: '',
+        platformCode: '2'
       }
     ])
     expect(
@@ -107,6 +136,8 @@ describe('dashboard modal helpers', () => {
           route: 'Red',
           headsign: 'Alewife',
           status: 'IN_TRANSIT_TO',
+          stop: 'Park Street',
+          last_stop: 'Charles/MGH',
           carriages: ['1962', '1963', '1938', '1939', '1940', '1941'],
           'marker-symbol': 'rail'
         }
@@ -118,6 +149,7 @@ describe('dashboard modal helpers', () => {
           route: 'SL1',
           headsign: 'Airport',
           status: 'STOPPED_AT',
+          stop: 'South Station',
           'marker-symbol': 'bus'
         }
       },
@@ -138,14 +170,28 @@ describe('dashboard modal helpers', () => {
       {
         id: 'R-10000',
         route: 'Red Line',
+        routeBadgeHtml: expect.stringContaining('route-badge'),
+        vehicleTypeIcon: 'directions_subway',
         headsign: 'Alewife',
-        status: 'In Transit'
+        status: 'IN_TRANSIT_TO',
+        statusText: 'In Transit',
+        stop: 'Park Street',
+        stopPrefix: 'In Transit to',
+        lastStop: 'Charles/MGH',
+        stopEta: ''
       },
       {
         id: '2027',
         route: 'Silver Line SL1',
+        routeBadgeHtml: expect.stringContaining('route-badge'),
+        vehicleTypeIcon: 'directions_bus',
         headsign: 'Airport',
-        status: 'Stopped'
+        status: 'STOPPED_AT',
+        statusText: 'Stopped',
+        stop: 'South Station',
+        stopPrefix: 'Stopped at',
+        lastStop: '',
+        stopEta: ''
       }
     ])
     expect(
@@ -173,8 +219,16 @@ describe('dashboard modal helpers', () => {
         {
           id: 'R-10000',
           route: 'Red Line',
+          routeBadgeHtml:
+            '<span class="route-badge" style="background-color:#da291c;color:#ffffff;">Red Line</span>',
+          vehicleTypeIcon: 'directions_subway',
           headsign: 'Alewife',
-          status: 'In Transit'
+          status: 'IN_TRANSIT_TO',
+          statusText: 'In Transit',
+          stop: 'Park Street',
+          stopPrefix: 'In Transit to',
+          lastStop: 'Charles/MGH',
+          stopEta: ''
         }
       ])
       await Alpine.nextTick()
@@ -188,17 +242,167 @@ describe('dashboard modal helpers', () => {
         '[data-holiday-vehicle-id]'
       )!
       expect(section.textContent).toContain('Holiday trains & buses')
-      expect(section.textContent).toContain('Through December 31')
+      expect(section.textContent).not.toContain('Through December 31')
       expect(card.textContent).toContain('Red Line')
       expect(button.dataset.holidayVehicleId).toBe('R-10000')
       expect(button.getAttribute('aria-label')).toBe(
-        'Navigate to holiday vehicle Red Line'
+        'Track holiday vehicle Red Line on map'
       )
+      expect(card.querySelector('.popup-vehicle-type')?.textContent).toBe(
+        'directions_subway'
+      )
+      expect(card.querySelector('.route-badge')).not.toBeNull()
+      expect(
+        card
+          .querySelector('.app-nearby-stop-name')
+          ?.textContent?.replace(/\s+/g, ' ')
+          .trim()
+      ).toBe('In Transit to Park Street from Charles/MGH')
+      expect(button.textContent).toContain('Track on map')
     } finally {
       Alpine.destroyTree(root)
       root.remove()
     }
   })
+
+  it('renders Pride vehicle details and Nearby tracking actions in the counts modal', async () => {
+    const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const modal = parsed.getElementById('counts-modal')!
+    const state = createUiStoreState()
+    Alpine.store('ui', state)
+    const root = document.createElement('div')
+    root.setAttribute('x-data', '')
+    root.append(document.importNode(modal, true))
+    document.body.append(root)
+    const liveState = Alpine.store<typeof state>('ui')
+
+    try {
+      Alpine.initTree(root)
+      setCountsPrideVehicles(liveState, [
+        {
+          id: 'G-10000',
+          route: 'Green Line B',
+          routeBadgeHtml:
+            '<span class="route-badge" style="background-color:#00843D;color:#ffffff;">Green Line B</span>',
+          vehicleTypeIcon: 'tram',
+          headsign: 'Government Center',
+          status: 'IN_TRANSIT_TO',
+          statusText: 'In Transit',
+          stop: 'Park Street',
+          stopPrefix: 'In Transit to',
+          lastStop: 'Charles/MGH',
+          stopEta: '4 min'
+        },
+        {
+          id: 'G-10001',
+          route: 'Green Line C',
+          routeBadgeHtml:
+            '<span class="route-badge" style="background-color:#008150;color:#FFFFFF;">Green Line C</span>',
+          vehicleTypeIcon: 'tram',
+          headsign: 'Cleveland Circle',
+          status: 'STOPPED_AT',
+          statusText: 'Stopped',
+          stop: 'Kenmore',
+          stopPrefix: 'Stopped at',
+          lastStop: '',
+          stopEta: '',
+          platformCode: '2'
+        }
+      ])
+      await Alpine.nextTick()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+
+      const section = root.querySelector<HTMLElement>('.counts-pride-section')!
+      const card = root.querySelector<HTMLElement>('.counts-pride-card')!
+      const button = card.querySelector<HTMLButtonElement>(
+        '[data-pride-vehicle-id]'
+      )!
+      expect(section.textContent).toContain('Pride trains')
+      expect(card.querySelector('.popup-vehicle-type')?.textContent).toBe(
+        'tram'
+      )
+      expect(card.querySelector('.route-badge')?.textContent).toBe(
+        'Green Line B'
+      )
+      expect(
+        card
+          .querySelector('.app-nearby-stop-name')
+          ?.textContent?.replace(/\s+/g, ' ')
+          .trim()
+      ).toBe('In Transit to Park Street from Charles/MGH')
+      expect(card.querySelector('.app-nearby-eta')?.textContent).toContain(
+        '4 min'
+      )
+      expect(
+        card
+          .querySelector('.app-nearby-eta')
+          ?.classList.contains('popup-status--moving')
+      ).toBe(true)
+      expect(button.dataset.prideVehicleId).toBe('G-10000')
+      expect(button.getAttribute('aria-label')).toBe(
+        'Track Pride train Green Line B on map'
+      )
+      expect(button.textContent).toContain('Track on map')
+      const stoppedCard =
+        root.querySelectorAll<HTMLElement>('.counts-pride-card')[1]
+      expect(
+        stoppedCard
+          .querySelector('.app-nearby-stop-name')
+          ?.textContent?.replace(/\s+/g, ' ')
+          .trim()
+      ).toContain('Stopped at Kenmore')
+      expect(
+        stoppedCard.querySelector<HTMLElement>(
+          '.app-nearby-stop-name > span:last-child'
+        )?.style.display
+      ).toBe('none')
+      expect(
+        stoppedCard.querySelector('.app-nearby-platform')?.textContent
+      ).toBe('Platform 2')
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
+  })
+
+  it.each(['holiday-trains-button', 'pride-trains-button'])(
+    'opens the vehicle counts modal from the %s action',
+    async (buttonId) => {
+      const root = document.createElement('div')
+      root.innerHTML = `
+      <button id="counts-button"></button>
+      <button id="holiday-trains-button"></button>
+      <button id="pride-trains-button"></button>
+      <dialog id="counts-modal" data-dialog-key="countsOpen"></dialog>
+      <dialog id="alerts-modal" data-dialog-key="alertsOpen"></dialog>
+    `
+      document.body.append(root)
+      const countsModal =
+        root.querySelector<HTMLDialogElement>('#counts-modal')!
+      const showModal = vi.fn(() => countsModal.setAttribute('open', ''))
+      Object.defineProperty(countsModal, 'showModal', { value: showModal })
+      const fetchMock = vi.fn(async (url: string) => ({
+        ok: true,
+        json: async () =>
+          url.endsWith('/alerts')
+            ? []
+            : { success: true, counts: {}, totals_by_line: {} }
+      }))
+      vi.stubGlobal('fetch', fetchMock)
+
+      try {
+        initDashboardModals('/api')
+        root.querySelector<HTMLButtonElement>(`#${buttonId}`)!.click()
+        await vi.waitFor(() =>
+          expect(fetchMock).toHaveBeenCalledWith('/api/vehicles/counts')
+        )
+        expect(showModal).toHaveBeenCalledOnce()
+      } finally {
+        root.remove()
+        vi.unstubAllGlobals()
+      }
+    }
+  )
 
   it('normalizes alerts payload shapes', () => {
     const list = [{ id: '1' }]
