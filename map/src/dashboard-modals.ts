@@ -84,15 +84,29 @@ export function buildPrideVehicleViews(
   return features
     .filter((feature) => feature.properties['marker-symbol'] !== 'building')
     .filter((feature) => isPrideVehicle(feature, now))
-    .map((feature) => ({
-      id: String(feature.id ?? ''),
-      route: getRouteDisplayName(feature.properties.route || 'Unknown route'),
-      headsign:
-        feature.properties.headsign ||
-        formatStopName(feature.properties.stop || '') ||
-        'Unknown destination',
-      status: niceStatus(feature.properties.status || '')
-    }))
+    .map((feature) => {
+      const route = feature.properties.route || 'Unknown route'
+      return {
+        id: String(feature.id ?? ''),
+        route: getRouteDisplayName(route),
+        routeBadgeHtml: getRouteBadgeHtml(route),
+        vehicleTypeIcon: getVehicleTypeIcon(route),
+        headsign:
+          feature.properties.headsign ||
+          formatStopName(feature.properties.stop || '') ||
+          'Unknown destination',
+        status: feature.properties.status || '',
+        statusText: niceStatus(feature.properties.status || ''),
+        stop: formatStopName(feature.properties.stop || ''),
+        stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
+        lastStop: formatStopName(vehicleLastStop(feature)),
+        stopEta: nearbyArrival(feature),
+        platformCode:
+          feature.properties.status === 'STOPPED_AT'
+            ? feature.properties.platform_code || undefined
+            : undefined
+      }
+    })
     .filter((vehicle) => vehicle.id.length > 0)
 }
 
@@ -114,7 +128,8 @@ export function buildHolidayVehicleViews(
           feature.properties.headsign ||
           formatStopName(feature.properties.stop || '') ||
           'Unknown destination',
-        status: niceStatus(feature.properties.status || ''),
+        status: feature.properties.status || '',
+        statusText: niceStatus(feature.properties.status || ''),
         stop: formatStopName(feature.properties.stop || ''),
         stopPrefix: vehicleStopPrefix(feature.properties.status || ''),
         lastStop: formatStopName(vehicleLastStop(feature)),
@@ -225,7 +240,11 @@ async function fetchAndPopulateAlerts(vehiclesUrl: string): Promise<void> {
 
 function initCountsModal(vehiclesUrl: string): void {
   let countsLoaded = false
-  for (const id of ['counts-button', 'holiday-trains-button']) {
+  for (const id of [
+    'counts-button',
+    'holiday-trains-button',
+    'pride-trains-button'
+  ]) {
     bindDialogTrigger(id, 'countsOpen', () => {
       if (countsLoaded) return
       countsLoaded = true

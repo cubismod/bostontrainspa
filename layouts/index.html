@@ -343,6 +343,26 @@
       </button>
 
       <button
+        id="pride-trains-button"
+        class="app-chrome-button app-action-button relative overflow-visible"
+        type="button"
+        aria-label="Pride trains"
+        title="Pride trains"
+        x-show="$store.ui.counts.prideVehicles.length > 0"
+        x-cloak
+      >
+        <span class="relative inline-flex">
+          <span class="material-symbols-rounded" aria-hidden="true">flag</span>
+          <span
+            class="app-theme-badge absolute -right-2 -top-2 min-w-[1rem] rounded-full border px-1 text-[10px] leading-4"
+            x-text="$store.ui.counts.prideVehicles.length"
+            aria-hidden="true"
+          ></span>
+        </span>
+        <span class="app-bottom-label">Pride trains</span>
+      </button>
+
+      <button
         id="alerts-button"
         class="app-chrome-button app-action-button relative overflow-visible"
         aria-label="Alerts"
@@ -1048,47 +1068,97 @@
         </p>
         <section
           class="counts-pride-section mt-4"
+          aria-labelledby="counts-pride-title"
           x-show="$store.ui.counts.prideVehicles.length > 0"
           x-cloak
         >
           <div class="flex items-center justify-between gap-3">
             <h3
-              class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-200"
+              id="counts-pride-title"
+              class="text-sm font-semibold text-slate-50"
             >
-              MBTA Pride Train
+              Pride trains
             </h3>
             <span
               class="counts-pride-badge"
               x-text="$store.ui.counts.prideVehicles.length"
             ></span>
           </div>
-          <div class="mt-2 space-y-2">
+          <div class="mt-2">
             <template
               x-for="vehicle in $store.ui.counts.prideVehicles"
               :key="vehicle.id"
             >
               <div class="counts-pride-card">
-                <div class="min-w-0">
-                  <div class="truncate text-sm font-semibold text-slate-50">
-                    <span x-text="vehicle.route"></span>
-                    <span class="text-slate-400">to</span>
-                    <span x-text="vehicle.headsign"></span>
+                <span
+                  class="material-symbols-rounded popup-vehicle-type"
+                  aria-hidden="true"
+                  x-text="vehicle.vehicleTypeIcon"
+                ></span>
+                <div class="app-nearby-details min-w-0 flex-1">
+                  <div class="app-nearby-destination">
+                    <span
+                      class="app-nearby-route"
+                      :title="vehicle.route"
+                      x-html="vehicle.routeBadgeHtml"
+                    ></span>
+                    <span
+                      class="app-nearby-headsign"
+                      x-show="vehicle.headsign"
+                      :title="vehicle.headsign"
+                      x-text="vehicle.headsign"
+                    ></span>
                   </div>
                   <div
-                    class="mt-0.5 truncate text-[0.7rem] text-slate-300"
-                    x-text="vehicle.status"
+                    class="app-nearby-stop text-slate-300"
+                    x-show="vehicle.stop || vehicle.stopEta || vehicle.platformCode"
+                  >
+                    <span class="app-nearby-status">
+                      <span
+                        x-show="vehicle.stop"
+                        class="app-nearby-stop-name"
+                      >
+                        <span x-text="vehicle.stopPrefix + ' '"></span>
+                        <span
+                          class="text-slate-200"
+                          x-text="vehicle.stop"
+                        ></span>
+                        <span x-show="vehicle.lastStop">
+                          from
+                          <span
+                            class="text-slate-200"
+                            x-text="vehicle.lastStop"
+                          ></span>
+                        </span>
+                      </span>
+                      <span
+                        class="app-nearby-platform"
+                        x-show="vehicle.platformCode"
+                        x-text="`Platform ${vehicle.platformCode}`"
+                      ></span>
+                    </span>
+                    <span
+                      class="popup-status app-nearby-eta"
+                      :class="{ 'popup-status--incoming': vehicle.status === 'INCOMING_AT', 'popup-status--moving': vehicle.status === 'IN_TRANSIT_TO' }"
+                      x-show="vehicle.stopEta"
+                      ><span class="material-symbols-rounded" aria-hidden="true"
+                        >schedule</span
+                      ><span x-text="vehicle.stopEta"></span
+                    ></span>
+                  </div>
+                  <div
+                    class="app-nearby-stop text-slate-300"
+                    x-show="!vehicle.stop && !vehicle.stopEta && !vehicle.platformCode"
+                    x-text="vehicle.statusText"
                   ></div>
                 </div>
                 <button
-                  class="counts-pride-button"
+                  class="nearby-details-track counts-pride-button"
                   type="button"
                   :data-pride-vehicle-id="vehicle.id"
-                  :aria-label="`Navigate to Pride train ${vehicle.route}`"
+                  :aria-label="`Track Pride train ${vehicle.route} on map`"
                 >
-                  <span class="material-symbols-rounded" aria-hidden="true"
-                    >near_me</span
-                  >
-                  <span>Go</span>
+                  Track on map
                 </button>
               </div>
             </template>
@@ -1181,7 +1251,7 @@
                   <div
                     class="app-nearby-stop text-slate-300"
                     x-show="!vehicle.stop && !vehicle.stopEta && !vehicle.platformCode"
-                    x-text="vehicle.status"
+                    x-text="vehicle.statusText"
                   ></div>
                 </div>
                 <button
