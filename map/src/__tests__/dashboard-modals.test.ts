@@ -202,6 +202,34 @@ describe('dashboard modal helpers', () => {
     ).toEqual([])
   })
 
+  it('includes the zero-padded Blue Line holiday consist from the live feed', () => {
+    const features = [
+      {
+        id: 'B-548CFB49',
+        geometry: { type: 'Point' as const, coordinates: [-71.0, 42.37] },
+        properties: {
+          route: 'Blue',
+          headsign: 'Bowdoin',
+          status: 'INCOMING_AT',
+          stop: 'Wood Island',
+          carriages: ['0701', '0700', '0715', '0714', '0763', '0762'],
+          'marker-symbol': 'rail'
+        }
+      }
+    ]
+
+    expect(
+      buildHolidayVehicleViews(features, Date.parse('2026-12-02T14:20:49Z'))
+    ).toMatchObject([
+      {
+        id: 'B-548CFB49',
+        route: 'Blue Line',
+        headsign: 'Bowdoin',
+        stop: 'Wood Island'
+      }
+    ])
+  })
+
   it('renders the active holiday fleet in the counts modal', async () => {
     const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
     const modal = parsed.getElementById('counts-modal')!

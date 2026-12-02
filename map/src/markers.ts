@@ -199,7 +199,7 @@ export function isHolidayVehicle(
   return (
     Array.isArray(carriages) &&
     carriages.some((carriage) =>
-      HOLIDAY_TRAIN_CARRIAGE_IDS.has(String(carriage))
+      HOLIDAY_TRAIN_CARRIAGE_IDS.has(String(carriage).replace(/^0+(?=\d)/, ''))
     )
   )
 }
