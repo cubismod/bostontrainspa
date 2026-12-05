@@ -119,6 +119,49 @@ bostontraintrackerspa/
 └── public/                # Built site (gitignored)
 ```
 
+## Timelapse playback
+
+Cinematic tracking normally keeps zoom between 13 and 14.5. Nearby rail vehicles
+in central Boston can earn a closer view, capped at 15.5. Proximity and distance
+from downtown taper the adjustment; automatic close-ins require two seconds of
+cluster presence, with an eight-second cooldown between animated zoom changes.
+Neighborhood checks run at most once every 750ms and use the displayed markers, without extra
+network requests. Reduced-motion mode keeps its fixed-zoom behavior.
+
+When the tracked vehicle becomes inactive, playback keeps running and follows
+another active vehicle as soon as one appears. If none is available, it waits
+through empty recordings and resumes when vehicles return. The playback bar's
+Jump toggle is off by default; when enabled, it also switches to a random vehicle
+after 30 seconds of actual playback time. Paused and buffering time do not count
+toward that interval. At the live edge it checks for newer recordings and
+continues automatically. Seeking while paused or closing a vehicle popup
+manually does not trigger a jump.
+
+Playback and seeking skip missing recording windows while keeping the last good
+map visible. Forward searches reuse cached chunks, remember empty chunks, and use
+the same paced, cancellable loader with a four-chunk payload cache. They stop at
+the next real observation; recorded snapshots with zero vehicles still render
+normally so inactive-vehicle tracking can pause playback. If there is no later
+recording, playback pauses on the last good map with an explanatory notice.
+
+## App notifications
+
+Use `map/src/notifications.ts` for app feedback. `showNotification({ id, message,
+kind })` shows a dismissible toast that fades after five visible seconds; reuse
+an event's `id` to update it without stacking duplicate notices, and call
+`dismissNotification(id)` when the condition resolves. Kinds are `info`, `success`,
+`warning`, and `error`. Hover, keyboard focus, dialogs, and background tabs pause
+dismissal; updated messages receive a fresh reading interval. Reduced-motion
+preferences remove the fade animation. Set `durationMs: 0` for a notice that must
+remain until dismissed, or supply a custom reading interval in milliseconds.
+Toasts do not take keyboard focus, and inline alerts never auto-dismiss.
+
+For loading states or errors that need action in a specific view or dialog, use
+`setInlineNotice(container, message, kind)` instead. Give existing message and
+icon elements `data-notice-message` and `data-notice-icon` attributes to preserve
+other controls such as Retry. Static inline alerts use the same `app-notice`
+class and `data-kind` attribute. Transit service alerts remain page content.
+
 ## Deployment
 
 Run `task build` and deploy the `public/` directory to any static hosting.

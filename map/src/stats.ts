@@ -17,6 +17,7 @@ import {
 import { lineLabel } from './stats/labels'
 import { initStandalonePage } from './standalone-page'
 import './styles/stats.css'
+import { setInlineNotice } from './notifications'
 
 initStandalonePage()
 
@@ -357,4 +358,11 @@ async function load(): Promise<void> {
 
 load().catch((err: unknown) => {
   console.error(err instanceof Error ? err.message : 'Failed to load stats.')
+  const notice = document.getElementById('stats-error')
+  if (notice)
+    setInlineNotice(
+      notice,
+      'Unable to load statistics. Reload the page to try again.',
+      'error'
+    )
 })

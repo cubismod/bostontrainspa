@@ -4,11 +4,17 @@
 <main x-data class="timelapse-page" aria-labelledby="timelapse-title">
   <div id="map" aria-label="Timelapse map"></div>
   <section class="timelapse-dock" aria-label="Timelapse playback">
-    <div id="timelapse-notice" class="timelapse-status">
-      <span class="material-symbols-rounded" aria-hidden="true"
+    <div id="timelapse-notice" class="app-notice">
+      <span
+        id="timelapse-notice-icon"
+        data-notice-icon
+        class="material-symbols-rounded"
+        aria-hidden="true"
         >hourglass_top</span
       >
-      <p id="timelapse-status" role="status">Loading history…</p>
+      <p id="timelapse-status" role="status" data-notice-message>
+        Loading history…
+      </p>
       <button
         id="timelapse-retry"
         class="app-chrome-button"
@@ -62,12 +68,42 @@
             <option value="300">0.5×</option>
             <option value="600" selected>1×</option>
             <option value="1200">2×</option>
-            <option value="2400">4×</option>
+            <option value="1800">3×</option>
           </select>
           <span class="material-symbols-rounded" aria-hidden="true"
             >expand_more</span
           >
         </div>
+        <button
+          id="timelapse-cinematic"
+          class="app-chrome-button"
+          type="button"
+          aria-label="Cinematic tracking"
+          aria-pressed="true"
+          title="Cinematic tracking on — select a vehicle to follow"
+        >
+          <span
+            id="timelapse-cinematic-icon"
+            class="material-symbols-rounded"
+            aria-hidden="true"
+            >videocam</span
+          >
+        </button>
+        <button
+          id="timelapse-jump"
+          class="app-chrome-button timelapse-jump"
+          type="button"
+          aria-label="Jump"
+          aria-pressed="false"
+          aria-describedby="timelapse-jump-hint"
+          title="Jump off: do not switch vehicles on a timer"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">shift</span>
+        </button>
+        <span id="timelapse-jump-hint" class="sr-only">
+          Automatically switch to another random active vehicle after 30 seconds
+          of playback. Inactive vehicles are replaced automatically.
+        </span>
         <div class="timelapse-frame">
           <time id="timelapse-time">Vehicle timelapse</time>
           <span id="timelapse-count"></span>
@@ -101,7 +137,7 @@
     </fieldset>
   </section>
   <noscript
-    ><p class="timelapse-status">
+    ><p class="app-notice">
       Enable JavaScript to play recorded vehicle positions.
     </p></noscript
   >

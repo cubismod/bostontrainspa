@@ -1,8 +1,10 @@
 import {
   HISTORY_CHUNK_MS,
+  MAX_SNAPSHOT_GAP_MS,
   loadEarliestTimestamp,
   loadLatestTimestamp,
   loadHistory,
+  snapshotIndexAt,
   type Snapshot
 } from './history'
 
@@ -15,6 +17,22 @@ export interface HistoryWindow {
   start: number
   end: number
   snapshots: Snapshot[]
+}
+
+/** Carry a neighboring observation only across an ordinary sampling boundary. */
+export function windowSnapshotIndex(
+  window: HistoryWindow,
+  timestamp: number
+): number {
+  const index = snapshotIndexAt(window.snapshots, timestamp)
+  const snapshot = window.snapshots[index]
+  if (
+    !snapshot ||
+    (snapshot.timestamp < window.start &&
+      timestamp - snapshot.timestamp > MAX_SNAPSHOT_GAP_MS)
+  )
+    return -1
+  return index
 }
 
 export const historyChunkStart = (timestamp: number): number =>
@@ -40,6 +58,8 @@ function waitForRequestSlot(ms: number, signal: AbortSignal): Promise<void> {
 export class HistoryStream {
   bounds: HistoryBounds | null = null
   private cache = new Map<number, Snapshot[]>()
+  // Keep lightweight negative results even after their payload cache is evicted.
+  private emptyChunks = new Set<number>()
   private queue: Promise<unknown> = Promise.resolve()
   private lastRequest = -Infinity
   private latestExclusive = Infinity
@@ -55,7 +75,8 @@ export class HistoryStream {
   }
 
   hasChunk(timestamp: number): boolean {
-    return this.cache.has(historyChunkStart(timestamp))
+    const key = historyChunkStart(timestamp)
+    return this.cache.has(key) || this.emptyChunks.has(key)
   }
 
   loadChunk(
@@ -74,11 +95,13 @@ export class HistoryStream {
       return data
     }
     if (!combined.aborted) {
+      if (this.emptyChunks.has(key)) return Promise.resolve([])
       const cached = getCached()
       if (cached) return Promise.resolve(cached)
     }
     const run = async (): Promise<Snapshot[]> => {
       combined.throwIfAborted()
+      if (this.emptyChunks.has(key)) return []
       const cached = getCached()
       if (cached) return cached
       await waitForRequestSlot(
@@ -102,6 +125,7 @@ export class HistoryStream {
       combined.throwIfAborted()
       this.cache.delete(key)
       this.cache.set(key, data)
+      if (data.length === 0) this.emptyChunks.add(key)
       while (this.cache.size > 4)
         this.cache.delete(this.cache.keys().next().value!)
       return data
@@ -141,6 +165,7 @@ export class HistoryStream {
 
   hasHistory(timestamp: number): boolean {
     const key = historyChunkStart(timestamp)
+    if (this.bounds && this.emptyChunks.has(key)) return true
     const current = this.cache.get(key)
     return (
       !!this.bounds &&
@@ -159,6 +184,7 @@ export class HistoryStream {
     const current = await this.loadChunk(key, signal)
     if (
       this.bounds &&
+      current.length > 0 &&
       key > historyChunkStart(this.bounds.earliest) &&
       !current.some((snapshot) => snapshot.timestamp <= timestamp)
     ) {
@@ -166,6 +192,37 @@ export class HistoryStream {
     }
     signal.throwIfAborted()
     return this.cachedWindow(timestamp)
+  }
+
+  /** Find the next actual observation without loading all history into memory. */
+  async nextWindowAt(
+    timestamp: number,
+    signal: AbortSignal
+  ): Promise<{ timestamp: number; window: HistoryWindow } | null> {
+    const combined = AbortSignal.any([signal, this.lifetime])
+    combined.throwIfAborted()
+    if (!this.bounds) return null
+    const target = Math.max(this.bounds.earliest, timestamp)
+    for (
+      let key = historyChunkStart(target);
+      key <= historyChunkStart(this.bounds.latest);
+      key += HISTORY_CHUNK_MS
+    ) {
+      const snapshots = await this.loadChunk(key, combined)
+      combined.throwIfAborted()
+      const index = snapshotIndexAt(snapshots, target)
+      const next =
+        snapshots[index]?.timestamp === target
+          ? snapshots[index]
+          : snapshots[index + 1]
+      if (next && next.timestamp <= this.bounds.latest) {
+        return {
+          timestamp: next.timestamp,
+          window: this.cachedWindow(next.timestamp)
+        }
+      }
+    }
+    return null
   }
 
   async refreshLatest(signal: AbortSignal): Promise<boolean> {
@@ -181,6 +238,7 @@ export class HistoryStream {
     )
       return false
     this.cache.delete(historyChunkStart(this.bounds.latest))
+    this.emptyChunks.delete(historyChunkStart(this.bounds.latest))
     this.latestExclusive = Math.floor(latest / 1000) * 1000 + 1000
     this.bounds = { ...this.bounds, latest: Math.floor(latest / 1000) * 1000 }
     return true

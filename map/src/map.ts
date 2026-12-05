@@ -118,10 +118,16 @@ import {
 } from './accessibility'
 import { createResumeTrackingModalController } from './resume-tracking-modal'
 import { initSearch } from './search'
+import {
+  initNotifications,
+  showNotification,
+  dismissNotification
+} from './notifications'
 
 // Amtrak helpers are lazy-loaded when the layer is enabled
 
 initStandalonePwaClass()
+initNotifications()
 
 const map = L.map('map', {
   doubleTouchDragZoom: isTouchDevice,
@@ -322,6 +328,7 @@ function disableRandomTracking(untrackCurrent: boolean): void {
 }
 
 function startManualTracking(id: string): void {
+  dismissNotification('tracking-inactive')
   disableRandomTracking(false)
   const refs = getDomRefs()
   const followEl = refs.followLocation
@@ -521,6 +528,11 @@ function processVehicleData(
       }
       if (!trackedFeature && !randomTrackingEnabled) {
         stopTracking()
+        showNotification({
+          id: 'tracking-inactive',
+          message: `Vehicle ${id} is no longer active. Tracking stopped.`,
+          kind: 'info'
+        })
       } else {
         setTrackedDisplayFromFeature(trackedFeature)
         const marker =
@@ -741,6 +753,7 @@ let userLocationCircle: L.Circle | null = null
 
 // Handle successful geolocation
 map.on('locationfound', (e: L.LocationEvent) => {
+  dismissNotification('location-unavailable')
   // Remove existing location circle if it exists
   if (userLocationCircle) {
     map.removeLayer(userLocationCircle)
@@ -762,6 +775,12 @@ map.on('locationfound', (e: L.LocationEvent) => {
 // Handle geolocation errors
 map.on('locationerror', (e: L.ErrorEvent) => {
   console.warn('Location access denied or unavailable:', e.message)
+  showNotification({
+    id: 'location-unavailable',
+    message:
+      'Your location is unavailable. Check location access in your browser and try again.',
+    kind: 'warning'
+  })
 })
 
 // overlayMaps is built in rebuildOverlayControl()

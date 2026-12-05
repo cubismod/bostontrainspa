@@ -1,4 +1,4 @@
-import type { Snapshot } from './history'
+import { MAX_SNAPSHOT_GAP_MS, type Snapshot } from './history'
 
 type Position = [number, number]
 
@@ -8,13 +8,10 @@ export interface VehicleMotion {
   to: Position
 }
 
-// Allow one missing minute plus scheduling jitter. Older, sparse history stays
-// discrete rather than drawing long, misleading journeys between observations.
-const MAX_GAP_MS = 125_000
 const MAX_SPEED_METERS_PER_SECOND = 55
 const GPS_TOLERANCE_METERS = 100
 
-function distanceMeters(from: Position, to: Position): number {
+export function distanceMeters(from: Position, to: Position): number {
   const radians = Math.PI / 180
   const latitude = (to[0] - from[0]) * radians
   const longitude = (to[1] - from[1]) * radians
@@ -33,7 +30,7 @@ export function createVehicleMotions(
 ): VehicleMotion[] {
   if (!to) return []
   const gap = to.timestamp - from.timestamp
-  if (gap <= 0 || gap > MAX_GAP_MS) return []
+  if (gap <= 0 || gap > MAX_SNAPSHOT_GAP_MS) return []
   const next = new Map(
     to.vehicles.map((vehicle) => [String(vehicle.id), vehicle])
   )

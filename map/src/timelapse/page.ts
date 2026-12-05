@@ -14,6 +14,17 @@ import {
 import type { VehicleFeature } from '../types'
 import { prefersReducedMotion } from '../accessibility'
 import {
+  cinematicZoom,
+  CinematicZoom,
+  downtownZoomBoost,
+  type CameraVehicle
+} from './camera'
+import {
+  showNotification,
+  dismissNotification,
+  setInlineNotice
+} from '../notifications'
+import {
   createVehicleMotions,
   interpolatePosition,
   type VehicleMotion
@@ -24,7 +35,12 @@ import {
   snapshotIndexAt,
   type Snapshot
 } from './history'
-import { HistoryStream, historyChunkStart, type HistoryWindow } from './stream'
+import {
+  HistoryStream,
+  historyChunkStart,
+  windowSnapshotIndex,
+  type HistoryWindow
+} from './stream'
 
 export function initTimelapsePage(): () => void {
   initStandalonePage()
@@ -36,7 +52,6 @@ export function initTimelapsePage(): () => void {
   }
   const notice = element<HTMLDivElement>('notice')
   const retry = element<HTMLButtonElement>('retry')
-  const status = element<HTMLParagraphElement>('status')
   const controls = element<HTMLFieldSetElement>('playback')
   const scrubber = element<HTMLInputElement>('scrubber')
   const time = element<HTMLTimeElement>('time')
@@ -46,6 +61,16 @@ export function initTimelapsePage(): () => void {
   const previous = element<HTMLButtonElement>('previous')
   const next = element<HTMLButtonElement>('next')
   const speed = element<HTMLSelectElement>('speed')
+  const cinematic = element<HTMLButtonElement>('cinematic')
+  const cinematicIcon = element<HTMLSpanElement>('cinematic-icon')
+  let cinematicEnabled = true
+  const jump = element<HTMLButtonElement>('jump')
+  let jumpEnabled = false
+  let jumpingVehicle = false
+  let trackedPlaybackMs = 0
+  let nextTimedJump = 30_000
+  let waitingVehicle: string | null = null
+  let resumeWhenHistoryArrives = false
   const rangeGuide = element<HTMLDivElement>('range-guide')
   const rangeStart = element<HTMLTimeElement>('range-start')
   const rangeEnd = element<HTMLTimeElement>('range-end')
@@ -64,6 +89,7 @@ export function initTimelapsePage(): () => void {
   const paintInterval = 1000 / 30
   let nextPaint = 0
   let displayedMinute = NaN
+  let lastRenderedTime: number | null = null
   let motions: { marker: L.Marker; motion: VehicleMotion }[] = []
   let disposed = false
   const stream = new HistoryStream(config.timelapseUrl, lifetime.signal)
@@ -78,6 +104,12 @@ export function initTimelapsePage(): () => void {
   let activeSeekChunk: number | null = null
   const markers = new Map<string, L.Marker>()
   let lastFollowPan = 0
+  let lastCameraUpdate = -Infinity
+  let cameraZooming = false
+  const cameraZoom = new CinematicZoom()
+  let densityVehicle = ''
+  let lastDensityCheck = -Infinity
+  let downtownBoost = 0
   let mapBeingDragged = false
   const popupObservations = new Map<
     string,
@@ -97,6 +129,7 @@ export function initTimelapsePage(): () => void {
     const next = prefersReducedMotion()
     if (next === reducedMotion) return
     reducedMotion = next
+    map.stop()
     if (snapshots.length && !buffering) renderPlayback(true)
   }
   motionPreference.addEventListener('change', updateMotionPreference, {
@@ -109,6 +142,7 @@ export function initTimelapsePage(): () => void {
   })
   const map = L.map('map', {
     preferCanvas: true,
+    zoomSnap: 0.5,
     zoomAnimation: !reducedMotion,
     fadeAnimation: !reducedMotion,
     markerZoomAnimation: !reducedMotion
@@ -165,9 +199,58 @@ export function initTimelapsePage(): () => void {
 
   function pause(): void {
     playing = false
+    resumeWhenHistoryArrives = false
+    cameraZoom.reset()
     cancelAnimationFrame(animation)
+    if (cinematicEnabled) map.stop()
     playIcon.textContent = 'play_arrow'
     play.setAttribute('aria-label', 'Play')
+  }
+
+  function pauseForInactiveVehicle(id: string): void {
+    pause()
+    setStatus('')
+    showNotification({
+      id: 'timelapse-tracking',
+      message: `Vehicle ${id} is no longer active. Playback paused.`,
+      kind: 'info'
+    })
+  }
+
+  function finishTracking(id: string, timed = false): void {
+    const candidates = [...markers.entries()].filter(
+      ([candidate]) => candidate !== id
+    )
+    if (timed && candidates.length === 0) return
+    if (candidates.length > 0) {
+      waitingVehicle = null
+      const [nextId, marker] =
+        candidates[Math.floor(Math.random() * candidates.length)]
+      map.stop()
+      lastCameraUpdate = -Infinity
+      cameraZoom.reset()
+      // Cut to the new vehicle rather than sweeping the map between trips.
+      jumpingVehicle = true
+      try {
+        marker.openPopup()
+      } finally {
+        jumpingVehicle = false
+      }
+      showNotification({
+        id: 'timelapse-tracking',
+        message: timed
+          ? `30 seconds tracked. Now tracking vehicle ${nextId}.`
+          : `Vehicle ${id} is no longer active. Now tracking vehicle ${nextId}.`,
+        kind: 'info'
+      })
+      return
+    }
+    waitingVehicle = id
+    showNotification({
+      id: 'timelapse-tracking',
+      message: `Vehicle ${id} is no longer active. Waiting for another active vehicle.`,
+      kind: 'info'
+    })
   }
 
   function popup(feature: VehicleFeature, timestamp: number): HTMLElement {
@@ -191,13 +274,17 @@ export function initTimelapsePage(): () => void {
     return content
   }
 
-  function centerOpenPopup(): void {
+  function centerOpenPopup(animate = true): void {
+    if (cinematicEnabled && !reducedMotion) {
+      followCinematic(true)
+      return
+    }
     for (const marker of markers.values()) {
       if (marker.isPopupOpen()) {
         if (!map.getCenter().equals(marker.getLatLng())) {
           lastFollowPan = performance.now()
           map.panTo(marker.getLatLng(), {
-            animate: !reducedMotion,
+            animate: animate && !reducedMotion,
             duration: 0.35,
             easeLinearity: 0.2
           })
@@ -207,7 +294,112 @@ export function initTimelapsePage(): () => void {
     }
   }
 
+  function* cameraVehicles(): IterableIterator<CameraVehicle> {
+    for (const [id, marker] of markers) {
+      const position = marker.getLatLng()
+      yield {
+        id,
+        route: popupObservations.get(id)?.feature.properties.route || '',
+        position: [position.lat, position.lng]
+      }
+    }
+  }
+
+  function followCinematic(initial = false): void {
+    const now = performance.now()
+    if (mapBeingDragged || cameraZooming || now < lastCameraUpdate) return
+    const elapsed = Math.min(100, Math.max(0, now - lastCameraUpdate))
+    lastCameraUpdate = now
+    for (const [id, marker] of markers) {
+      if (!marker.isPopupOpen()) continue
+      const size = map.getSize()
+      if (!size.x || !size.y) return
+      const snapshot = snapshots[selectedIndex]
+      const next = snapshots[selectedIndex + 1]
+      const gap = next && snapshot ? next.timestamp - snapshot.timestamp : 0
+      const motion = motions.find((entry) => entry.marker === marker)?.motion
+      const position = marker.getLatLng()
+      if (initial || densityVehicle !== id || now - lastDensityCheck >= 750) {
+        downtownBoost = downtownZoomBoost(
+          {
+            id,
+            route: popupObservations.get(id)?.feature.properties.route || '',
+            position: [position.lat, position.lng]
+          },
+          cameraVehicles()
+        )
+        densityVehicle = id
+        lastDensityCheck = now
+      }
+      const target = cinematicZoom(
+        popupObservations.get(id)?.feature.properties.speed,
+        motion,
+        gap,
+        Number(speed.value),
+        size.x,
+        size.y,
+        downtownBoost
+      )
+      const zoom = Math.max(
+        map.getMinZoom(),
+        Math.min(
+          map.getMaxZoom(),
+          playing || initial
+            ? cameraZoom.update(
+                map.getZoom(),
+                target,
+                now,
+                initial,
+                downtownBoost > 0
+              )
+            : map.getZoom()
+        )
+      )
+      if (initial || zoom !== map.getZoom()) {
+        // Change framing once, rather than climbing a ladder of zoom levels.
+        // Following resumes after Leaflet finishes the zoom animation.
+        map.setView(position, zoom, { animate: playing && !initial })
+        return
+      }
+      const point = map.latLngToContainerPoint(position)
+      const safe = L.point(
+        Math.max(size.x * 0.3, Math.min(size.x * 0.7, point.x)),
+        Math.max(size.y * 0.3, Math.min(size.y * 0.6, point.y))
+      )
+      const offset = point.subtract(safe)
+      if (Math.abs(offset.x) < 1 && Math.abs(offset.y) < 1) return
+      if (
+        !playing ||
+        Math.abs(offset.x) > size.x ||
+        Math.abs(offset.y) > size.y
+      ) {
+        // Seeking and sparse observations can jump miles. Cut directly instead
+        // of sweeping the map across the intervening distance.
+        map.panTo(position, { animate: false })
+        return
+      }
+      // Follow at the existing paint cadence with a time-based damping factor.
+      // No directional look-ahead or restarting pan animations on every tick.
+      // Catch up promptly near the edge at fast playback, while retaining
+      // gentle damping for small corrections at lower speeds.
+      const edgePressure = Math.max(
+        Math.abs(offset.x) / (size.x * 0.2),
+        Math.abs(offset.y) / (size.y * 0.2)
+      )
+      const catchUp = Math.min(
+        1,
+        Math.max(1 - Math.exp(-elapsed / 250), edgePressure)
+      )
+      map.panBy(offset.multiplyBy(catchUp), { animate: false })
+      return
+    }
+  }
+
   function followOpenPopup(): void {
+    if (cinematicEnabled && !reducedMotion) {
+      followCinematic()
+      return
+    }
     if (mapBeingDragged || performance.now() - lastFollowPan < 500) return
     for (const marker of markers.values()) {
       if (!marker.isPopupOpen()) continue
@@ -301,24 +493,31 @@ export function initTimelapsePage(): () => void {
       }
       if (motion) motions.push({ marker, motion })
     }
+    let finishedVehicle: string | null = null
     for (const [id, marker] of markers) {
       if (!present.has(id)) {
+        if (playing && marker.isPopupOpen()) finishedVehicle = id
         vehicleLayer.removeLayer(marker)
         markers.delete(id)
         popupObservations.delete(id)
       }
     }
+    // All stale markers are gone before choosing from the new observation.
+    if (finishedVehicle !== null) finishTracking(finishedVehicle)
+    else if (playing && waitingVehicle !== null && markers.size > 0)
+      finishTracking(waitingVehicle)
     count.textContent = `${visible.length} vehicles`
   }
 
-  function renderPlayback(force = false): void {
-    const index = snapshotIndexAt(snapshots, playbackTime)
+  function renderPlayback(force = false, jumped = false): void {
+    const index = currentWindow
+      ? windowSnapshotIndex(currentWindow, playbackTime)
+      : -1
     const snapshot = snapshots[index]
     if (!snapshot) {
-      clearMarkers()
-      followOpenPopup()
-      count.textContent = 'No snapshot'
-      updatePlayhead()
+      // Keep the last good map (including its open popup) while finding data.
+      // Missing recordings are not evidence that a selected vehicle is inactive.
+      if (!buffering) void loadAt(playbackTime, playing)
       return
     }
     const next = snapshots[index + 1]
@@ -335,7 +534,11 @@ export function initTimelapsePage(): () => void {
         if (!marker.getLatLng().equals(position)) marker.setLatLng(position)
       }
     }
-    followOpenPopup()
+    if (playing && waitingVehicle !== null && markers.size > 0)
+      finishTracking(waitingVehicle)
+    lastRenderedTime = playbackTime
+    if (jumped) centerOpenPopup(false)
+    else followOpenPopup()
     updatePlayhead()
   }
 
@@ -461,17 +664,26 @@ export function initTimelapsePage(): () => void {
   }
 
   function clearMarkers(): void {
+    const tracked = playing
+      ? [...markers].find(([, marker]) => marker.isPopupOpen())
+      : undefined
+    if (tracked) pauseForInactiveVehicle(tracked[0])
     vehicleLayer.clearLayers()
     markers.clear()
     popupObservations.clear()
     motions = []
     selectedIndex = -1
+    lastRenderedTime = null
   }
 
   function setStatus(message: string, error = false): void {
-    notice.hidden = !message
-    status.textContent = message
-    notice.dataset.error = String(error)
+    dismissNotification('timelapse-tracking')
+    setInlineNotice(
+      notice,
+      message,
+      error ? 'error' : 'info',
+      error ? 'error' : 'hourglass_top'
+    )
     retry.hidden = !error
   }
 
@@ -484,6 +696,7 @@ export function initTimelapsePage(): () => void {
 
   function startTicking(): void {
     if (!playing || buffering || document.hidden) return
+    cameraZoom.reset()
     lastTick = performance.now()
     nextPaint = lastTick
     animation = requestAnimationFrame(tick)
@@ -537,9 +750,17 @@ export function initTimelapsePage(): () => void {
 
   function tick(now: number): void {
     if (!playing || buffering || !stream.bounds) return
+    const elapsed = Math.max(0, now - lastTick)
+    let selected: string | undefined
+    for (const [id, marker] of markers) {
+      if (marker.isPopupOpen()) {
+        selected = id
+        break
+      }
+    }
     const target = Math.min(
       stream.bounds.latest,
-      playbackTime + (now - lastTick) * Number(speed.value)
+      playbackTime + elapsed * Number(speed.value)
     )
     lastTick = now
     if (currentWindow && !stream.hasChunk(currentWindow.start)) {
@@ -570,8 +791,24 @@ export function initTimelapsePage(): () => void {
         (Math.floor((now - nextPaint) / paintInterval) + 1) * paintInterval
       maybePrefetch()
     }
-    if (playbackTime >= stream.bounds.latest) pause()
-    else animation = requestAnimationFrame(tick)
+    if (!buffering && selected && markers.get(selected)?.isPopupOpen()) {
+      trackedPlaybackMs += elapsed
+      if (
+        jumpEnabled &&
+        trackedPlaybackMs >= nextTimedJump &&
+        playbackTime < stream.bounds.latest
+      ) {
+        nextTimedJump = trackedPlaybackMs + 1000
+        finishTracking(selected, true)
+      }
+    }
+    if (playbackTime >= stream.bounds.latest) {
+      resumeWhenHistoryArrives =
+        waitingVehicle !== null ||
+        (jumpEnabled &&
+          [...markers.values()].some((marker) => marker.isPopupOpen()))
+      if (!resumeWhenHistoryArrives) pause()
+    } else if (playing && !buffering) animation = requestAnimationFrame(tick)
   }
 
   async function loadAt(timestamp: number, resume = false): Promise<void> {
@@ -600,21 +837,71 @@ export function initTimelapsePage(): () => void {
     }
     setStatus(resume ? 'Buffering…' : 'Loading positions…')
     try {
-      let loaded = await stream.windowAt(target, active.signal)
-      if (!resume && seekTarget !== null && seekTarget !== target)
-        loaded = await stream.windowAt(seekTarget, active.signal)
-      if (active.signal.aborted) return
+      let requestedTime = target
+      let resolvedTime = target
+      let loaded: HistoryWindow
+      for (;;) {
+        loaded = await stream.windowAt(requestedTime, active.signal)
+        if (active.signal.aborted) return
+        resolvedTime = requestedTime
+        if (windowSnapshotIndex(loaded, requestedTime) < 0) {
+          // Stop prefetching so the serial request queue serves this search first.
+          prefetch?.abort()
+          prefetch = null
+          setStatus('Looking for recorded positions…')
+          const later = await stream.nextWindowAt(requestedTime, active.signal)
+          if (active.signal.aborted) return
+          if (!resume && seekTarget !== null && seekTarget !== requestedTime) {
+            requestedTime = seekTarget
+            continue
+          }
+          if (!later) {
+            const keepWaiting =
+              waitingVehicle !== null ||
+              (jumpEnabled &&
+                [...markers.values()].some((marker) => marker.isPopupOpen()))
+            if (!keepWaiting) pause()
+            resumeWhenHistoryArrives = keepWaiting
+            buffering = false
+            controls.removeAttribute('data-seeking')
+            if (lastRenderedTime !== null) {
+              playbackTime = lastRenderedTime
+              count.textContent = `${markers.size} vehicles`
+            } else count.textContent = 'No recorded positions'
+            setStatus(
+              lastRenderedTime !== null
+                ? 'No later recorded positions are available.'
+                : 'No recorded positions are available in this range.'
+            )
+            updatePlayhead()
+            return
+          }
+          loaded = later.window
+          resolvedTime = later.timestamp
+        }
+        if (!resume && seekTarget !== null && seekTarget !== requestedTime) {
+          requestedTime = seekTarget
+          continue
+        }
+        break
+      }
       currentWindow = loaded
       snapshots = loaded.snapshots
       selectedIndex = -1
-      playbackTime = seekTarget ?? target
+      playbackTime = resolvedTime
       buffering = false
       controls.removeAttribute('data-seeking')
-      renderPlayback(true)
       setStatus('')
+      renderPlayback(true, resolvedTime !== requestedTime)
       if (!snapshots.some((snapshot) => snapshot.timestamp > playbackTime))
         maybePrefetch(true)
-      if (playbackTime >= bounds.latest) pause()
+      if (playbackTime >= bounds.latest) {
+        resumeWhenHistoryArrives =
+          waitingVehicle !== null ||
+          (jumpEnabled &&
+            [...markers.values()].some((marker) => marker.isPopupOpen()))
+        if (!resumeWhenHistoryArrives) pause()
+      }
       startTicking()
     } catch (error) {
       if (active.signal.aborted) return
@@ -688,6 +975,10 @@ export function initTimelapsePage(): () => void {
   }
 
   function seekTime(timestamp: number, immediate = false): void {
+    trackedPlaybackMs = 0
+    nextTimedJump = 30_000
+    waitingVehicle = null
+    resumeWhenHistoryArrives = false
     if (!stream.bounds) return
     pause()
     cancelSeek()
@@ -739,7 +1030,7 @@ export function initTimelapsePage(): () => void {
   async function refreshLatest(): Promise<void> {
     if (
       document.hidden ||
-      playing ||
+      (playing && !resumeWhenHistoryArrives) ||
       buffering ||
       request ||
       prefetch ||
@@ -749,9 +1040,17 @@ export function initTimelapsePage(): () => void {
     const active = new AbortController()
     request = active
     try {
+      const previousLatest = stream.bounds.latest
       const changed = await stream.refreshLatest(active.signal)
       if (active.signal.aborted || !changed) return
       updatePlayhead()
+      if (resumeWhenHistoryArrives) {
+        resumeWhenHistoryArrives = false
+        playing = true
+        playIcon.textContent = 'pause'
+        play.setAttribute('aria-label', 'Pause')
+        void loadAt(previousLatest + 1, true)
+      }
       // Extend the picker using metadata only. Fetch the new positions when
       // the user seeks or plays into them, rather than reloading while idle.
     } catch {
@@ -779,6 +1078,7 @@ export function initTimelapsePage(): () => void {
       cancelAnimationFrame(seekAnimation)
       paintCachedSeek()
     }
+    dismissNotification('timelapse-tracking')
     playing = true
     playIcon.textContent = 'pause'
     play.setAttribute('aria-label', 'Pause')
@@ -795,13 +1095,52 @@ export function initTimelapsePage(): () => void {
   listen(previous, 'click', () => {
     if (stream.bounds) seekTime(stream.bounds.earliest, true)
   })
-  map.on('popupopen', centerOpenPopup)
+  map.on('zoomstart', () => {
+    cameraZooming = true
+  })
+  map.on('zoomend', () => {
+    cameraZooming = false
+    lastCameraUpdate = performance.now()
+  })
+  map.on('popupopen', () => {
+    trackedPlaybackMs = 0
+    nextTimedJump = 30_000
+    dismissNotification('timelapse-tracking')
+    cameraZoom.reset()
+    centerOpenPopup(!jumpingVehicle)
+  })
+  map.on('popupclose', () => {
+    trackedPlaybackMs = 0
+    nextTimedJump = 30_000
+    if (cinematicEnabled) map.stop()
+  })
+  listen(cinematic, 'click', () => {
+    cinematicEnabled = !cinematicEnabled
+    cinematic.setAttribute('aria-pressed', String(cinematicEnabled))
+    cinematicIcon.textContent = cinematicEnabled ? 'videocam' : 'videocam_off'
+    cinematic.title = cinematicEnabled
+      ? 'Cinematic tracking on — select a vehicle to follow'
+      : 'Cinematic tracking off'
+    map.stop()
+    lastCameraUpdate = -Infinity
+    cameraZoom.reset()
+    centerOpenPopup()
+  })
+  listen(jump, 'click', () => {
+    jumpEnabled = !jumpEnabled
+    jump.setAttribute('aria-pressed', String(jumpEnabled))
+    jump.title = jumpEnabled
+      ? 'Jump on: switch vehicles every 30 seconds of playback'
+      : 'Jump off: do not switch vehicles on a timer'
+  })
   map.on('dragstart', () => {
     mapBeingDragged = true
+    map.stop()
   })
   map.on('dragend', () => {
     mapBeingDragged = false
     lastFollowPan = performance.now() + 600
+    lastCameraUpdate = performance.now() + 600
   })
   listen(next, 'click', () => {
     if (stream.bounds) seekTime(stream.bounds.latest, true)
@@ -830,6 +1169,7 @@ export function initTimelapsePage(): () => void {
   })
   listen(speed, 'change', () => {
     lastTick = performance.now()
+    cameraZoom.reset()
     maybePrefetch()
   })
   listen(retry, 'click', () => {
@@ -838,10 +1178,28 @@ export function initTimelapsePage(): () => void {
   })
   listen(document, 'visibilitychange', () => {
     if (document.hidden) {
+      const waiting =
+        resumeWhenHistoryArrives ||
+        (playing &&
+          (waitingVehicle !== null ||
+            (jumpEnabled &&
+              [...markers.values()].some((marker) => marker.isPopupOpen()))))
       pause()
+      resumeWhenHistoryArrives = waiting
       prefetch?.abort()
       prefetch = null
-    }
+    } else if (
+      resumeWhenHistoryArrives &&
+      !buffering &&
+      stream.bounds &&
+      playbackTime < stream.bounds.latest
+    ) {
+      resumeWhenHistoryArrives = false
+      playing = true
+      playIcon.textContent = 'pause'
+      play.setAttribute('aria-label', 'Pause')
+      startTicking()
+    } else if (resumeWhenHistoryArrives) void refreshLatest()
   })
   listen(window, 'pagehide', () => {
     pause()
@@ -858,6 +1216,7 @@ export function initTimelapsePage(): () => void {
 
   return () => {
     disposed = true
+    dismissNotification('timelapse-tracking')
     pause()
     request?.abort()
     prefetch?.abort()

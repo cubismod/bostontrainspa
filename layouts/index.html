@@ -1009,13 +1009,15 @@
                 </tr>
               </template>
               <tr x-show="$store.ui.counts.error">
-                <td colspan="8" class="py-4 text-center text-red-400">
-                  <span
-                    class="material-symbols-rounded align-[-0.2em]"
-                    aria-hidden="true"
-                    >error</span
-                  >
-                  <span x-text="$store.ui.counts.error"></span>
+                <td colspan="8" class="py-4">
+                  <div class="app-notice" data-kind="error" role="status">
+                    <span
+                      class="material-symbols-rounded align-[-0.2em]"
+                      aria-hidden="true"
+                      >error</span
+                    >
+                    <span x-text="$store.ui.counts.error"></span>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -1426,7 +1428,9 @@
             </div>
           </div>
           <p
-            class="app-alerts-message text-sm text-red-400"
+            class="app-notice"
+            data-kind="error"
+            role="status"
             x-show="$store.ui.alerts.error"
           >
             <span
