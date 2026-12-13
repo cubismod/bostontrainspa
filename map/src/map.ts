@@ -37,6 +37,10 @@ import {
 } from './layer-groups'
 import { createLoadingSequence } from './loading-overlay'
 import { initLeafletBottomOffset } from './leaflet-offset'
+import {
+  getInitialMapPosition,
+  initMapPositionPersistence
+} from './map-position'
 import { createLocationWatch } from './location-watch'
 import {
   getSavedStops,
@@ -129,12 +133,14 @@ import {
 initStandalonePwaClass()
 initNotifications()
 
+const initialMapPosition = getInitialMapPosition()
 const map = L.map('map', {
   doubleTouchDragZoom: isTouchDevice,
   preferCanvas: true,
   maxZoom: 50,
   zoomControl: false
-}).setView([42.36565, -71.05236], 13)
+}).setView(initialMapPosition.center, initialMapPosition.zoom)
+initMapPositionPersistence(map)
 
 // Keep the required provider credits; omit Leaflet's optional library prefix.
 map.attributionControl.setPrefix(false)
