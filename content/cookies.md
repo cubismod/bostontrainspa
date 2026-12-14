@@ -19,6 +19,7 @@ The app may set the following cookies:
 - `app-theme-custom-color`: remembers a custom theme color, if selected.
 - `layer-visibility`: remembers which map layers are shown or hidden.
 - `follow-location`: remembers whether the follow-location control is enabled.
+- `map-position`: remembers the last map center and zoom so the map reopens where you left it.
 - `tracked-vehicle-id`: temporarily remembers the vehicle you chose to follow so the app can offer to resume tracking.
 - `a11y-mode`: remembers whether accessibility mode is on.
 - `a11y-reduce-motion`, `a11y-high-contrast`, `a11y-larger-text`, `a11y-strong-focus`, `a11y-reduce-transparency`: remember an individual accessibility option you set. These are only set when you change an option by hand.
