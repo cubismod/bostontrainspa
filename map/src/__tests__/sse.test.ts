@@ -32,7 +32,7 @@ interface FakeEventSource {
   dispatch: (data: string, eventType?: string) => void
 }
 
-function installFakeEventSource(): FakeEventSource[] {
+function installFakeEventSource(autoOpen = true): FakeEventSource[] {
   const instances: FakeEventSource[] = []
   class EventSource {
     url: string
@@ -44,9 +44,11 @@ function installFakeEventSource(): FakeEventSource[] {
     constructor(url: string) {
       this.url = url
       instances.push(this as unknown as FakeEventSource)
-      setTimeout(() => {
-        this.onopen?.(new Event('open'))
-      }, 0)
+      if (autoOpen) {
+        setTimeout(() => {
+          this.onopen?.(new Event('open'))
+        }, 0)
+      }
     }
     addEventListener(type: string, listener: (ev: MessageEvent) => void): void {
       if (!this.listeners[type]) this.listeners[type] = []
@@ -217,6 +219,120 @@ describe('createVehicleSSE throttle coalescing', () => {
     vi.advanceTimersByTime(250)
     expect(onData).toHaveBeenCalledTimes(2)
 
+    sse.stop()
+  })
+})
+
+describe('createVehicleSSE transient error recovery', () => {
+  function setup(autoOpen = false) {
+    const instances = installFakeEventSource(autoOpen)
+    const onData = vi.fn()
+    const setLatestFeatures = vi.fn()
+    const statuses: string[] = []
+    const sse = createVehicleSSE('https://dev.example/vehicles/stream', {
+      onData,
+      onStatusChange: (state) => statuses.push(state),
+      getFeaturesArray: (f) =>
+        Array.isArray(f) ? f : f ? Object.values(f) : [],
+      setLatestFeatures
+    })
+    return { instances, onData, setLatestFeatures, statuses, sse }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    uninstallFakeEventSource()
+  })
+
+  it('reconciles post-reconnect deltas against the retained snapshot', () => {
+    const { instances, onData, setLatestFeatures, statuses, sse } = setup()
+    sse.start()
+    instances[0].dispatch(makeSnapshot([makeFeature('1', 1)]))
+    vi.advanceTimersByTime(250)
+    expect(onData).toHaveBeenCalledTimes(1)
+    onData.mockClear()
+    setLatestFeatures.mockClear()
+
+    instances[0].onerror?.(new Event('error'))
+    expect(statuses[statuses.length - 1]).toBe('offline')
+    expect(onData).not.toHaveBeenCalled()
+    expect(setLatestFeatures).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(500)
+    expect(instances).toHaveLength(2)
+    expect(statuses[statuses.length - 1]).toBe('connecting')
+    instances[1].dispatch(
+      makeDelta({ '1': makeFeature('1', 3), '2': makeFeature('2', 4) })
+    )
+    vi.advanceTimersByTime(250)
+    const features = onData.mock.lastCall?.[0].features as VehicleFeature[]
+    expect(features.map((f) => f.id).sort()).toEqual(['1', '2'])
+    sse.stop()
+  })
+
+  it('still drops vehicle state on explicit stop', () => {
+    const { instances, onData, sse } = setup()
+    sse.start()
+    instances[0].dispatch(makeSnapshot([makeFeature('1', 1)]))
+    vi.advanceTimersByTime(250)
+    sse.stop()
+    onData.mockClear()
+
+    sse.start()
+    expect(instances).toHaveLength(2)
+    instances[1].dispatch(makeDelta({ '2': makeFeature('2', 2) }))
+    vi.advanceTimersByTime(250)
+    const features = onData.mock.lastCall?.[0].features as VehicleFeature[]
+    expect(features.map((f) => f.id)).toEqual(['2'])
+    sse.stop()
+  })
+
+  it('jitters retries, resets backoff on explicit start, and caps retries', () => {
+    const { instances, sse } = setup()
+    sse.start()
+    instances[0].onerror?.(new Event('error'))
+    vi.advanceTimersByTime(499)
+    expect(instances).toHaveLength(1)
+    vi.advanceTimersByTime(1)
+    expect(instances).toHaveLength(2)
+
+    instances[1].onerror?.(new Event('error'))
+    vi.advanceTimersByTime(999)
+    expect(instances).toHaveLength(2)
+    vi.advanceTimersByTime(1)
+    expect(instances).toHaveLength(3)
+
+    sse.stop()
+    sse.start()
+    expect(instances).toHaveLength(4)
+    instances[3].onerror?.(new Event('error'))
+    vi.advanceTimersByTime(499)
+    expect(instances).toHaveLength(4)
+    vi.advanceTimersByTime(1)
+    expect(instances).toHaveLength(5)
+
+    for (let i = 4; i < 8; i++) {
+      instances[i].onerror?.(new Event('error'))
+      vi.advanceTimersByTime(
+        Math.round(Math.min(1000 * 2 ** (i - 3), 30000) / 2)
+      )
+    }
+    expect(instances).toHaveLength(9)
+
+    for (let i = 8; i < 10; i++) {
+      instances[i].onerror?.(new Event('error'))
+      vi.advanceTimersByTime(15000)
+      expect(instances).toHaveLength(i + 2)
+    }
+    instances[10].onerror?.(new Event('error'))
+    vi.advanceTimersByTime(30000)
+    expect(instances).toHaveLength(11)
     sse.stop()
   })
 })

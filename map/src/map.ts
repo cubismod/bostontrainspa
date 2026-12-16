@@ -436,9 +436,9 @@ function processVehicleData(
     }
     loadingSequence.vehiclesLoaded()
     let featuresArray = getFeaturesArray(data.features)
-    if (featuresArray.length === 0 && data.features) {
+    if (featuresArray.length === 0) {
       console.warn(
-        'processVehicleData: features array empty but data.features present'
+        'processVehicleData: no vehicle features in payload; keeping last snapshot'
       )
       return
     }
