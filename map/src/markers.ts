@@ -25,7 +25,7 @@ import {
   sanitizePopupText
 } from './popup-sanitizer'
 import { VehicleFeature } from './types'
-import { getVehicleTypeIcon } from './route-classification'
+import { getVehicleTypeIcon, isCommuterRailRoute } from './route-classification'
 import {
   getRouteBadgeHtml,
   getRouteDisplayName,
@@ -157,6 +157,17 @@ export function isPrideVehicle(
 
 // Midnight Jan 1 in Boston (EST), keeping the campaign active through Dec 31.
 const HOLIDAY_CAMPAIGN_END = Date.parse('2027-01-01T05:00:00.000Z')
+const BOSTON_MONTH_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  month: 'numeric'
+})
+// The live feed identifies a commuter rail train by its cab car, not by the
+// locomotive in the consist. MBTA publishes no carriage IDs for commuter rail,
+// so the locomotive numbers cannot be matched against the feed. Match on the
+// commuter rail route type, not a specific line: equipment can switch between
+// the north and south sides of the system. Restrict to December so these cab
+// cars are not highlighted during ordinary service.
+const HOLIDAY_COMMUTER_RAIL_CAB_CARS = new Set(['1800', '1801'])
 const HOLIDAY_TRAIN_CARRIAGE_IDS = new Set([
   '700',
   '701',
@@ -191,6 +202,15 @@ export function isHolidayVehicle(
   if (
     feature.properties['marker-symbol'] === 'bus' &&
     HOLIDAY_BUS_IDS.has(vehicleId)
+  ) {
+    return true
+  }
+
+  const cabCarId = String(feature.id ?? '').replace(/^0+(?=\d)/, '')
+  if (
+    HOLIDAY_COMMUTER_RAIL_CAB_CARS.has(cabCarId) &&
+    isCommuterRailRoute(feature.properties.route ?? '') &&
+    Number(BOSTON_MONTH_FORMATTER.format(now)) === 12
   ) {
     return true
   }

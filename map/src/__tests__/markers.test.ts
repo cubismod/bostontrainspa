@@ -331,6 +331,75 @@ describe('createIconForFeature caching', () => {
     ).toBe(true)
   })
 
+  it.each([
+    { id: '1800', route: 'CR-Providence' },
+    { id: '1801', route: 'CR-Lowell' },
+    { id: '1800', route: 'CR-Lowell' },
+    { id: '1801', route: 'CR-Providence' },
+    { id: '1800', route: 'CR-Fitchburg' },
+    { id: '1801', route: 'CR-Newburyport' }
+  ])(
+    'matches holiday commuter rail cab car $id on $route in December',
+    ({ id, route }: { id: string; route: string }) => {
+      const feature = { ...createTestFeature({ route }), id }
+      expect(
+        isHolidayVehicle(feature, Date.parse('2026-12-01T00:00:00-05:00'))
+      ).toBe(true)
+      expect(
+        isHolidayVehicle(feature, Date.parse('2026-12-31T23:59:59.999-05:00'))
+      ).toBe(true)
+    }
+  )
+
+  it('does not flag holiday cab cars outside December or outside commuter rail', () => {
+    const cabCar = {
+      ...createTestFeature({ route: 'CR-Providence' }),
+      id: '1800'
+    }
+    expect(
+      isHolidayVehicle(cabCar, Date.parse('2026-11-30T23:59:59.999-05:00'))
+    ).toBe(false)
+    expect(
+      isHolidayVehicle(cabCar, Date.parse('2027-01-01T00:00:00-05:00'))
+    ).toBe(false)
+    expect(
+      isHolidayVehicle(
+        { ...createTestFeature({ route: 'Red' }), id: '1800' },
+        Date.parse('2026-12-15T12:00:00-05:00')
+      )
+    ).toBe(false)
+    expect(
+      isHolidayVehicle(
+        { ...createTestFeature({ route: 'Boat-F2H' }), id: '1801' },
+        Date.parse('2026-12-15T12:00:00-05:00')
+      )
+    ).toBe(false)
+  })
+
+  it('does not match a locomotive number the feed never publishes', () => {
+    expect(
+      isHolidayVehicle(
+        { ...createTestFeature({ route: 'CR-Providence' }), id: '1060' },
+        Date.parse('2026-12-15T12:00:00-05:00')
+      )
+    ).toBe(false)
+  })
+
+  it('does not treat an ordinary commuter rail consist as a holiday train', () => {
+    expect(
+      isHolidayVehicle(
+        {
+          ...createTestFeature({
+            route: 'CR-Providence',
+            carriages: ['loco-1055', 'cab-1705']
+          }),
+          id: '1826'
+        },
+        Date.parse('2026-12-31T23:59:59.999-05:00')
+      )
+    ).toBe(false)
+  })
+
   it.each(['2027', '1981'])('matches holiday bus %s', (id) => {
     expect(
       isHolidayVehicle(
