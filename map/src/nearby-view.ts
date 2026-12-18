@@ -17,6 +17,7 @@ import {
   vehicleLastStop,
   vehicleStopPrefix
 } from './vehicle-stop'
+import { formatHeadsign } from './headsign'
 
 const AMTRAK_ROUTES = new Set([
   'Amtrak',
@@ -55,6 +56,7 @@ export function toVehicleView(
     routeBadgeHtml: getRouteBadgeHtml(feature.properties?.route || ''),
     vehicleTypeIcon: getVehicleTypeIcon(feature.properties?.route || ''),
     headsign: feature.properties?.headsign || '',
+    headsignText: formatHeadsign(feature.properties?.headsign || ''),
     stop: formatStopName(feature.properties?.stop || ''),
     stopEta: nearbyArrival(feature),
     platformCode:

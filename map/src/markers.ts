@@ -3,6 +3,7 @@ import {
   vehicleLastStop,
   vehicleStopPrefix
 } from './vehicle-stop'
+import { formatHeadsign } from './headsign'
 import * as L from 'leaflet'
 import { formatDistanceToNow } from 'date-fns'
 
@@ -713,9 +714,9 @@ function buildStopPopupContent(stopName: string): string {
       )
       const vehicleCoords = vehicle.geometry.coordinates
       if (vehicleCoords && vehicleCoords.length >= 2) {
-        vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-200">to ${headsign}</span> <span class="text-xs text-slate-300">ETA: ${eta}</span></div>`
+        vehicleInfo += `<div class="mt-1"><a href="#" data-action="move-to-stop" data-lat="${vehicleCoords[1]}" data-lng="${vehicleCoords[0]}" class="popup-link font-medium">${route}</a> <span class="text-slate-200">${formatHeadsign(headsign)}</span> <span class="text-xs text-slate-300">ETA: ${eta}</span></div>`
       } else {
-        vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-slate-200">to ${headsign}</span> <span class="text-xs text-slate-300">ETA: ${eta}</span></div>`
+        vehicleInfo += `<div class="mt-1"><span class="popup-link font-medium">${route}</span> <span class="text-slate-200">${formatHeadsign(headsign)}</span> <span class="text-xs text-slate-300">ETA: ${eta}</span></div>`
       }
     })
     vehicleInfo += '</div>'
@@ -847,9 +848,11 @@ export function buildVehiclePopupContent(
     stopHtml: stopDisplay,
     stopLabel: vehicleStopPrefix(feature.properties.status || ''),
     lastStop: sanitizePopupText(formatStopName(vehicleLastStop(feature))),
-    destination: sanitizePopupText(
-      feature.properties.headsign ||
-        formatStopName(feature.properties.stop || '')
+    destination: formatHeadsign(
+      sanitizePopupText(
+        feature.properties.headsign ||
+          formatStopName(feature.properties.stop || '')
+      )
     ),
     status: niceStatus(feature.properties.status || ''),
     vehicleId: feature?.id ? sanitizePopupText(String(feature.id)) : '',
@@ -884,7 +887,6 @@ export function buildVehiclePopupContent(
       <span class="popup-route" x-html="routeBadge"></span>
       <span class="popup-pride-badge" x-show="prideVehicle">Pride</span>
       <div class="popup-destination" x-show="destination">
-        <span class="popup-caption">To</span>
         <span class="popup-destination-name" x-text="destination"></span>
       </div>
     </div>

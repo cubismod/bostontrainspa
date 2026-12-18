@@ -37,6 +37,7 @@ describe('nearby live clock', () => {
     expect(getUiStoreState().nearbyVehicles[0].vehicleTypeIcon).toBe(
       'directions_subway'
     )
+    expect(getUiStoreState().nearbyVehicles[0].headsignText).toBe('')
   })
 
   it('expands frequent-bus rows and keeps map tracking in the details action', async () => {
@@ -83,6 +84,10 @@ describe('nearby live clock', () => {
       )!
       const row = item.querySelector<HTMLElement>('summary.nearby-row')!
       expect(row.querySelector('.route-badge')?.textContent).toBe(vehicle.route)
+      expect(row.querySelector('.app-nearby-headsign')?.textContent).toBe(
+        'to Destination'
+      )
+      expect(row.getAttribute('aria-label')).toContain('to Destination')
       expect(row.querySelector('.popup-vehicle-type')?.textContent).toBe(
         getVehicleTypeIcon(vehicle.route)
       )
@@ -158,6 +163,7 @@ describe('nearby row disclosure', () => {
     routeBadgeHtml: getRouteBadgeHtml('Red'),
     vehicleTypeIcon: 'directions_subway',
     headsign: 'Alewife',
+    headsignText: 'to Alewife',
     stop: 'Park Street',
     stopEta: '',
     stopPrefix: 'Next stop is',

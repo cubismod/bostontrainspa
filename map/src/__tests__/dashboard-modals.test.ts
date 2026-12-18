@@ -98,6 +98,7 @@ describe('dashboard modal helpers', () => {
         routeBadgeHtml: expect.stringContaining('route-badge'),
         vehicleTypeIcon: 'tram',
         headsign: 'Government Center',
+        headsignText: 'to Government Center',
         status: 'IN_TRANSIT_TO',
         statusText: 'In Transit',
         stop: 'Park Street',
@@ -112,6 +113,7 @@ describe('dashboard modal helpers', () => {
         routeBadgeHtml: expect.stringContaining('route-badge'),
         vehicleTypeIcon: 'tram',
         headsign: 'Cleveland Circle',
+        headsignText: 'to Cleveland Circle',
         status: 'STOPPED_AT',
         statusText: 'Stopped',
         stop: 'Kenmore',
@@ -173,6 +175,7 @@ describe('dashboard modal helpers', () => {
         routeBadgeHtml: expect.stringContaining('route-badge'),
         vehicleTypeIcon: 'directions_subway',
         headsign: 'Alewife',
+        headsignText: 'to Alewife',
         status: 'IN_TRANSIT_TO',
         statusText: 'In Transit',
         stop: 'Park Street',
@@ -186,6 +189,7 @@ describe('dashboard modal helpers', () => {
         routeBadgeHtml: expect.stringContaining('route-badge'),
         vehicleTypeIcon: 'directions_bus',
         headsign: 'Airport',
+        headsignText: 'to Airport',
         status: 'STOPPED_AT',
         statusText: 'Stopped',
         stop: 'South Station',
@@ -287,6 +291,7 @@ describe('dashboard modal helpers', () => {
             '<span class="route-badge" style="background-color:#da291c;color:#ffffff;">Red Line</span>',
           vehicleTypeIcon: 'directions_subway',
           headsign: 'Alewife',
+          headsignText: 'to Alewife',
           status: 'IN_TRANSIT_TO',
           statusText: 'In Transit',
           stop: 'Park Street',
@@ -350,6 +355,7 @@ describe('dashboard modal helpers', () => {
             '<span class="route-badge" style="background-color:#00843D;color:#ffffff;">Green Line B</span>',
           vehicleTypeIcon: 'tram',
           headsign: 'Government Center',
+          headsignText: 'to Government Center',
           status: 'IN_TRANSIT_TO',
           statusText: 'In Transit',
           stop: 'Park Street',
@@ -364,6 +370,7 @@ describe('dashboard modal helpers', () => {
             '<span class="route-badge" style="background-color:#008150;color:#FFFFFF;">Green Line C</span>',
           vehicleTypeIcon: 'tram',
           headsign: 'Cleveland Circle',
+          headsignText: 'to Cleveland Circle',
           status: 'STOPPED_AT',
           statusText: 'Stopped',
           stop: 'Kenmore',
@@ -382,6 +389,9 @@ describe('dashboard modal helpers', () => {
         '[data-pride-vehicle-id]'
       )!
       expect(section.textContent).toContain('Pride trains')
+      expect(card.querySelector('.app-nearby-headsign')?.textContent).toBe(
+        'to Government Center'
+      )
       expect(card.querySelector('.popup-vehicle-type')?.textContent).toBe(
         'tram'
       )

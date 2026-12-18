@@ -614,6 +614,7 @@ describe('vehicle popup rendering', () => {
     expect(shell?.querySelector('[data-action="track-vehicle"]')).not.toBeNull()
     expect(shell?.querySelector('[x-text="status"]')).not.toBeNull()
 
+    expect(decodePopupState(html).destination).toBe('to Alewife')
     expect(html).toContain('x-data="window.__popupState(')
     expect(html).toContain('x-html="routeBadge"')
     expect(html).toContain('data-action="track-vehicle"')

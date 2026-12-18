@@ -13,6 +13,7 @@ import {
   type PrideVehicleView
 } from './ui-store'
 import { bindDialogTrigger, initDialogs, openDialog } from './dialogs'
+import { formatHeadsign } from './headsign'
 import { isHolidayVehicle, isPrideVehicle } from './markers'
 import {
   getRouteDisplayName,
@@ -86,15 +87,17 @@ export function buildPrideVehicleViews(
     .filter((feature) => isPrideVehicle(feature, now))
     .map((feature) => {
       const route = feature.properties.route || 'Unknown route'
+      const headsign =
+        feature.properties.headsign ||
+        formatStopName(feature.properties.stop || '') ||
+        'Unknown destination'
       return {
         id: String(feature.id ?? ''),
         route: getRouteDisplayName(route),
         routeBadgeHtml: getRouteBadgeHtml(route),
         vehicleTypeIcon: getVehicleTypeIcon(route),
-        headsign:
-          feature.properties.headsign ||
-          formatStopName(feature.properties.stop || '') ||
-          'Unknown destination',
+        headsign,
+        headsignText: formatHeadsign(headsign),
         status: feature.properties.status || '',
         statusText: niceStatus(feature.properties.status || ''),
         stop: formatStopName(feature.properties.stop || ''),
@@ -119,15 +122,17 @@ export function buildHolidayVehicleViews(
     .filter((feature) => isHolidayVehicle(feature, now))
     .map((feature) => {
       const route = feature.properties.route || 'Unknown route'
+      const headsign =
+        feature.properties.headsign ||
+        formatStopName(feature.properties.stop || '') ||
+        'Unknown destination'
       return {
         id: String(feature.id ?? ''),
         route: getRouteDisplayName(route),
         routeBadgeHtml: getRouteBadgeHtml(route),
         vehicleTypeIcon: getVehicleTypeIcon(route),
-        headsign:
-          feature.properties.headsign ||
-          formatStopName(feature.properties.stop || '') ||
-          'Unknown destination',
+        headsign,
+        headsignText: formatHeadsign(headsign),
         status: feature.properties.status || '',
         statusText: niceStatus(feature.properties.status || ''),
         stop: formatStopName(feature.properties.stop || ''),

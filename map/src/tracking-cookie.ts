@@ -1,5 +1,6 @@
 import type { VehicleFeature } from './types'
 import { getCookie, setCookie } from './utils'
+import { formatHeadsign } from './headsign'
 
 const TRACKED_VEHICLE_COOKIE = 'tracked-vehicle-id'
 
@@ -42,7 +43,7 @@ export function buildResumeTrackingPrompt(feature: VehicleFeature): string {
   const route = feature.properties?.route || 'Vehicle'
   const headsign =
     feature.properties?.headsign || feature.properties?.stop || ''
-  const label = headsign ? `${route} -> ${headsign}` : route
+  const label = `${route} ${formatHeadsign(headsign)}`.trim()
   return `Continue tracking ${label}?`
 }
 

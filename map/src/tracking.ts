@@ -7,6 +7,7 @@ import {
 } from './marker-manager'
 import type { VehicleFeature } from './types'
 import { formatStopName } from './vehicle-stop'
+import { formatHeadsign } from './headsign'
 import { getRouteDisplayName, return_colors } from './utils'
 import { mapMotionOptions } from './accessibility'
 
@@ -139,7 +140,7 @@ export function buildTrackedVehicleDisplay(
   const speedText = hasSpeed ? `${speedValue} mph` : ''
   const speedTier = hasSpeed ? speedTierFromMph(speedValue) : null
 
-  const label = `${route}${headsign ? ' -> ' + headsign : ''}`.trim()
+  const label = `${route} ${formatHeadsign(headsign)}`.trim()
 
   if (!label && !stop && !speedText) return null
 

@@ -3,6 +3,7 @@ import type { VehicleFeature } from './types'
 import type { MapStop } from './stops'
 import { getRouteBadgesHtml, getRouteDisplayName, niceStatus } from './utils'
 import { getVehicleTypeIcon } from './route-classification'
+import { formatHeadsign } from './headsign'
 import { toVehicleView } from './nearby-view'
 import { fuzzyScore } from './search-match'
 import { bindDialogTrigger, closeDialog } from './dialogs'
@@ -56,7 +57,7 @@ export function initSearch(options: {
       const route = getRouteDisplayName(feature.properties.route || 'Transit')
       const destination =
         feature.properties.headsign || feature.properties.stop || ''
-      const title = destination || `Vehicle ${id}`
+      const title = destination ? formatHeadsign(destination) : `Vehicle ${id}`
       const view = toVehicleView(feature, location || { lat: 0, lng: 0 }, true)
       const score = fuzzyScore(
         query,

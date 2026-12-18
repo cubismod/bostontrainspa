@@ -56,6 +56,7 @@ export interface NearestVehicleView {
   routeBadgeHtml: string
   vehicleTypeIcon: string
   headsign: string
+  headsignText: string
   stop: string
   stopEta: string
   platformCode?: string
@@ -77,6 +78,7 @@ export interface PrideVehicleView {
   routeBadgeHtml: string
   vehicleTypeIcon: string
   headsign: string
+  headsignText: string
   status: string
   statusText: string
   stop: string
@@ -92,6 +94,7 @@ export interface HolidayVehicleView {
   routeBadgeHtml: string
   vehicleTypeIcon: string
   headsign: string
+  headsignText: string
   status: string
   statusText: string
   stop: string
