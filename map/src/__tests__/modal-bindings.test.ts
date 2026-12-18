@@ -160,7 +160,7 @@ describe('app chrome bindings', () => {
     expect(reset?.getAttribute('type')).toBe('button')
     expect(reset?.classList.contains('app-header-button')).toBe(true)
     expect(reset?.querySelector('.material-symbols-rounded')?.textContent).toBe(
-      'restart_alt'
+      'home'
     )
     expect(search.nextElementSibling).toBe(reset)
   })
