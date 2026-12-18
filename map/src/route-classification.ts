@@ -1,3 +1,8 @@
+/** MBTA commuter rail routes are `CR` or `CR-<line>` in the vehicle feed. */
+export function isCommuterRailRoute(route: string): boolean {
+  return route === 'CR' || route.startsWith('CR-')
+}
+
 /** MBTA bus route IDs include numeric routes, Silver Line, and Crosstown. */
 export function isBusRoute(route: string): boolean {
   return /^(?:\d+|SL\d*|CT\d+)$/i.test(route)

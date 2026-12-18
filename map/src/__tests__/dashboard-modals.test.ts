@@ -230,6 +230,42 @@ describe('dashboard modal helpers', () => {
     ])
   })
 
+  it('includes holiday commuter rail cab cars on any commuter rail line', () => {
+    const features = [
+      {
+        id: '1800',
+        geometry: { type: 'Point' as const, coordinates: [-71.07, 42.35] },
+        properties: {
+          route: 'CR-Lowell',
+          headsign: 'North Station',
+          status: 'IN_TRANSIT_TO',
+          stop: 'North Billerica',
+          carriages: null,
+          'marker-symbol': 'rail'
+        }
+      },
+      {
+        id: '1801',
+        geometry: { type: 'Point' as const, coordinates: [-71.15, 42.16] },
+        properties: {
+          route: 'CR-Providence',
+          headsign: 'South Station',
+          status: 'IN_TRANSIT_TO',
+          stop: 'Canton Junction',
+          carriages: null,
+          'marker-symbol': 'rail'
+        }
+      }
+    ]
+
+    expect(
+      buildHolidayVehicleViews(features, Date.parse('2026-12-18T16:30:51Z'))
+    ).toMatchObject([
+      { id: '1800', headsign: 'North Station', stop: 'North Billerica' },
+      { id: '1801', headsign: 'South Station', stop: 'Canton Junction' }
+    ])
+  })
+
   it('renders the active holiday fleet in the counts modal', async () => {
     const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
     const modal = parsed.getElementById('counts-modal')!
