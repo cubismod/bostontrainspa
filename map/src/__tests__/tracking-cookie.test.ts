@@ -63,7 +63,7 @@ describe('tracking cookie persistence', () => {
       }
     } as VehicleFeature)
 
-    expect(prompt).toContain('Red -> Alewife')
+    expect(prompt).toContain('Red to Alewife')
     expect(prompt).toContain('Continue tracking')
   })
 

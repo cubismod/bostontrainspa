@@ -21,7 +21,7 @@ describe('buildTrackedVehicleDisplay', () => {
     } as VehicleFeature
 
     expect(buildTrackedVehicleDisplay(feature)?.label).toBe(
-      'Needham Line -> Needham Heights'
+      'Needham Line to Needham Heights'
     )
     expect(feature.properties.route).toBe('CR-Needham')
   })
@@ -38,7 +38,7 @@ describe('buildTrackedVehicleDisplay', () => {
     } as VehicleFeature)
 
     expect(display).toEqual({
-      label: 'Red Line -> Alewife',
+      label: 'Red Line to Alewife',
       status: 'South Station',
       statusType: 'IN_TRANSIT_TO',
       speed: '34 mph',

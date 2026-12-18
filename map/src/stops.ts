@@ -8,6 +8,7 @@ import { getRouteBadgesHtml, getRouteDisplayName, return_colors } from './utils'
 import { getLeafletBottomOffset } from './leaflet-offset'
 import { getVehicleTypeIcon } from './route-classification'
 import { createStopPositioner, type StopRouteShape } from './stop-position'
+import { formatHeadsign } from './headsign'
 import { mapMotionArgs } from './accessibility'
 
 const MAJOR_STATION_IDS = new Set(['place-north', 'place-sstat', 'place-bbsta'])
@@ -187,7 +188,7 @@ function renderStopPopup(
     const statusText = `${label}${eta ? ` · ${eta}` : ''}`
     button.setAttribute(
       'aria-label',
-      `${statusText}. View ${vehicle.route} vehicle ${vehicle.id} toward ${vehicle.headsign || 'its destination'} on the map`
+      `${statusText}. View ${vehicle.route} vehicle ${vehicle.id} ${formatHeadsign(vehicle.headsign || 'its destination')} on the map`
     )
     status.append(icon, textElement('span', '', statusText))
     details.append(

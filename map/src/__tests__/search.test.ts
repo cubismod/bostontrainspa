@@ -146,6 +146,11 @@ describe('search interactions', () => {
   it('selects the exact vehicle and preserves its stop details', () => {
     const { search, showVehicle, dialog } = setup()
     search('1707')
+    expect(
+      document.querySelector(
+        '[data-search-kind="vehicle"] .search-result-select'
+      )?.textContent
+    ).toBe('to Lowell')
     expect(document.querySelector('.search-vehicle-stop')?.textContent).toBe(
       'Stopped at North Station'
     )

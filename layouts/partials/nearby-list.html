@@ -12,7 +12,7 @@
     <details class="nearby-item" :data-vehicle-key="v.id">
       <summary
         class="nearby-row"
-        :aria-label="`${v.route} ${v.headsign}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}. Show vehicle details`"
+        :aria-label="`${v.route} ${v.headsignText}, ${v.distance.toFixed(1)} miles away${v.stopEta ? ', ' + v.stopEta : ''}. Show vehicle details`"
         :data-lat="v.lat"
         :data-lng="v.lng"
       >
@@ -31,8 +31,8 @@
             <span
               class="app-nearby-headsign"
               x-show="v.headsign"
-              :title="v.headsign"
-              x-text="v.headsign"
+              :title="v.headsignText"
+              x-text="v.headsignText"
             ></span>
           </span>
           <span
