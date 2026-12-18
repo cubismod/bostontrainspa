@@ -148,6 +148,23 @@ describe('app chrome bindings', () => {
     expect(styles).toMatch(/\.app-modal\s*>\s*\[role='document'\]/)
   })
 
+  it('places a reset view control immediately after Search in the header', () => {
+    const page = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const header = page.querySelector('.app-header-actions')!
+    const search = header.querySelector('#search-button')!
+    const reset = header.querySelector<HTMLButtonElement>('#reset-view-button')
+
+    expect(reset).not.toBeNull()
+    expect(reset?.getAttribute('aria-label')).toBe('Reset view')
+    expect(reset?.getAttribute('title')).toBe('Reset view')
+    expect(reset?.getAttribute('type')).toBe('button')
+    expect(reset?.classList.contains('app-header-button')).toBe(true)
+    expect(reset?.querySelector('.material-symbols-rounded')?.textContent).toBe(
+      'home'
+    )
+    expect(search.nextElementSibling).toBe(reset)
+  })
+
   it('uses the popover API for the More sheet', () => {
     const html = readTemplate()
 
