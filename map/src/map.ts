@@ -41,6 +41,7 @@ import {
   getInitialMapPosition,
   initMapPositionPersistence
 } from './map-position'
+import { initMapReset } from './map-reset'
 import { createLocationWatch } from './location-watch'
 import {
   getSavedStops,
@@ -1037,6 +1038,22 @@ if (followLocationButton) {
     }
   })
 }
+
+initMapReset({
+  map,
+  getMotionArgs: mapMotionArgs,
+  stopTracking,
+  isFollowingLocation: () => getUiStoreState().followLocationActive,
+  stopFollowingLocation: () => {
+    toggleLocationWatch(false)
+    setCookie('follow-location', 'false')
+    const group =
+      (followLocationElement?.closest('[data-control-group]') as HTMLElement) ||
+      null
+    setFollowActiveState(group, false)
+    setModeConflictText(getUiStoreState(), '')
+  }
+})
 
 initDashboardModals(vehicles_url)
 initBanner()
