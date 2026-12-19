@@ -26,6 +26,12 @@ import {
   sanitizePopupText
 } from './popup-sanitizer'
 import { VehicleFeature } from './types'
+import {
+  DEFAULT_VEHICLE_ICON_MODE,
+  isVehicleHeadingMode,
+  type HeadingVehicleIconMode,
+  type VehicleIconMode
+} from './vehicle-icon-mode'
 import { getVehicleTypeIcon, isCommuterRailRoute } from './route-classification'
 import {
   getRouteBadgeHtml,
@@ -51,7 +57,7 @@ const HOLIDAY_MARKER_LIGHTS =
 
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
-let vehicleIconMode: 'vehicle' | 'triangle' = 'vehicle'
+let vehicleIconMode: VehicleIconMode = DEFAULT_VEHICLE_ICON_MODE
 
 const iconCache = new Map<string, L.Icon | L.DivIcon>()
 // Extra room for the popup tip and visual gap above the bottom dock.
@@ -90,13 +96,13 @@ export function clearIconCache(): void {
   iconCache.clear()
 }
 
-export function setVehicleIconMode(mode: 'vehicle' | 'triangle'): void {
+export function setVehicleIconMode(mode: VehicleIconMode): void {
   if (vehicleIconMode === mode) return
   vehicleIconMode = mode
   clearIconCache()
 }
 
-export function getVehicleIconMode(): 'vehicle' | 'triangle' {
+export function getVehicleIconMode(): VehicleIconMode {
   return vehicleIconMode
 }
 
@@ -111,7 +117,7 @@ function getIconCacheKey(
 ): string {
   let bearingKey = ''
   if (
-    vehicleIconMode === 'triangle' &&
+    isVehicleHeadingMode(vehicleIconMode) &&
     bearing !== undefined &&
     Number.isFinite(bearing)
   ) {
@@ -378,7 +384,7 @@ export function getVehicleRenderState(
   latlng: L.LatLng
 ): { feature: VehicleFeature; latlng: L.LatLng } {
   if (
-    vehicleIconMode === 'triangle' &&
+    isVehicleHeadingMode(vehicleIconMode) &&
     !hasVehicleBearing(feature) &&
     feature.properties.route &&
     feature.properties['marker-symbol'] !== 'building' &&
@@ -401,7 +407,8 @@ export function getVehicleRenderState(
   return { feature, latlng }
 }
 
-function createTriangleIcon(
+function createHeadingIcon(
+  shape: HeadingVehicleIconMode,
   feature: VehicleFeature,
   isPride?: boolean,
   isHoliday?: boolean
@@ -411,14 +418,14 @@ function createTriangleIcon(
   const bearing = quantizeBearing(getVehicleBearing(feature))
   const prideVehicle = isPride ?? isPrideVehicle(feature)
   const holidayVehicle = isHoliday ?? isHolidayVehicle(feature)
-  const prideClass = prideVehicle ? ' vehicle-triangle-icon--pride' : ''
-  const holidayClass = holidayVehicle ? ' vehicle-triangle-icon--holiday' : ''
+  const prideClass = prideVehicle ? ` vehicle-${shape}-icon--pride` : ''
+  const holidayClass = holidayVehicle ? ` vehicle-${shape}-icon--holiday` : ''
 
   return L.divIcon({
-    className: `vehicle-triangle-icon${prideClass}${holidayClass}`,
+    className: `vehicle-${shape}-icon${prideClass}${holidayClass}`,
     iconSize: L.point(iconSize, iconSize),
     iconAnchor: L.point(iconSize / 2, iconSize / 2),
-    html: `<span class="vehicle-triangle-icon__shape" style="--vehicle-icon-color: ${color}; --vehicle-icon-bearing: ${bearing}deg;"><span class="vehicle-triangle-icon__fill"></span>${holidayVehicle ? HOLIDAY_MARKER_LIGHTS : ''}</span>`
+    html: `<span class="vehicle-${shape}-icon__shape" style="--vehicle-icon-color: ${color}; --vehicle-icon-bearing: ${bearing}deg;"><span class="vehicle-${shape}-icon__fill"></span>${holidayVehicle ? HOLIDAY_MARKER_LIGHTS : ''}</span>`
   })
 }
 
@@ -573,10 +580,9 @@ export function createIconForFeature(
     return cached
   }
 
-  const newIcon =
-    vehicleIconMode === 'triangle'
-      ? createTriangleIcon(feature, prideVehicle, holidayVehicle)
-      : createVehicleIcon(feature, prideVehicle, holidayVehicle)
+  const newIcon = isVehicleHeadingMode(vehicleIconMode)
+    ? createHeadingIcon(vehicleIconMode, feature, prideVehicle, holidayVehicle)
+    : createVehicleIcon(feature, prideVehicle, holidayVehicle)
 
   if (iconCache.size > 100) {
     const firstKey = iconCache.keys().next().value

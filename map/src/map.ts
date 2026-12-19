@@ -75,6 +75,10 @@ import { initStandalonePwaClass } from './pwa'
 import { retryAsync } from './retry'
 import { createVehicleSSE } from './sse'
 import { getFeaturesArray, getFreshVehicleFeatures } from './vehicle-features'
+import {
+  DEFAULT_VEHICLE_ICON_MODE,
+  nextVehicleIconMode
+} from './vehicle-icon-mode'
 import { initBanner } from './banner'
 import {
   clearSavedTrackedVehicleId,
@@ -112,7 +116,7 @@ import {
   setCountsPrideVehicles,
   setRandomTrackingState,
   setResumeTrackingMessage,
-  setVehicleIconToggleLabel
+  setVehicleIconToggle
 } from './ui-store'
 import { closeDialog } from './dialogs'
 import { getCookie, return_colors, setCookie } from './utils'
@@ -149,7 +153,7 @@ map.attributionControl.setPrefix(false)
 initUiStore()
 initAccessibilityControls(getUiStoreState())
 
-setVehicleIconMode(getSavedVehicleIconMode() || 'vehicle')
+setVehicleIconMode(getSavedVehicleIconMode() || DEFAULT_VEHICLE_ICON_MODE)
 
 setMarkerManagerMap(map)
 
@@ -1066,17 +1070,15 @@ initAppThemeControls()
 
 const toggleVehicleIconsButton = getDomRefs().toggleVehicleIcons
 if (toggleVehicleIconsButton) {
-  const getVehicleIconToggleLabel = () =>
-    getVehicleIconMode() === 'vehicle'
-      ? 'Use Direction Arrows'
-      : 'Use Vehicle Icons'
+  const refreshVehicleIconToggle = () =>
+    setVehicleIconToggle(getUiStoreState(), getVehicleIconMode())
 
-  setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
+  refreshVehicleIconToggle()
   toggleVehicleIconsButton.addEventListener('click', () => {
-    const nextMode = getVehicleIconMode() === 'vehicle' ? 'triangle' : 'vehicle'
+    const nextMode = nextVehicleIconMode(getVehicleIconMode())
     setVehicleIconMode(nextMode)
     saveVehicleIconMode(nextMode)
-    setVehicleIconToggleLabel(getUiStoreState(), getVehicleIconToggleLabel())
+    refreshVehicleIconToggle()
     updateMarkers(latestFeatures)
   })
 }

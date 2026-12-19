@@ -290,6 +290,8 @@ describe('app chrome bindings', () => {
     expect(html).toContain('data-dialog-key="displayOpen"')
     expect(html).toContain('id="display-modal-close"')
     expect(html).toContain('id="toggle-map-style"')
+    expect(html).toContain('id="toggle-vehicle-icons"')
+    expect(html).toContain('$store.ui.vehicleIconToggleText')
     expect(html).toContain('id="use-openstreetmap"')
     expect(html).toContain('id="use-hybrid"')
     expect(html).toContain('id="use-outdoor"')

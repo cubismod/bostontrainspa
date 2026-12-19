@@ -2879,6 +2879,91 @@ body:has(.app-policy-page) {
   z-index: 2;
 }
 
+.vehicle-rounded-icon {
+  background: transparent;
+  border: 0;
+}
+
+.vehicle-rounded-icon__shape {
+  display: block;
+  position: relative;
+  width: 70%;
+  height: 100%;
+  margin: 0 auto;
+  transform: rotate(var(--vehicle-icon-bearing, 0deg));
+  transform-origin: center;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.65));
+}
+
+.vehicle-rounded-icon__shape::before,
+.vehicle-rounded-icon__shape::after,
+.vehicle-rounded-icon__fill {
+  position: absolute;
+  display: block;
+  content: '';
+  /* Percentages keep the nose round at every inset layer; oversized px radii get scaled down. */
+  border-radius: 50% 50% 0 0 / 50% 50% 0 0;
+}
+
+.vehicle-rounded-icon__shape::before {
+  inset: 0;
+  background-color: #ffffff;
+  z-index: 0;
+}
+
+.vehicle-rounded-icon--pride .vehicle-rounded-icon__shape::before {
+  background: conic-gradient(
+    #e40303,
+    #ff8c00,
+    #ffed00,
+    #008026,
+    #24408e,
+    #732982,
+    #e40303
+  );
+}
+
+.vehicle-rounded-icon--holiday .vehicle-rounded-icon__shape::before {
+  inset: -2px;
+  background-color: var(--holiday-night);
+}
+
+.vehicle-rounded-icon__shape > .holiday-marker-lights {
+  inset: -3px;
+}
+
+.vehicle-rounded-icon__shape > .holiday-marker-lights::before {
+  background-image:
+    var(--holiday-bulb-amber), var(--holiday-bulb-green),
+    var(--holiday-bulb-cyan), var(--holiday-bulb-cyan);
+  background-position:
+    top,
+    96% 74%,
+    20% 96%,
+    20% 32%;
+}
+
+.vehicle-rounded-icon__shape > .holiday-marker-lights::after {
+  background-image:
+    var(--holiday-bulb-red), var(--holiday-bulb-red), var(--holiday-bulb-blue);
+  background-position:
+    80% 32%,
+    80% 96%,
+    4% 74%;
+}
+
+.vehicle-rounded-icon__shape::after {
+  inset: 2px;
+  background-color: #111827;
+  z-index: 1;
+}
+
+.vehicle-rounded-icon__fill {
+  inset: 4px;
+  background-color: var(--vehicle-icon-color, #3e2426);
+  z-index: 2;
+}
+
 /* ===== Third-party hooks: Leaflet control overrides ===== */
 #map .leaflet-control-attribution {
   max-width: calc(
