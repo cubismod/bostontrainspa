@@ -476,12 +476,15 @@ describe('app chrome bindings', () => {
     expect(linkRule).toContain('var(--app-theme-color)')
   })
 
-  it('lets the desktop alerts dialog use nearly the full viewport height', () => {
+  it('lets every dialog use nearly the full viewport height on roomy screens', () => {
     const styles = readStyles()
-    const desktopRule = styles.match(
-      /@media\s*\(min-width:\s*768px\)\s*\{\s*#alerts-modal\s*>\s*\[role='document'\]\s*\{([^}]*)\}/
+    const roomyRule = styles.match(
+      /@media\s*\(min-width:\s*480px\)\s*\{\s*\.app-modal\s*>\s*\[role='document'\]\s*\{([^}]*)\}/
     )?.[1]
 
-    expect(desktopRule).toMatch(/max-height:\s*min\(92dvh,\s*100%\)/)
+    expect(roomyRule).toMatch(/max-height:\s*min\(92dvh,\s*100%\)/)
+    expect(styles).not.toMatch(
+      /@media\s*\(min-width:\s*768px\)\s*\{\s*#alerts-modal\s*>/
+    )
   })
 })

@@ -3376,12 +3376,6 @@ body:has(.app-policy-page) {
   display: none;
 }
 
-@media (min-width: 768px) {
-  #alerts-modal > [role='document'] {
-    max-height: min(92dvh, 100%);
-  }
-}
-
 @media (max-width: 767px) {
   .app-modal--sheet {
     padding: max(1rem, env(safe-area-inset-top)) 0 0;
@@ -3407,6 +3401,14 @@ body:has(.app-policy-page) {
     padding: 1.25rem max(1.25rem, env(safe-area-inset-right))
       max(1.25rem, env(safe-area-inset-bottom))
       max(1.25rem, env(safe-area-inset-left));
+  }
+}
+
+/* Tall-enough screens can give every dialog the room its content needs. Below
+   this width the compact mobile caps still apply, including for sheets. */
+@media (min-width: 480px) {
+  .app-modal > [role='document'] {
+    max-height: min(92dvh, 100%);
   }
 }
 
