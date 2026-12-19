@@ -2,6 +2,11 @@ import type { VehicleFeature } from './types'
 import { applyDelta, isDeltaResponse } from './vehicle-delta'
 import { retainLastStop } from './vehicle-stop'
 
+const SSE_THROTTLE_MS = 250
+const INITIAL_RECONNECT_MS = 1000
+const MAX_RECONNECT_MS = 30000
+const MAX_RECONNECT_ATTEMPTS = 8
+
 type SnapshotPayload = {
   type?: string
   features?: VehicleFeature[] | Record<string, VehicleFeature>
@@ -43,12 +48,12 @@ export function createVehicleSSE(
 ): VehicleSSE {
   let vehicleEventSource: EventSource | null = null
   let sseReconnectTimer: number | null = null
-  let sseBackoffMs = 1000
+  let sseBackoffMs = INITIAL_RECONNECT_MS
+  let sseReconnectAttempts = 0
   const vehicleStateMap: Map<string, VehicleFeature> = new Map()
 
   const pendingSSEQueue: string[] = []
   let sseThrottleTimer: number | null = null
-  const SSE_THROTTLE_MS = 250
   let tabHidden = false
 
   /**
@@ -177,7 +182,12 @@ export function createVehicleSSE(
     }
   }
 
-  function stopVehicleSSE(): void {
+  /**
+   * Closes the socket and drops queued work without discarding the vehicle
+   * state, so deltas after a reconnect still reconcile against the last
+   * snapshot. Never emits an empty frame to the UI.
+   */
+  function disposeEventSource(): void {
     if (vehicleEventSource) {
       vehicleEventSource.close()
       vehicleEventSource = null
@@ -191,21 +201,37 @@ export function createVehicleSSE(
       sseThrottleTimer = null
     }
     pendingSSEQueue.length = 0
-    vehicleStateMap.clear()
     callbacks.onStatusChange('offline')
   }
 
+  /** Explicit teardown: drops the accumulated state along with the socket. */
+  function stopVehicleSSE(): void {
+    disposeEventSource()
+    vehicleStateMap.clear()
+    sseBackoffMs = INITIAL_RECONNECT_MS
+    sseReconnectAttempts = 0
+  }
+
   /**
-   * Schedules a reconnect attempt with capped exponential backoff.
+   * Schedules a reconnect with capped exponential backoff, jitter, and a
+   * limit on consecutive failures. The last vehicle snapshot stays on screen
+   * even when retries are exhausted.
    */
   function scheduleSSEReconnect(): void {
     if (sseReconnectTimer) return
-    const delay = Math.min(sseBackoffMs, 30000)
+    if (sseReconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+      console.warn(
+        'SSE reconnect attempts exhausted; keeping the last vehicle snapshot'
+      )
+      return
+    }
+    const capped = Math.min(sseBackoffMs, MAX_RECONNECT_MS)
+    const delay = Math.round(capped * (0.5 + Math.random() * 0.5))
     sseReconnectTimer = window.setTimeout(() => {
       sseReconnectTimer = null
       startVehicleSSE()
     }, delay)
-    sseBackoffMs *= 2
+    sseBackoffMs = Math.min(sseBackoffMs * 2, MAX_RECONNECT_MS)
   }
 
   function startVehicleSSE(): boolean {
@@ -217,7 +243,8 @@ export function createVehicleSSE(
       vehicleEventSource = new EventSource(url)
 
       vehicleEventSource.onopen = () => {
-        sseBackoffMs = 1000
+        sseReconnectAttempts = 0
+        sseBackoffMs = INITIAL_RECONNECT_MS
         callbacks.onStatusChange('streaming')
       }
 
@@ -233,19 +260,27 @@ export function createVehicleSSE(
       })
 
       vehicleEventSource.onerror = () => {
-        stopVehicleSSE()
+        sseReconnectAttempts += 1
+        disposeEventSource()
         scheduleSSEReconnect()
       }
 
       return true
     } catch (_e) {
-      stopVehicleSSE()
+      disposeEventSource()
       return false
     }
   }
 
+  /** Explicit starts reset backoff state; reconnect timers call the inner fn. */
+  function start(): boolean {
+    sseBackoffMs = INITIAL_RECONNECT_MS
+    sseReconnectAttempts = 0
+    return startVehicleSSE()
+  }
+
   return {
-    start: startVehicleSSE,
+    start,
     stop: stopVehicleSSE,
     handleVisibilityChange
   }
