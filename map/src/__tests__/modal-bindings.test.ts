@@ -125,6 +125,33 @@ describe('app chrome bindings', () => {
     }
   })
 
+  it('shows the Palestine statement and its links in the info modal', () => {
+    const page = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const section = page.querySelector<HTMLElement>('#info-palestine')!
+    const heading = page.getElementById('info-palestine-title')
+
+    expect(section.getAttribute('aria-labelledby')).toBe('info-palestine-title')
+    expect(heading?.tagName).toBe('H3')
+    expect(heading?.textContent?.trim()).toBe('Palestine')
+    expect(section.textContent).toContain(
+      'This is not a war, this is a genocide. Free Palestine.'
+    )
+    expect(
+      [...section.querySelectorAll('a')].map((link) =>
+        link.getAttribute('href')
+      )
+    ).toEqual([
+      'https://www.pcrf.net/',
+      'https://www.1for3.org/',
+      'https://womeninhebron.com/',
+      'https://en.wikipedia.org/wiki/Gaza_genocide?wprov=sfti1#'
+    ])
+    for (const link of section.querySelectorAll('a')) {
+      expect(link.getAttribute('target')).toBe('_blank')
+      expect(link.getAttribute('rel')).toBe('noreferrer')
+    }
+  })
+
   it('dims via a non-top-layer scrim that extends into the iOS safe area', () => {
     const styles = readStyles()
 
