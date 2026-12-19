@@ -221,6 +221,62 @@ describe('createIconForFeature caching', () => {
     )
   })
 
+  it('creates route-colored rounded rectangles using vehicle bearing', () => {
+    setVehicleIconMode('rounded')
+    const feature = createTestFeature({ bearing: 135 })
+
+    const icon = createIconForFeature(feature) as L.DivIcon
+
+    expect(getVehicleIconMode()).toBe('rounded')
+    expect(icon.options.className).toBe('vehicle-rounded-icon')
+    expect(String(icon.options.html)).toContain(
+      'class="vehicle-rounded-icon__shape"'
+    )
+    expect(String(icon.options.html)).toContain(
+      'class="vehicle-rounded-icon__fill"'
+    )
+    expect(String(icon.options.html)).toContain('--vehicle-icon-color: #FA2D27')
+    expect(String(icon.options.html)).toContain(
+      '--vehicle-icon-bearing: 135deg'
+    )
+  })
+
+  it('compensates rounded bearings that point opposite the next stop', () => {
+    setVehicleIconMode('rounded')
+    const feature = createTestFeature({
+      bearing: 270,
+      'stop-coordinates': [-71.0499, 42.3601]
+    })
+
+    const icon = createIconForFeature(feature) as L.DivIcon
+
+    expect(String(icon.options.html)).toContain('--vehicle-icon-bearing: 90deg')
+  })
+
+  it('aligns rounded rectangles to route geometry when no bearing is present', () => {
+    setVehicleIconMode('rounded')
+    const group = getShapesLayerGroupForRoute('Green-B')
+    const shape = L.polyline([
+      [42.36, -71.0605],
+      [42.36, -71.0585]
+    ]).addTo(group)
+    const feature: VehicleFeature = {
+      ...createTestFeature({ route: 'Green-B', bearing: undefined }),
+      geometry: {
+        type: 'Point',
+        coordinates: [-71.0599, 42.36]
+      }
+    }
+
+    try {
+      const state = getVehicleRenderState(feature, L.latLng(42.36, -71.0599))
+
+      expect(state.feature.properties.bearing).toBeCloseTo(90, 0)
+    } finally {
+      shape.remove()
+    }
+  })
+
   it('detects Pride vehicles from carriage ids', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-06-15T12:00:00-04:00'))
@@ -514,6 +570,33 @@ describe('createIconForFeature caching', () => {
     )
   })
 
+  it('adds campaign classes and lights to matching rounded icons', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-06-15T12:00:00-04:00'))
+      setVehicleIconMode('rounded')
+      const prideIcon = createIconForFeature(
+        createTestFeature({ bearing: 135, carriages: ['3706'] })
+      ) as L.DivIcon
+      expect(prideIcon.options.className).toBe(
+        'vehicle-rounded-icon vehicle-rounded-icon--pride'
+      )
+
+      vi.setSystemTime(new Date('2026-12-31T16:00:00-05:00'))
+      const holidayIcon = createIconForFeature(
+        createTestFeature({ bearing: 135, carriages: ['3875', '3704'] })
+      ) as L.DivIcon
+      expect(holidayIcon.options.className).toBe(
+        'vehicle-rounded-icon vehicle-rounded-icon--holiday'
+      )
+      expect(String(holidayIcon.options.html)).toContain(
+        'class="holiday-marker-lights" aria-hidden="true"'
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps explicit vehicle bearings instead of replacing them with route geometry', () => {
     const feature = createTestFeature({ bearing: 180 })
 
@@ -554,6 +637,19 @@ describe('createIconForFeature caching', () => {
       expect(String(icon.options.html)).toContain(
         '--vehicle-icon-bearing: 135deg'
       )
+    })
+
+    it('also quantizes rounded rectangle bearings', () => {
+      setVehicleIconMode('rounded')
+      const feature1 = createTestFeature({ bearing: 133 })
+      const feature2 = createTestFeature({ bearing: 137 })
+
+      expect(createIconForFeature(feature1)).toBe(
+        createIconForFeature(feature2)
+      )
+      expect(
+        String((createIconForFeature(feature1) as L.DivIcon).options.html)
+      ).toContain('--vehicle-icon-bearing: 135deg')
     })
 
     it('preserves existing 5-degree-boundary bearings unchanged', () => {

@@ -12,6 +12,7 @@ import {
   setRandomTrackingState,
   setSseState,
   setTrackingDisplayState,
+  setVehicleIconToggle,
   setVehicleIconToggleLabel
 } from '../ui-store'
 
@@ -119,5 +120,25 @@ describe('ui store update guards', () => {
     expect(state.randomTrackingActive).toBe(true)
     expect(state.randomTrackingToggleLabel).toBe('Random On')
     expect(state.appTheme.activeLabel).toBe('Bus')
+  })
+
+  it('reports the next vehicle icon style in the toggle', () => {
+    const state = createUiStoreState()
+
+    expect(state.vehicleIconToggleLabel).toBe('Use Direction Arrows')
+    expect(state.vehicleIconToggleText).toBe('Arrows')
+
+    expect(setVehicleIconToggle(state, 'triangle')).toBe(true)
+    expect(state.vehicleIconToggleLabel).toBe('Use Rounded Rectangles')
+    expect(state.vehicleIconToggleText).toBe('Rounded')
+
+    expect(setVehicleIconToggle(state, 'rounded')).toBe(true)
+    expect(state.vehicleIconToggleLabel).toBe('Use Vehicle Icons')
+    expect(state.vehicleIconToggleText).toBe('Icons')
+
+    expect(setVehicleIconToggle(state, 'vehicle')).toBe(true)
+    expect(state.vehicleIconToggleLabel).toBe('Use Direction Arrows')
+    expect(state.vehicleIconToggleText).toBe('Arrows')
+    expect(setVehicleIconToggle(state, 'vehicle')).toBe(false)
   })
 })

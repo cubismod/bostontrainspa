@@ -89,6 +89,10 @@ describe('map preferences cookie helpers', () => {
     saveVehicleIconMode('vehicle')
     expect(document.cookie).toContain('vehicle-icon-mode=vehicle')
     expect(getSavedVehicleIconMode()).toBe('vehicle')
+
+    saveVehicleIconMode('rounded')
+    expect(document.cookie).toContain('vehicle-icon-mode=rounded')
+    expect(getSavedVehicleIconMode()).toBe('rounded')
   })
 
   it('reads and writes clustering cookies', () => {

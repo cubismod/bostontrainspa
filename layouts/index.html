@@ -702,7 +702,8 @@
                     Vehicle icons
                   </p>
                   <p class="mt-1 text-xs leading-5 text-slate-400">
-                    Choose between standard icons and directional arrows.
+                    Choose between standard icons, directional arrows, and
+                    rounded rectangles.
                   </p>
                 </div>
                 <button
@@ -712,10 +713,7 @@
                   :title="$store.ui.vehicleIconToggleLabel"
                   type="button"
                 >
-                  <span
-                    x-text="$store.ui.vehicleIconToggleLabel === 'Use Vehicle Icons' ? 'Arrows' : 'Icons'"
-                    >Icons</span
-                  >
+                  <span x-text="$store.ui.vehicleIconToggleText">Arrows</span>
                 </button>
               </div>
 

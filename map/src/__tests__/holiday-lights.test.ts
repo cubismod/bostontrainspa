@@ -67,6 +67,16 @@ describe('holiday light outlines', () => {
         '.vehicle-triangle-icon__shape > .holiday-marker-lights::after'
       )
     ).toContain('background-image')
+    expect(
+      declarations(
+        '.vehicle-rounded-icon__shape > .holiday-marker-lights::before'
+      )
+    ).toContain('background-image')
+    expect(
+      declarations(
+        '.vehicle-rounded-icon__shape > .holiday-marker-lights::after'
+      )
+    ).toContain('background-image')
   })
 
   it('keeps high-contrast outlines free of twinkling bulbs', () => {

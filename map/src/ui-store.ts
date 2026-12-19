@@ -11,6 +11,12 @@ import {
 } from './alerts'
 import { getRouteDisplayName } from './utils'
 import type { A11yOptionState } from './accessibility'
+import {
+  DEFAULT_VEHICLE_ICON_MODE,
+  type VehicleIconMode,
+  vehicleIconToggleLabelFor,
+  vehicleIconToggleTextFor
+} from './vehicle-icon-mode'
 
 export type SseState = 'streaming' | 'connecting' | 'offline'
 
@@ -152,6 +158,7 @@ export interface UiStoreState {
   mapLoadingLabel: string
   mapStyleToggleLabel: string
   vehicleIconToggleLabel: string
+  vehicleIconToggleText: string
   stopsEnabled: boolean
   stopsStatus: string
   clusteringToggleLabel: string
@@ -389,7 +396,10 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingOverlayVisible: true,
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
-    vehicleIconToggleLabel: 'Use Direction Arrows',
+    vehicleIconToggleLabel: vehicleIconToggleLabelFor(
+      DEFAULT_VEHICLE_ICON_MODE
+    ),
+    vehicleIconToggleText: vehicleIconToggleTextFor(DEFAULT_VEHICLE_ICON_MODE),
     stopsEnabled: false,
     stopsStatus: '',
     clusteringToggleLabel: 'Disable Clustering',
@@ -572,6 +582,31 @@ export function setVehicleIconToggleLabel(
   if (state.vehicleIconToggleLabel === label) return false
   state.vehicleIconToggleLabel = label
   return true
+}
+
+export function setVehicleIconToggleText(
+  state: UiStoreState,
+  text: string
+): boolean {
+  if (state.vehicleIconToggleText === text) return false
+  state.vehicleIconToggleText = text
+  return true
+}
+
+/** Keep the button's accessible label and visible style name in step with the mode. */
+export function setVehicleIconToggle(
+  state: UiStoreState,
+  mode: VehicleIconMode
+): boolean {
+  const labelChanged = setVehicleIconToggleLabel(
+    state,
+    vehicleIconToggleLabelFor(mode)
+  )
+  const textChanged = setVehicleIconToggleText(
+    state,
+    vehicleIconToggleTextFor(mode)
+  )
+  return labelChanged || textChanged
 }
 
 export function setClusteringToggleLabel(

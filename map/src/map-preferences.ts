@@ -1,4 +1,5 @@
 import { getCookie, setCookie } from './utils'
+import type { VehicleIconMode } from './vehicle-icon-mode'
 import {
   isAppThemePresetKey,
   normalizeHexColor,
@@ -8,7 +9,7 @@ import {
 export type MapStylePreference =
   'basic' | 'streets' | 'hybrid' | 'outdoor' | 'openstreetmap'
 type ColorModePreference = 'light' | 'dark'
-type VehicleIconPreference = 'vehicle' | 'triangle'
+type VehicleIconPreference = VehicleIconMode
 type ClusteringPreference = 'enabled' | 'disabled'
 type BetaPreference = 'true' | 'false'
 type AppThemePreference =
@@ -55,7 +56,7 @@ export function saveColorMode(mode: ColorModePreference): void {
 
 export function getSavedVehicleIconMode(): VehicleIconPreference | null {
   const value = getCookie(VEHICLE_ICON_COOKIE)
-  if (value === 'vehicle' || value === 'triangle') {
+  if (value === 'vehicle' || value === 'triangle' || value === 'rounded') {
     return value
   }
   return null
