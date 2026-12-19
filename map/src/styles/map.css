@@ -2531,6 +2531,16 @@ body:has(.app-policy-page) {
   margin: 0;
 }
 
+@keyframes holiday-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
 .holiday-emblem {
   --holiday-emblem-size: 1.25rem;
   display: inline-grid;
@@ -2746,17 +2756,40 @@ body:has(.app-policy-page) {
   pointer-events: none;
 }
 
+.holiday-marker-lights::before,
+.holiday-marker-lights::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  animation: holiday-twinkle 1.5s ease-in-out infinite;
+}
+
+.holiday-marker-lights::after {
+  animation-delay: -0.75s;
+}
+
 .vehicle-holiday-icon__ring > .holiday-marker-lights {
   inset: -5px;
-  background:
-    var(--holiday-bulb-amber) top / 6px 6px no-repeat,
-    var(--holiday-bulb-red) 85% 15% / 6px 6px no-repeat,
-    var(--holiday-bulb-green) right / 6px 6px no-repeat,
-    var(--holiday-bulb-blue) 85% 85% / 6px 6px no-repeat,
-    var(--holiday-bulb-red) bottom / 6px 6px no-repeat,
-    var(--holiday-bulb-cyan) 15% 85% / 6px 6px no-repeat,
-    var(--holiday-bulb-blue) left / 6px 6px no-repeat,
-    var(--holiday-bulb-cyan) 15% 15% / 6px 6px no-repeat;
+}
+
+.vehicle-holiday-icon__ring > .holiday-marker-lights::before {
+  background-image:
+    var(--holiday-bulb-amber), var(--holiday-bulb-green),
+    var(--holiday-bulb-red), var(--holiday-bulb-blue);
+  background-position: top, right, bottom, left;
+}
+
+.vehicle-holiday-icon__ring > .holiday-marker-lights::after {
+  background-image:
+    var(--holiday-bulb-red), var(--holiday-bulb-blue), var(--holiday-bulb-cyan),
+    var(--holiday-bulb-cyan);
+  background-position:
+    85% 15%,
+    85% 85%,
+    15% 85%,
+    15% 15%;
 }
 
 .vehicle-holiday-icon__image {
@@ -2810,16 +2843,28 @@ body:has(.app-policy-page) {
 }
 
 .vehicle-triangle-icon__shape > .holiday-marker-lights {
-  inset: -2px;
   /* Follow the tip, sloping edges, and tail of the rotating arrow. */
-  background:
-    var(--holiday-bulb-amber) top / 6px 6px no-repeat,
-    var(--holiday-bulb-red) 73% 36% / 6px 6px no-repeat,
-    var(--holiday-bulb-green) 96% 75% / 6px 6px no-repeat,
-    var(--holiday-bulb-red) 76% 98% / 6px 6px no-repeat,
-    var(--holiday-bulb-cyan) 24% 98% / 6px 6px no-repeat,
-    var(--holiday-bulb-blue) 4% 75% / 6px 6px no-repeat,
-    var(--holiday-bulb-cyan) 27% 36% / 6px 6px no-repeat;
+  inset: -2px;
+}
+
+.vehicle-triangle-icon__shape > .holiday-marker-lights::before {
+  background-image:
+    var(--holiday-bulb-amber), var(--holiday-bulb-green),
+    var(--holiday-bulb-cyan), var(--holiday-bulb-cyan);
+  background-position:
+    top,
+    96% 75%,
+    24% 98%,
+    27% 36%;
+}
+
+.vehicle-triangle-icon__shape > .holiday-marker-lights::after {
+  background-image:
+    var(--holiday-bulb-red), var(--holiday-bulb-red), var(--holiday-bulb-blue);
+  background-position:
+    73% 36%,
+    76% 98%,
+    4% 75%;
 }
 
 .vehicle-triangle-icon__shape::after {
@@ -3015,11 +3060,13 @@ body:has(.app-policy-page) {
     var(--holiday-bulb-amber) left 88%;
   background-size: var(--holiday-frame-bulb-size) var(--holiday-frame-bulb-size);
   background-repeat: no-repeat;
+  animation: holiday-twinkle 1.5s ease-in-out infinite;
 }
 
 #map .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after,
 .counts-holiday-section::after {
   transform: rotate(180deg);
+  animation-delay: -0.75s;
 }
 
 #map .leaflet-popup-tip {
@@ -3601,6 +3648,11 @@ body:has(.app-policy-page) {
 .a11y-high-contrast
   #map
   .leaflet-popup-content-wrapper:has(.popup-content-shell--holiday)::after {
+  display: none;
+}
+
+.a11y-high-contrast .holiday-marker-lights::before,
+.a11y-high-contrast .holiday-marker-lights::after {
   display: none;
 }
 
