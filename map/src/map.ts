@@ -77,7 +77,8 @@ import { createVehicleSSE } from './sse'
 import { getFeaturesArray, getFreshVehicleFeatures } from './vehicle-features'
 import {
   DEFAULT_VEHICLE_ICON_MODE,
-  nextVehicleIconMode
+  VEHICLE_ICON_STYLES,
+  type VehicleIconMode
 } from './vehicle-icon-mode'
 import { initBanner } from './banner'
 import {
@@ -116,7 +117,7 @@ import {
   setCountsPrideVehicles,
   setRandomTrackingState,
   setResumeTrackingMessage,
-  setVehicleIconToggle
+  setVehicleIconSelection
 } from './ui-store'
 import { closeDialog } from './dialogs'
 import { getCookie, return_colors, setCookie } from './utils'
@@ -1068,18 +1069,23 @@ initNearbyModal(
 )
 initAppThemeControls()
 
-const toggleVehicleIconsButton = getDomRefs().toggleVehicleIcons
-if (toggleVehicleIconsButton) {
-  const refreshVehicleIconToggle = () =>
-    setVehicleIconToggle(getUiStoreState(), getVehicleIconMode())
+const vehicleIconRefs = getDomRefs()
+const vehicleIconButtons: Record<VehicleIconMode, HTMLButtonElement | null> = {
+  vehicle: vehicleIconRefs.useVehicleIcons,
+  triangle: vehicleIconRefs.useDirectionArrows,
+  rounded: vehicleIconRefs.useRoundedRectangles
+}
+const selectVehicleIcons = (mode: VehicleIconMode): void => {
+  setVehicleIconMode(mode)
+  saveVehicleIconMode(mode)
+  setVehicleIconSelection(getUiStoreState(), mode)
+  updateMarkers(latestFeatures)
+}
 
-  refreshVehicleIconToggle()
-  toggleVehicleIconsButton.addEventListener('click', () => {
-    const nextMode = nextVehicleIconMode(getVehicleIconMode())
-    setVehicleIconMode(nextMode)
-    saveVehicleIconMode(nextMode)
-    refreshVehicleIconToggle()
-    updateMarkers(latestFeatures)
+setVehicleIconSelection(getUiStoreState(), getVehicleIconMode())
+for (const style of VEHICLE_ICON_STYLES) {
+  vehicleIconButtons[style.mode]?.addEventListener('click', () => {
+    selectVehicleIcons(style.mode)
   })
 }
 

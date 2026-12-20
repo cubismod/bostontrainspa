@@ -20,6 +20,14 @@ function declarations(selector: string): string {
   return css.slice(open + 1, cursor - 1)
 }
 
+describe('vehicle icon selection tiles', () => {
+  it('lays out three tiles using the map style selection grid', () => {
+    expect(declarations('.app-vehicle-icon-styles')).toContain(
+      'grid-template-columns: repeat(3, minmax(0, 1fr))'
+    )
+  })
+})
+
 describe('rounded rectangle vehicle markers', () => {
   it('rotates the shape with the vehicle bearing', () => {
     const shape = declarations('.vehicle-rounded-icon__shape')

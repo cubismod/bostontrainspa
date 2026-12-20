@@ -698,22 +698,70 @@
             <div class="app-settings-list">
               <div class="app-setting-row">
                 <div class="min-w-0">
-                  <p class="text-sm font-medium text-slate-100">
+                  <p
+                    id="vehicle-icons-setting-label"
+                    class="text-sm font-medium text-slate-100"
+                  >
                     Vehicle icons
                   </p>
-                  <p class="mt-1 text-xs leading-5 text-slate-400">
+                  <p
+                    id="vehicle-icons-setting-description"
+                    class="mt-1 text-xs leading-5 text-slate-400"
+                  >
                     Choose between standard icons, directional arrows, and
                     rounded rectangles.
                   </p>
                 </div>
+              </div>
+              <div
+                class="app-map-styles app-vehicle-icon-styles"
+                role="group"
+                aria-labelledby="vehicle-icons-setting-label"
+              >
                 <button
-                  id="toggle-vehicle-icons"
-                  class="app-setting-control"
-                  :aria-label="$store.ui.vehicleIconToggleLabel"
-                  :title="$store.ui.vehicleIconToggleLabel"
+                  id="use-vehicle-icons"
+                  class="app-map-style"
                   type="button"
+                  aria-label="Standard vehicle icons"
+                  title="Standard vehicle icons"
+                  :aria-pressed="($store.ui.vehicleIconMode === 'vehicle').toString()"
                 >
-                  <span x-text="$store.ui.vehicleIconToggleText">Arrows</span>
+                  <span class="material-symbols-rounded" aria-hidden="true"
+                    >directions_subway</span
+                  >
+                  <span class="block text-[10px] font-semibold leading-none"
+                    >Icons</span
+                  >
+                </button>
+                <button
+                  id="use-direction-arrows"
+                  class="app-map-style"
+                  type="button"
+                  aria-label="Directional arrows"
+                  title="Directional arrows"
+                  :aria-pressed="($store.ui.vehicleIconMode === 'triangle').toString()"
+                >
+                  <span class="material-symbols-rounded" aria-hidden="true"
+                    >navigation</span
+                  >
+                  <span class="block text-[10px] font-semibold leading-none"
+                    >Arrows</span
+                  >
+                </button>
+                <button
+                  id="use-rounded-rectangles"
+                  class="app-map-style"
+                  type="button"
+                  aria-label="Rounded rectangles"
+                  title="Rounded rectangles"
+                  :aria-pressed="($store.ui.vehicleIconMode === 'rounded').toString()"
+                >
+                  <span class="material-symbols-rounded" aria-hidden="true"
+                    >crop_landscape</span
+                  >
+                  <span class="block text-[10px] font-semibold leading-none"
+                    >Rounded</span
+                  >
                 </button>
               </div>
 
