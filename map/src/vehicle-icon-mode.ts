@@ -6,35 +6,41 @@ export type HeadingVehicleIconMode = Extract<
 
 export const DEFAULT_VEHICLE_ICON_MODE: VehicleIconMode = 'vehicle'
 
-const VEHICLE_ICON_STYLES = [
-  { mode: 'vehicle', label: 'Use Vehicle Icons', text: 'Icons' },
-  { mode: 'triangle', label: 'Use Direction Arrows', text: 'Arrows' },
-  { mode: 'rounded', label: 'Use Rounded Rectangles', text: 'Rounded' }
-] as const satisfies ReadonlyArray<{
+export interface VehicleIconStyle {
   mode: VehicleIconMode
+  buttonId: string
   label: string
-  text: string
-}>
+  name: string
+  symbol: string
+}
+
+/** Each style is a directly selectable tile, like the map style tiles. */
+export const VEHICLE_ICON_STYLES: readonly VehicleIconStyle[] = [
+  {
+    mode: 'vehicle',
+    buttonId: 'use-vehicle-icons',
+    label: 'Icons',
+    name: 'Standard vehicle icons',
+    symbol: 'directions_subway'
+  },
+  {
+    mode: 'triangle',
+    buttonId: 'use-direction-arrows',
+    label: 'Arrows',
+    name: 'Directional arrows',
+    symbol: 'navigation'
+  },
+  {
+    mode: 'rounded',
+    buttonId: 'use-rounded-rectangles',
+    label: 'Rounded',
+    name: 'Rounded rectangles',
+    symbol: 'crop_landscape'
+  }
+]
 
 export function isVehicleHeadingMode(
   mode: VehicleIconMode
 ): mode is HeadingVehicleIconMode {
   return mode === 'triangle' || mode === 'rounded'
-}
-
-export function nextVehicleIconMode(mode: VehicleIconMode): VehicleIconMode {
-  return nextStyle(mode).mode
-}
-
-function nextStyle(mode: VehicleIconMode) {
-  const index = VEHICLE_ICON_STYLES.findIndex((style) => style.mode === mode)
-  return VEHICLE_ICON_STYLES[(index + 1) % VEHICLE_ICON_STYLES.length]
-}
-
-export function vehicleIconToggleLabelFor(mode: VehicleIconMode): string {
-  return nextStyle(mode).label
-}
-
-export function vehicleIconToggleTextFor(mode: VehicleIconMode): string {
-  return nextStyle(mode).text
 }

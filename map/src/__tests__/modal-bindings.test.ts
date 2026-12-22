@@ -5,7 +5,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import Alpine from 'alpinejs'
 
-import { createUiStoreState } from '../ui-store'
+import { createUiStoreState, setVehicleIconSelection } from '../ui-store'
+import type { VehicleIconMode } from '../vehicle-icon-mode'
 
 const templatePath = resolve(process.cwd(), '../layouts/index.html')
 const stylesPath = resolve(process.cwd(), 'src/styles/map.css')
@@ -290,8 +291,13 @@ describe('app chrome bindings', () => {
     expect(html).toContain('data-dialog-key="displayOpen"')
     expect(html).toContain('id="display-modal-close"')
     expect(html).toContain('id="toggle-map-style"')
-    expect(html).toContain('id="toggle-vehicle-icons"')
-    expect(html).toContain('$store.ui.vehicleIconToggleText')
+    expect(html).toContain('class="app-map-styles app-vehicle-icon-styles"')
+    expect(html).toContain('id="use-vehicle-icons"')
+    expect(html).toContain('id="use-direction-arrows"')
+    expect(html).toContain('id="use-rounded-rectangles"')
+    expect(html).toContain('$store.ui.vehicleIconMode')
+    expect(html).not.toContain('id="toggle-vehicle-icons"')
+    expect(html).not.toContain('$store.ui.vehicleIconToggleText')
     expect(html).toContain('id="use-openstreetmap"')
     expect(html).toContain('id="use-hybrid"')
     expect(html).toContain('id="use-outdoor"')
@@ -303,6 +309,45 @@ describe('app chrome bindings', () => {
     expect(html).toContain('id="toggle-a11y-reduce-transparency"')
     expect(html).not.toContain('display-modal-backdrop')
   })
+
+  for (const [mode, expected] of [
+    ['vehicle', ['true', 'false', 'false']],
+    ['triangle', ['false', 'true', 'false']],
+    ['rounded', ['false', 'false', 'true']]
+  ] as Array<[VehicleIconMode, string[]]>) {
+    it(`marks only the ${mode} icon tile as selected`, async () => {
+      const parsed = new DOMParser().parseFromString(
+        readTemplate(),
+        'text/html'
+      )
+      const root = document.createElement('div')
+      root.setAttribute('x-data', '')
+      root.append(
+        document.importNode(
+          parsed.querySelector('.app-vehicle-icon-styles')!,
+          true
+        )
+      )
+      const state = createUiStoreState()
+      setVehicleIconSelection(state, mode)
+      Alpine.store('ui', state)
+      document.body.append(root)
+
+      try {
+        Alpine.initTree(root)
+        await Alpine.nextTick()
+
+        expect(
+          [...root.querySelectorAll('button')].map((button) =>
+            button.getAttribute('aria-pressed')
+          )
+        ).toEqual(expected)
+      } finally {
+        Alpine.destroyTree(root)
+        root.remove()
+      }
+    })
+  }
 
   it('places shutdowns at the top of the alerts list', () => {
     const document = new DOMParser().parseFromString(

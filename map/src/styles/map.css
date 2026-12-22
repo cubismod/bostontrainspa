@@ -1347,6 +1347,11 @@ body:has(dialog[open]) {
   margin-top: 0.75rem;
 }
 
+.app-vehicle-icon-styles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0;
+}
+
 .app-map-style {
   display: flex;
   flex-direction: column;

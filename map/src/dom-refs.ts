@@ -13,7 +13,9 @@ interface DomRefs {
   useOpenStreetMap: HTMLButtonElement | null
   useHybrid: HTMLButtonElement | null
   useOutdoor: HTMLButtonElement | null
-  toggleVehicleIcons: HTMLButtonElement | null
+  useVehicleIcons: HTMLButtonElement | null
+  useDirectionArrows: HTMLButtonElement | null
+  useRoundedRectangles: HTMLButtonElement | null
   toggleClustering: HTMLButtonElement | null
   toggleBeta: HTMLButtonElement | null
   toggleRandomTracking: HTMLButtonElement | null
@@ -68,8 +70,14 @@ export function getDomRefs(): DomRefs {
     useOutdoor: document.getElementById(
       'use-outdoor'
     ) as HTMLButtonElement | null,
-    toggleVehicleIcons: document.getElementById(
-      'toggle-vehicle-icons'
+    useVehicleIcons: document.getElementById(
+      'use-vehicle-icons'
+    ) as HTMLButtonElement | null,
+    useDirectionArrows: document.getElementById(
+      'use-direction-arrows'
+    ) as HTMLButtonElement | null,
+    useRoundedRectangles: document.getElementById(
+      'use-rounded-rectangles'
     ) as HTMLButtonElement | null,
     toggleClustering: document.getElementById(
       'toggle-clustering'

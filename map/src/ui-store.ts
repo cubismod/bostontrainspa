@@ -13,9 +13,7 @@ import { getRouteDisplayName } from './utils'
 import type { A11yOptionState } from './accessibility'
 import {
   DEFAULT_VEHICLE_ICON_MODE,
-  type VehicleIconMode,
-  vehicleIconToggleLabelFor,
-  vehicleIconToggleTextFor
+  type VehicleIconMode
 } from './vehicle-icon-mode'
 
 export type SseState = 'streaming' | 'connecting' | 'offline'
@@ -157,8 +155,7 @@ export interface UiStoreState {
   mapLoadingOverlayVisible: boolean
   mapLoadingLabel: string
   mapStyleToggleLabel: string
-  vehicleIconToggleLabel: string
-  vehicleIconToggleText: string
+  vehicleIconMode: VehicleIconMode
   stopsEnabled: boolean
   stopsStatus: string
   clusteringToggleLabel: string
@@ -396,10 +393,7 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingOverlayVisible: true,
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
-    vehicleIconToggleLabel: vehicleIconToggleLabelFor(
-      DEFAULT_VEHICLE_ICON_MODE
-    ),
-    vehicleIconToggleText: vehicleIconToggleTextFor(DEFAULT_VEHICLE_ICON_MODE),
+    vehicleIconMode: DEFAULT_VEHICLE_ICON_MODE,
     stopsEnabled: false,
     stopsStatus: '',
     clusteringToggleLabel: 'Disable Clustering',
@@ -575,38 +569,14 @@ export function setMapStyleToggleLabel(
   return true
 }
 
-export function setVehicleIconToggleLabel(
-  state: UiStoreState,
-  label: string
-): boolean {
-  if (state.vehicleIconToggleLabel === label) return false
-  state.vehicleIconToggleLabel = label
-  return true
-}
-
-export function setVehicleIconToggleText(
-  state: UiStoreState,
-  text: string
-): boolean {
-  if (state.vehicleIconToggleText === text) return false
-  state.vehicleIconToggleText = text
-  return true
-}
-
-/** Keep the button's accessible label and visible style name in step with the mode. */
-export function setVehicleIconToggle(
+/** Mark the tile for the selected vehicle icon style in the Display modal. */
+export function setVehicleIconSelection(
   state: UiStoreState,
   mode: VehicleIconMode
 ): boolean {
-  const labelChanged = setVehicleIconToggleLabel(
-    state,
-    vehicleIconToggleLabelFor(mode)
-  )
-  const textChanged = setVehicleIconToggleText(
-    state,
-    vehicleIconToggleTextFor(mode)
-  )
-  return labelChanged || textChanged
+  if (state.vehicleIconMode === mode) return false
+  state.vehicleIconMode = mode
+  return true
 }
 
 export function setClusteringToggleLabel(

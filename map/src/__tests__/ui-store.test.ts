@@ -12,8 +12,7 @@ import {
   setRandomTrackingState,
   setSseState,
   setTrackingDisplayState,
-  setVehicleIconToggle,
-  setVehicleIconToggleLabel
+  setVehicleIconSelection
 } from '../ui-store'
 
 describe('ui store update guards', () => {
@@ -100,7 +99,7 @@ describe('ui store update guards', () => {
 
     setMapLoadingOverlayVisible(state, false)
     setMapStyleToggleLabel(state, 'Switch to Basic')
-    setVehicleIconToggleLabel(state, 'Use Vehicle Icons')
+    setVehicleIconSelection(state, 'rounded')
     setClusteringToggleLabel(state, 'Enable Clustering')
     setRandomTrackingState(state, true)
     setAppThemeDisplayState(state, {
@@ -115,30 +114,27 @@ describe('ui store update guards', () => {
 
     expect(state.mapLoadingOverlayVisible).toBe(false)
     expect(state.mapStyleToggleLabel).toBe('Switch to Basic')
-    expect(state.vehicleIconToggleLabel).toBe('Use Vehicle Icons')
+    expect(state.vehicleIconMode).toBe('rounded')
     expect(state.clusteringToggleLabel).toBe('Enable Clustering')
     expect(state.randomTrackingActive).toBe(true)
     expect(state.randomTrackingToggleLabel).toBe('Random On')
     expect(state.appTheme.activeLabel).toBe('Bus')
   })
 
-  it('reports the next vehicle icon style in the toggle', () => {
+  it('tracks the directly selected vehicle icon style', () => {
     const state = createUiStoreState()
 
-    expect(state.vehicleIconToggleLabel).toBe('Use Direction Arrows')
-    expect(state.vehicleIconToggleText).toBe('Arrows')
+    expect(state.vehicleIconMode).toBe('vehicle')
 
-    expect(setVehicleIconToggle(state, 'triangle')).toBe(true)
-    expect(state.vehicleIconToggleLabel).toBe('Use Rounded Rectangles')
-    expect(state.vehicleIconToggleText).toBe('Rounded')
+    expect(setVehicleIconSelection(state, 'triangle')).toBe(true)
+    expect(state.vehicleIconMode).toBe('triangle')
 
-    expect(setVehicleIconToggle(state, 'rounded')).toBe(true)
-    expect(state.vehicleIconToggleLabel).toBe('Use Vehicle Icons')
-    expect(state.vehicleIconToggleText).toBe('Icons')
+    expect(setVehicleIconSelection(state, 'rounded')).toBe(true)
+    expect(state.vehicleIconMode).toBe('rounded')
 
-    expect(setVehicleIconToggle(state, 'vehicle')).toBe(true)
-    expect(state.vehicleIconToggleLabel).toBe('Use Direction Arrows')
-    expect(state.vehicleIconToggleText).toBe('Arrows')
-    expect(setVehicleIconToggle(state, 'vehicle')).toBe(false)
+    expect(setVehicleIconSelection(state, 'vehicle')).toBe(true)
+    expect(state.vehicleIconMode).toBe('vehicle')
+
+    expect(setVehicleIconSelection(state, 'vehicle')).toBe(false)
   })
 })

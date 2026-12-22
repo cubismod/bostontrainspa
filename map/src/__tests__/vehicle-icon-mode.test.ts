@@ -3,29 +3,38 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_VEHICLE_ICON_MODE,
   isVehicleHeadingMode,
-  nextVehicleIconMode,
-  vehicleIconToggleLabelFor,
-  vehicleIconToggleTextFor
+  VEHICLE_ICON_STYLES
 } from '../vehicle-icon-mode'
 
-describe('vehicle icon mode cycle', () => {
+describe('vehicle icon styles', () => {
   it('starts on standard vehicle icons', () => {
     expect(DEFAULT_VEHICLE_ICON_MODE).toBe('vehicle')
   })
 
-  it('cycles from icons to arrows to rounded rectangles and back', () => {
-    expect(nextVehicleIconMode('vehicle')).toBe('triangle')
-    expect(nextVehicleIconMode('triangle')).toBe('rounded')
-    expect(nextVehicleIconMode('rounded')).toBe('vehicle')
-  })
-
-  it('names the next style in the toggle label and button text', () => {
-    expect(vehicleIconToggleLabelFor('vehicle')).toBe('Use Direction Arrows')
-    expect(vehicleIconToggleTextFor('vehicle')).toBe('Arrows')
-    expect(vehicleIconToggleLabelFor('triangle')).toBe('Use Rounded Rectangles')
-    expect(vehicleIconToggleTextFor('triangle')).toBe('Rounded')
-    expect(vehicleIconToggleLabelFor('rounded')).toBe('Use Vehicle Icons')
-    expect(vehicleIconToggleTextFor('rounded')).toBe('Icons')
+  it('offers each style as a directly selectable tile', () => {
+    expect(VEHICLE_ICON_STYLES).toEqual([
+      {
+        mode: 'vehicle',
+        buttonId: 'use-vehicle-icons',
+        label: 'Icons',
+        name: 'Standard vehicle icons',
+        symbol: 'directions_subway'
+      },
+      {
+        mode: 'triangle',
+        buttonId: 'use-direction-arrows',
+        label: 'Arrows',
+        name: 'Directional arrows',
+        symbol: 'navigation'
+      },
+      {
+        mode: 'rounded',
+        buttonId: 'use-rounded-rectangles',
+        label: 'Rounded',
+        name: 'Rounded rectangles',
+        symbol: 'crop_landscape'
+      }
+    ])
   })
 
   it('treats arrows and rounded rectangles as heading-aware styles', () => {
