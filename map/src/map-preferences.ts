@@ -1,5 +1,6 @@
 import { getCookie, setCookie } from './utils'
 import type { VehicleIconMode } from './vehicle-icon-mode'
+import type { VehicleIconSize } from './vehicle-icon-size'
 import {
   isAppThemePresetKey,
   normalizeHexColor,
@@ -10,6 +11,7 @@ export type MapStylePreference =
   'basic' | 'streets' | 'hybrid' | 'outdoor' | 'openstreetmap'
 type ColorModePreference = 'light' | 'dark'
 type VehicleIconPreference = VehicleIconMode
+type VehicleIconSizePreference = VehicleIconSize
 type ClusteringPreference = 'enabled' | 'disabled'
 type BetaPreference = 'true' | 'false'
 type AppThemePreference =
@@ -18,6 +20,7 @@ type AppThemePreference =
 const MAP_STYLE_COOKIE = 'map-style'
 const COLOR_MODE_COOKIE = 'map-color-mode'
 const VEHICLE_ICON_COOKIE = 'vehicle-icon-mode'
+const VEHICLE_ICON_SIZE_COOKIE = 'vehicle-icon-size'
 const CLUSTERING_COOKIE = 'map-clustering'
 const STOPS_COOKIE = 'map-stops'
 const APP_THEME_COOKIE = 'app-theme'
@@ -64,6 +67,18 @@ export function getSavedVehicleIconMode(): VehicleIconPreference | null {
 
 export function saveVehicleIconMode(mode: VehicleIconPreference): void {
   setCookie(VEHICLE_ICON_COOKIE, mode)
+}
+
+export function getSavedVehicleIconSize(): VehicleIconSizePreference | null {
+  const value = getCookie(VEHICLE_ICON_SIZE_COOKIE)
+  if (value === 'small' || value === 'medium' || value === 'large') {
+    return value
+  }
+  return null
+}
+
+export function saveVehicleIconSize(size: VehicleIconSizePreference): void {
+  setCookie(VEHICLE_ICON_SIZE_COOKIE, size)
 }
 
 export function getSavedClustering(): ClusteringPreference | null {

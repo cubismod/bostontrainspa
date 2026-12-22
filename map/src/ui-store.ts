@@ -15,6 +15,10 @@ import {
   DEFAULT_VEHICLE_ICON_MODE,
   type VehicleIconMode
 } from './vehicle-icon-mode'
+import {
+  DEFAULT_VEHICLE_ICON_SIZE,
+  type VehicleIconSize
+} from './vehicle-icon-size'
 
 export type SseState = 'streaming' | 'connecting' | 'offline'
 
@@ -156,6 +160,7 @@ export interface UiStoreState {
   mapLoadingLabel: string
   mapStyleToggleLabel: string
   vehicleIconMode: VehicleIconMode
+  vehicleIconSize: VehicleIconSize
   stopsEnabled: boolean
   stopsStatus: string
   clusteringToggleLabel: string
@@ -394,6 +399,7 @@ export function createUiStoreState(): UiStoreState {
     mapLoadingLabel: 'Loading map',
     mapStyleToggleLabel: 'Switch to Streets',
     vehicleIconMode: DEFAULT_VEHICLE_ICON_MODE,
+    vehicleIconSize: DEFAULT_VEHICLE_ICON_SIZE,
     stopsEnabled: false,
     stopsStatus: '',
     clusteringToggleLabel: 'Disable Clustering',
@@ -576,6 +582,15 @@ export function setVehicleIconSelection(
 ): boolean {
   if (state.vehicleIconMode === mode) return false
   state.vehicleIconMode = mode
+  return true
+}
+
+export function setVehicleIconSizeSelection(
+  state: UiStoreState,
+  size: VehicleIconSize
+): boolean {
+  if (state.vehicleIconSize === size) return false
+  state.vehicleIconSize = size
   return true
 }
 

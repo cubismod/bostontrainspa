@@ -12,6 +12,7 @@ import {
   PRIDE_VEHICLE_POPUP_DESCRIPTION,
   buildVehiclePopupContent,
   setVehicleIconMode,
+  setVehicleIconSizePreference,
   withRouteAlignedBearing
 } from '../markers'
 import type { VehicleFeature } from '../types'
@@ -19,6 +20,7 @@ import { getShapesLayerGroupForRoute } from '../layer-groups'
 
 beforeEach(() => {
   setVehicleIconMode('vehicle')
+  setVehicleIconSizePreference('large')
   clearIconCache()
 })
 
@@ -238,6 +240,32 @@ describe('createIconForFeature caching', () => {
     expect(String(icon.options.html)).toContain('--vehicle-icon-color: #FA2D27')
     expect(String(icon.options.html)).toContain(
       '--vehicle-icon-bearing: 135deg'
+    )
+  })
+
+  it('scales standard and heading markers by the selected vehicle size', () => {
+    const feature = createTestFeature()
+
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(
+      L.point(28, 28)
+    )
+    setVehicleIconSizePreference('medium')
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(
+      L.point(24, 24)
+    )
+    setVehicleIconSizePreference('small')
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(
+      L.point(20, 20)
+    )
+
+    setVehicleIconMode('triangle')
+    setVehicleIconSizePreference('large')
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(
+      L.point(36, 36)
+    )
+    setVehicleIconSizePreference('small')
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(
+      L.point(25, 25)
     )
   })
 

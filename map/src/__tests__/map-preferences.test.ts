@@ -8,13 +8,15 @@ import {
   getSavedCustomAppThemeColor,
   getSavedMapStyle,
   getSavedVehicleIconMode,
+  getSavedVehicleIconSize,
   saveAppTheme,
   saveBeta,
   saveClustering,
   saveColorMode,
   saveCustomAppThemeColor,
   saveMapStyle,
-  saveVehicleIconMode
+  saveVehicleIconMode,
+  saveVehicleIconSize
 } from '../map-preferences'
 
 describe('map preferences cookie helpers', () => {
@@ -93,6 +95,23 @@ describe('map preferences cookie helpers', () => {
     saveVehicleIconMode('rounded')
     expect(document.cookie).toContain('vehicle-icon-mode=rounded')
     expect(getSavedVehicleIconMode()).toBe('rounded')
+  })
+
+  it('reads and writes vehicle icon size cookies', () => {
+    expect(getSavedVehicleIconSize()).toBeNull()
+
+    document.cookie = 'vehicle-icon-size=huge'
+    expect(getSavedVehicleIconSize()).toBeNull()
+
+    saveVehicleIconSize('small')
+    expect(document.cookie).toContain('vehicle-icon-size=small')
+    expect(getSavedVehicleIconSize()).toBe('small')
+
+    saveVehicleIconSize('medium')
+    expect(getSavedVehicleIconSize()).toBe('medium')
+
+    saveVehicleIconSize('large')
+    expect(getSavedVehicleIconSize()).toBe('large')
   })
 
   it('reads and writes clustering cookies', () => {

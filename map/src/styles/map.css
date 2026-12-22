@@ -1349,7 +1349,26 @@ body:has(dialog[open]) {
 
 .app-vehicle-icon-styles {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 0;
+}
+
+.app-vehicle-size-label {
+  margin-top: 1.5rem;
+}
+
+.app-vehicle-size-styles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.app-vehicle-size-glyph--small {
+  font-size: 18px;
+}
+
+.app-vehicle-size-glyph--medium {
+  font-size: 24px;
+}
+
+.app-vehicle-size-glyph--large {
+  font-size: 30px;
 }
 
 .app-map-style {
@@ -1492,10 +1511,6 @@ body:has(dialog[open]) {
 
 .app-setting-row:last-child {
   padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.app-setting-row.app-vehicle-icons-label {
   border-bottom: 0;
 }
 

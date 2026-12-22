@@ -49,9 +49,11 @@ import {
   getSavedClustering,
   getSavedBeta,
   getSavedVehicleIconMode,
+  getSavedVehicleIconSize,
   saveBeta,
   saveClustering,
-  saveVehicleIconMode
+  saveVehicleIconMode,
+  saveVehicleIconSize
 } from './map-preferences'
 import {
   currentMarkers,
@@ -63,9 +65,11 @@ import {
 } from './marker-manager'
 import {
   getVehicleIconMode,
+  getVehicleIconSizePreference,
   onEachFeature,
   pointToLayer,
   setVehicleIconMode,
+  setVehicleIconSizePreference,
   updateVehicleFeatures
 } from './markers'
 import { initPopupActions } from './popup-actions'
@@ -80,6 +84,11 @@ import {
   VEHICLE_ICON_STYLES,
   type VehicleIconMode
 } from './vehicle-icon-mode'
+import {
+  DEFAULT_VEHICLE_ICON_SIZE,
+  VEHICLE_ICON_SIZE_STYLES,
+  type VehicleIconSize
+} from './vehicle-icon-size'
 import { initBanner } from './banner'
 import {
   clearSavedTrackedVehicleId,
@@ -117,7 +126,8 @@ import {
   setCountsPrideVehicles,
   setRandomTrackingState,
   setResumeTrackingMessage,
-  setVehicleIconSelection
+  setVehicleIconSelection,
+  setVehicleIconSizeSelection
 } from './ui-store'
 import { closeDialog } from './dialogs'
 import { getCookie, return_colors, setCookie } from './utils'
@@ -155,6 +165,9 @@ initUiStore()
 initAccessibilityControls(getUiStoreState())
 
 setVehicleIconMode(getSavedVehicleIconMode() || DEFAULT_VEHICLE_ICON_MODE)
+setVehicleIconSizePreference(
+  getSavedVehicleIconSize() || DEFAULT_VEHICLE_ICON_SIZE
+)
 
 setMarkerManagerMap(map)
 
@@ -1086,6 +1099,25 @@ setVehicleIconSelection(getUiStoreState(), getVehicleIconMode())
 for (const style of VEHICLE_ICON_STYLES) {
   vehicleIconButtons[style.mode]?.addEventListener('click', () => {
     selectVehicleIcons(style.mode)
+  })
+}
+
+const vehicleSizeButtons: Record<VehicleIconSize, HTMLButtonElement | null> = {
+  small: vehicleIconRefs.useSmallVehicles,
+  medium: vehicleIconRefs.useMediumVehicles,
+  large: vehicleIconRefs.useLargeVehicles
+}
+const selectVehicleSize = (size: VehicleIconSize): void => {
+  setVehicleIconSizePreference(size)
+  saveVehicleIconSize(size)
+  setVehicleIconSizeSelection(getUiStoreState(), size)
+  updateMarkers(latestFeatures)
+}
+
+setVehicleIconSizeSelection(getUiStoreState(), getVehicleIconSizePreference())
+for (const style of VEHICLE_ICON_SIZE_STYLES) {
+  vehicleSizeButtons[style.size]?.addEventListener('click', () => {
+    selectVehicleSize(style.size)
   })
 }
 
