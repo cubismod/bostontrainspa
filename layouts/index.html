@@ -820,6 +820,36 @@
               <div class="app-setting-row">
                 <div class="min-w-0">
                   <h3
+                    id="vehicle-zoom-sizing-label"
+                    class="app-modal-section-title"
+                  >
+                    Dynamic zoom sizing
+                  </h3>
+                  <p
+                    id="vehicle-zoom-sizing-description"
+                    class="mt-1 text-xs leading-5 text-slate-400"
+                  >
+                    Scale vehicle icons up or down as you zoom in and out.
+                  </p>
+                </div>
+                <button
+                  id="toggle-vehicle-zoom-sizing"
+                  class="app-setting-control"
+                  type="button"
+                  aria-labelledby="vehicle-zoom-sizing-label"
+                  aria-describedby="vehicle-zoom-sizing-description"
+                  :aria-pressed="$store.ui.dynamicZoomSizing.toString()"
+                >
+                  <span
+                    x-text="$store.ui.dynamicZoomSizing ? 'On' : 'Off'"
+                    >Off</span
+                  >
+                </button>
+              </div>
+
+              <div class="app-setting-row">
+                <div class="min-w-0">
+                  <h3
                     id="stops-setting-label"
                     class="app-modal-section-title"
                   >

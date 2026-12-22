@@ -21,6 +21,7 @@ const MAP_STYLE_COOKIE = 'map-style'
 const COLOR_MODE_COOKIE = 'map-color-mode'
 const VEHICLE_ICON_COOKIE = 'vehicle-icon-mode'
 const VEHICLE_ICON_SIZE_COOKIE = 'vehicle-icon-size'
+const VEHICLE_ZOOM_SIZING_COOKIE = 'vehicle-zoom-sizing'
 const CLUSTERING_COOKIE = 'map-clustering'
 const STOPS_COOKIE = 'map-stops'
 const APP_THEME_COOKIE = 'app-theme'
@@ -79,6 +80,14 @@ export function getSavedVehicleIconSize(): VehicleIconSizePreference | null {
 
 export function saveVehicleIconSize(size: VehicleIconSizePreference): void {
   setCookie(VEHICLE_ICON_SIZE_COOKIE, size)
+}
+
+export function getSavedDynamicZoomSizing(): boolean {
+  return getCookie(VEHICLE_ZOOM_SIZING_COOKIE) === 'enabled'
+}
+
+export function saveDynamicZoomSizing(enabled: boolean): void {
+  setCookie(VEHICLE_ZOOM_SIZING_COOKIE, enabled ? 'enabled' : 'disabled')
 }
 
 export function getSavedClustering(): ClusteringPreference | null {

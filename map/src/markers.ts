@@ -34,8 +34,11 @@ import {
 } from './vehicle-icon-mode'
 import {
   DEFAULT_VEHICLE_ICON_SIZE,
+  DYNAMIC_ICON_BASE_ZOOM,
+  quantizeIconZoom,
   scaleVehicleIconSize,
-  type VehicleIconSize
+  type VehicleIconSize,
+  type ZoomSizingOptions
 } from './vehicle-icon-size'
 import { getVehicleTypeIcon, isCommuterRailRoute } from './route-classification'
 import {
@@ -64,6 +67,8 @@ let cachedAlerts: Alert[] = []
 let alertsLoaded = false
 let vehicleIconMode: VehicleIconMode = DEFAULT_VEHICLE_ICON_MODE
 let vehicleIconSizePreference: VehicleIconSize = DEFAULT_VEHICLE_ICON_SIZE
+let dynamicZoomIconSizingEnabled = false
+let vehicleIconZoom: number = DYNAMIC_ICON_BASE_ZOOM
 
 const iconCache = new Map<string, L.Icon | L.DivIcon>()
 // Extra room for the popup tip and visual gap above the bottom dock.
@@ -122,6 +127,35 @@ export function getVehicleIconSizePreference(): VehicleIconSize {
   return vehicleIconSizePreference
 }
 
+export function setDynamicZoomIconSizing(enabled: boolean): void {
+  if (dynamicZoomIconSizingEnabled === enabled) return
+  dynamicZoomIconSizingEnabled = enabled
+  clearIconCache()
+}
+
+export function getDynamicZoomIconSizing(): boolean {
+  return dynamicZoomIconSizingEnabled
+}
+
+/** Returns whether the quantized zoom bucket changed, so callers can redraw markers. */
+export function setVehicleIconZoom(zoom: number): boolean {
+  const quantized = quantizeIconZoom(zoom)
+  if (vehicleIconZoom === quantized) return false
+  vehicleIconZoom = quantized
+  if (dynamicZoomIconSizingEnabled) clearIconCache()
+  return true
+}
+
+export function getVehicleIconZoom(): number {
+  return vehicleIconZoom
+}
+
+function getZoomSizingOptions(): ZoomSizingOptions | undefined {
+  return dynamicZoomIconSizingEnabled
+    ? { enabled: true, zoom: vehicleIconZoom }
+    : undefined
+}
+
 function getIconCacheKey(
   markerSymbol?: string,
   markerColor?: string,
@@ -139,7 +173,7 @@ function getIconCacheKey(
   ) {
     bearingKey = String(quantizeBearing(bearing))
   }
-  return `${vehicleIconMode}|${vehicleIconSizePreference}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}|${isPrideVehicle ? 'pride' : ''}|${isHolidayVehicle ? 'holiday' : ''}`
+  return `${vehicleIconMode}|${vehicleIconSizePreference}|${dynamicZoomIconSizingEnabled ? vehicleIconZoom : 'off'}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}|${isPrideVehicle ? 'pride' : ''}|${isHolidayVehicle ? 'holiday' : ''}`
 }
 
 function getVehicleIconSize(feature: VehicleFeature): number {
@@ -429,7 +463,8 @@ function createHeadingIcon(
 ): L.DivIcon {
   const iconSize = scaleVehicleIconSize(
     Math.max(getVehicleIconSize(feature) + 8, 34),
-    vehicleIconSizePreference
+    vehicleIconSizePreference,
+    getZoomSizingOptions()
   )
   const color = getVehicleLineColor(feature)
   const bearing = quantizeBearing(getVehicleBearing(feature))
@@ -617,7 +652,8 @@ function createVehicleIcon(
 ): L.Icon | L.DivIcon {
   const icon_size = scaleVehicleIconSize(
     getVehicleIconSize(feature),
-    vehicleIconSizePreference
+    vehicleIconSizePreference,
+    getZoomSizingOptions()
   )
   let icon = 'bus-yellow'
   icon = getIconName(feature.properties)

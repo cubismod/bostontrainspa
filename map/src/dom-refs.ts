@@ -19,6 +19,7 @@ interface DomRefs {
   useSmallVehicles: HTMLButtonElement | null
   useMediumVehicles: HTMLButtonElement | null
   useLargeVehicles: HTMLButtonElement | null
+  toggleVehicleZoomSizing: HTMLButtonElement | null
   toggleClustering: HTMLButtonElement | null
   toggleBeta: HTMLButtonElement | null
   toggleRandomTracking: HTMLButtonElement | null
@@ -90,6 +91,9 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     useLargeVehicles: document.getElementById(
       'use-large-vehicles'
+    ) as HTMLButtonElement | null,
+    toggleVehicleZoomSizing: document.getElementById(
+      'toggle-vehicle-zoom-sizing'
     ) as HTMLButtonElement | null,
     toggleClustering: document.getElementById(
       'toggle-clustering'

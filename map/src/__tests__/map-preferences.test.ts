@@ -6,6 +6,7 @@ import {
   getSavedClustering,
   getSavedColorMode,
   getSavedCustomAppThemeColor,
+  getSavedDynamicZoomSizing,
   getSavedMapStyle,
   getSavedVehicleIconMode,
   getSavedVehicleIconSize,
@@ -14,6 +15,7 @@ import {
   saveClustering,
   saveColorMode,
   saveCustomAppThemeColor,
+  saveDynamicZoomSizing,
   saveMapStyle,
   saveVehicleIconMode,
   saveVehicleIconSize
@@ -111,7 +113,23 @@ describe('map preferences cookie helpers', () => {
     expect(getSavedVehicleIconSize()).toBe('medium')
 
     saveVehicleIconSize('large')
+    expect(document.cookie).toContain('vehicle-icon-size=large')
     expect(getSavedVehicleIconSize()).toBe('large')
+  })
+
+  it('reads and writes dynamic zoom sizing cookies', () => {
+    expect(getSavedDynamicZoomSizing()).toBe(false)
+
+    document.cookie = 'vehicle-zoom-sizing=invalid'
+    expect(getSavedDynamicZoomSizing()).toBe(false)
+
+    saveDynamicZoomSizing(true)
+    expect(document.cookie).toContain('vehicle-zoom-sizing=enabled')
+    expect(getSavedDynamicZoomSizing()).toBe(true)
+
+    saveDynamicZoomSizing(false)
+    expect(document.cookie).toContain('vehicle-zoom-sizing=disabled')
+    expect(getSavedDynamicZoomSizing()).toBe(false)
   })
 
   it('reads and writes clustering cookies', () => {

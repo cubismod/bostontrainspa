@@ -161,6 +161,7 @@ export interface UiStoreState {
   mapStyleToggleLabel: string
   vehicleIconMode: VehicleIconMode
   vehicleIconSize: VehicleIconSize
+  dynamicZoomSizing: boolean
   stopsEnabled: boolean
   stopsStatus: string
   clusteringToggleLabel: string
@@ -400,6 +401,7 @@ export function createUiStoreState(): UiStoreState {
     mapStyleToggleLabel: 'Switch to Streets',
     vehicleIconMode: DEFAULT_VEHICLE_ICON_MODE,
     vehicleIconSize: DEFAULT_VEHICLE_ICON_SIZE,
+    dynamicZoomSizing: false,
     stopsEnabled: false,
     stopsStatus: '',
     clusteringToggleLabel: 'Disable Clustering',
@@ -591,6 +593,15 @@ export function setVehicleIconSizeSelection(
 ): boolean {
   if (state.vehicleIconSize === size) return false
   state.vehicleIconSize = size
+  return true
+}
+
+export function setDynamicZoomSizingSelection(
+  state: UiStoreState,
+  enabled: boolean
+): boolean {
+  if (state.dynamicZoomSizing === enabled) return false
+  state.dynamicZoomSizing = enabled
   return true
 }
 

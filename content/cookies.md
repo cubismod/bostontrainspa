@@ -15,6 +15,7 @@ The app may set the following cookies:
 - `map-color-mode`: remembers light or dark map mode.
 - `vehicle-icon-mode`: remembers whether vehicle markers use standard icons, directional arrows, or rounded rectangles.
 - `vehicle-icon-size`: remembers the selected small, medium, or large vehicle marker size.
+- `vehicle-zoom-sizing`: remembers whether vehicle markers scale automatically with map zoom.
 - `map-clustering`: remembers whether vehicle clustering is enabled.
 - `app-theme`: remembers the selected app theme.
 - `app-theme-custom-color`: remembers a custom theme color, if selected.

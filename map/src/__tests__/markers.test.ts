@@ -11,16 +11,21 @@ import {
   isHolidayVehicle,
   PRIDE_VEHICLE_POPUP_DESCRIPTION,
   buildVehiclePopupContent,
+  setDynamicZoomIconSizing,
   setVehicleIconMode,
   setVehicleIconSizePreference,
+  setVehicleIconZoom,
   withRouteAlignedBearing
 } from '../markers'
+import { DYNAMIC_ICON_BASE_ZOOM } from '../vehicle-icon-size'
 import type { VehicleFeature } from '../types'
 import { getShapesLayerGroupForRoute } from '../layer-groups'
 
 beforeEach(() => {
   setVehicleIconMode('vehicle')
   setVehicleIconSizePreference('large')
+  setDynamicZoomIconSizing(false)
+  setVehicleIconZoom(DYNAMIC_ICON_BASE_ZOOM)
   clearIconCache()
 })
 
@@ -283,6 +288,44 @@ describe('createIconForFeature caching', () => {
     setVehicleIconSizePreference('small')
     expect(createIconForFeature(feature)?.options.iconSize).toEqual(
       L.point(25, 25)
+    )
+  })
+
+  it('scales standard and heading icons with zoom only when dynamic sizing is on', () => {
+    const feature = createTestFeature()
+    const fixed = createIconForFeature(feature)?.options.iconSize
+    expect(fixed).toEqual(L.point(28, 28))
+
+    expect(setVehicleIconZoom(16)).toBe(true)
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(fixed)
+
+    setDynamicZoomIconSizing(true)
+    const zoomedIn = createIconForFeature(feature)
+    expect(zoomedIn?.options.iconSize).toEqual(L.point(38, 38))
+    expect(zoomedIn).not.toBe(fixed)
+
+    // Same quantized zoom bucket reuses the cached icon.
+    expect(setVehicleIconZoom(16.2)).toBe(false)
+    expect(createIconForFeature(feature)).toBe(zoomedIn)
+
+    expect(setVehicleIconZoom(11)).toBe(true)
+    const zoomedOut = createIconForFeature(feature)
+    expect(zoomedOut?.options.iconSize).toEqual(L.point(21, 21))
+    expect(zoomedOut).not.toBe(zoomedIn)
+
+    setVehicleIconMode('triangle')
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(
+      L.point(27, 27)
+    )
+    expect(setVehicleIconZoom(DYNAMIC_ICON_BASE_ZOOM)).toBe(true)
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(
+      L.point(36, 36)
+    )
+
+    setDynamicZoomIconSizing(false)
+    expect(setVehicleIconZoom(16)).toBe(true)
+    expect(createIconForFeature(feature)?.options.iconSize).toEqual(
+      L.point(36, 36)
     )
   })
 
