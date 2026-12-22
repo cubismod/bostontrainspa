@@ -26,6 +26,21 @@ describe('vehicle icon selection tiles', () => {
       'grid-template-columns: repeat(3, minmax(0, 1fr))'
     )
   })
+
+  it('lays out the vehicle size tiles in the same three-column grid', () => {
+    expect(declarations('.app-vehicle-size-styles')).toContain(
+      'grid-template-columns: repeat(3, minmax(0, 1fr))'
+    )
+  })
+
+  it('sizes the glyphs so small, medium and large read as different sizes', () => {
+    const sizes = ['small', 'medium', 'large'].map((size) =>
+      declarations(`.app-vehicle-size-glyph--${size}`)
+    )
+    expect(sizes[0]).toContain('font-size: 18px')
+    expect(sizes[1]).toContain('font-size: 24px')
+    expect(sizes[2]).toContain('font-size: 30px')
+  })
 })
 
 describe('rounded rectangle vehicle markers', () => {

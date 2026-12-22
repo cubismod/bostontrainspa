@@ -16,6 +16,9 @@ interface DomRefs {
   useVehicleIcons: HTMLButtonElement | null
   useDirectionArrows: HTMLButtonElement | null
   useRoundedRectangles: HTMLButtonElement | null
+  useSmallVehicles: HTMLButtonElement | null
+  useMediumVehicles: HTMLButtonElement | null
+  useLargeVehicles: HTMLButtonElement | null
   toggleClustering: HTMLButtonElement | null
   toggleBeta: HTMLButtonElement | null
   toggleRandomTracking: HTMLButtonElement | null
@@ -78,6 +81,15 @@ export function getDomRefs(): DomRefs {
     ) as HTMLButtonElement | null,
     useRoundedRectangles: document.getElementById(
       'use-rounded-rectangles'
+    ) as HTMLButtonElement | null,
+    useSmallVehicles: document.getElementById(
+      'use-small-vehicles'
+    ) as HTMLButtonElement | null,
+    useMediumVehicles: document.getElementById(
+      'use-medium-vehicles'
+    ) as HTMLButtonElement | null,
+    useLargeVehicles: document.getElementById(
+      'use-large-vehicles'
     ) as HTMLButtonElement | null,
     toggleClustering: document.getElementById(
       'toggle-clustering'

@@ -12,7 +12,8 @@ import {
   setRandomTrackingState,
   setSseState,
   setTrackingDisplayState,
-  setVehicleIconSelection
+  setVehicleIconSelection,
+  setVehicleIconSizeSelection
 } from '../ui-store'
 
 describe('ui store update guards', () => {
@@ -136,5 +137,18 @@ describe('ui store update guards', () => {
     expect(state.vehicleIconMode).toBe('vehicle')
 
     expect(setVehicleIconSelection(state, 'vehicle')).toBe(false)
+  })
+
+  it('defaults to large vehicles and tracks a directly selected size', () => {
+    const state = createUiStoreState()
+
+    expect(state.vehicleIconSize).toBe('large')
+    expect(setVehicleIconSizeSelection(state, 'small')).toBe(true)
+    expect(state.vehicleIconSize).toBe('small')
+    expect(setVehicleIconSizeSelection(state, 'medium')).toBe(true)
+    expect(state.vehicleIconSize).toBe('medium')
+    expect(setVehicleIconSizeSelection(state, 'large')).toBe(true)
+    expect(state.vehicleIconSize).toBe('large')
+    expect(setVehicleIconSizeSelection(state, 'large')).toBe(false)
   })
 })

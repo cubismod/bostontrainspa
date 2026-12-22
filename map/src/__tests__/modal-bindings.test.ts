@@ -5,8 +5,13 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import Alpine from 'alpinejs'
 
-import { createUiStoreState, setVehicleIconSelection } from '../ui-store'
+import {
+  createUiStoreState,
+  setVehicleIconSelection,
+  setVehicleIconSizeSelection
+} from '../ui-store'
 import type { VehicleIconMode } from '../vehicle-icon-mode'
+import type { VehicleIconSize } from '../vehicle-icon-size'
 
 const templatePath = resolve(process.cwd(), '../layouts/index.html')
 const stylesPath = resolve(process.cwd(), 'src/styles/map.css')
@@ -298,6 +303,15 @@ describe('app chrome bindings', () => {
     expect(html).toContain('$store.ui.vehicleIconMode')
     expect(html).not.toContain('id="toggle-vehicle-icons"')
     expect(html).not.toContain('$store.ui.vehicleIconToggleText')
+    expect(html).toContain('class="app-map-styles app-vehicle-size-styles"')
+    expect(html).toContain('id="use-small-vehicles"')
+    expect(html).toContain('id="use-medium-vehicles"')
+    expect(html).toContain('id="use-large-vehicles"')
+    expect(html).toContain('$store.ui.vehicleIconSize')
+    expect(html).not.toContain('Appearance and behavior')
+    expect(html).not.toContain('Choose between standard icons')
+    expect(html).not.toContain('Switch between the base map')
+    expect(html).not.toContain('vehicle-icons-setting-description')
     expect(html).toContain('id="use-openstreetmap"')
     expect(html).toContain('id="use-hybrid"')
     expect(html).toContain('id="use-outdoor"')
@@ -348,6 +362,67 @@ describe('app chrome bindings', () => {
       }
     })
   }
+
+  for (const [size, expected] of [
+    ['small', ['true', 'false', 'false']],
+    ['medium', ['false', 'true', 'false']],
+    ['large', ['false', 'false', 'true']]
+  ] as Array<[VehicleIconSize, string[]]>) {
+    it(`marks only the ${size} vehicle size tile as selected`, async () => {
+      const parsed = new DOMParser().parseFromString(
+        readTemplate(),
+        'text/html'
+      )
+      const root = document.createElement('div')
+      root.setAttribute('x-data', '')
+      root.append(
+        document.importNode(
+          parsed.querySelector('.app-vehicle-size-styles')!,
+          true
+        )
+      )
+      const state = createUiStoreState()
+      setVehicleIconSizeSelection(state, size)
+      Alpine.store('ui', state)
+      document.body.append(root)
+
+      try {
+        Alpine.initTree(root)
+        await Alpine.nextTick()
+
+        expect(
+          [...root.querySelectorAll('button')].map((button) =>
+            button.getAttribute('aria-pressed')
+          )
+        ).toEqual(expected)
+      } finally {
+        Alpine.destroyTree(root)
+        root.remove()
+      }
+    })
+  }
+
+  it('uses the map style heading for every Display section and keeps the size section header-only', () => {
+    const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const headings = [...parsed.querySelectorAll('#display-modal-details h3')]
+    const titles = headings.map((heading) => heading.textContent?.trim())
+
+    expect(titles).toContain('Map style')
+    expect(titles).toContain('Vehicle icons')
+    expect(titles).toContain('Vehicle size')
+    for (const heading of headings) {
+      expect(heading.classList.contains('app-modal-section-title')).toBe(true)
+    }
+
+    const sizeHeading = headings.find(
+      (heading) => heading.textContent?.trim() === 'Vehicle size'
+    )
+    expect(
+      sizeHeading?.nextElementSibling?.classList.contains(
+        'app-vehicle-size-styles'
+      )
+    ).toBe(true)
+  })
 
   it('places shutdowns at the top of the alerts list', () => {
     const document = new DOMParser().parseFromString(

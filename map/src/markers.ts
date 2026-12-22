@@ -32,6 +32,11 @@ import {
   type HeadingVehicleIconMode,
   type VehicleIconMode
 } from './vehicle-icon-mode'
+import {
+  DEFAULT_VEHICLE_ICON_SIZE,
+  scaleVehicleIconSize,
+  type VehicleIconSize
+} from './vehicle-icon-size'
 import { getVehicleTypeIcon, isCommuterRailRoute } from './route-classification'
 import {
   getRouteBadgeHtml,
@@ -58,6 +63,7 @@ const HOLIDAY_MARKER_LIGHTS =
 let cachedAlerts: Alert[] = []
 let alertsLoaded = false
 let vehicleIconMode: VehicleIconMode = DEFAULT_VEHICLE_ICON_MODE
+let vehicleIconSizePreference: VehicleIconSize = DEFAULT_VEHICLE_ICON_SIZE
 
 const iconCache = new Map<string, L.Icon | L.DivIcon>()
 // Extra room for the popup tip and visual gap above the bottom dock.
@@ -106,6 +112,16 @@ export function getVehicleIconMode(): VehicleIconMode {
   return vehicleIconMode
 }
 
+export function setVehicleIconSizePreference(size: VehicleIconSize): void {
+  if (vehicleIconSizePreference === size) return
+  vehicleIconSizePreference = size
+  clearIconCache()
+}
+
+export function getVehicleIconSizePreference(): VehicleIconSize {
+  return vehicleIconSizePreference
+}
+
 function getIconCacheKey(
   markerSymbol?: string,
   markerColor?: string,
@@ -123,7 +139,7 @@ function getIconCacheKey(
   ) {
     bearingKey = String(quantizeBearing(bearing))
   }
-  return `${vehicleIconMode}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}|${isPrideVehicle ? 'pride' : ''}|${isHolidayVehicle ? 'holiday' : ''}`
+  return `${vehicleIconMode}|${vehicleIconSizePreference}|${markerSymbol ?? ''}|${markerColor ?? ''}|${markerSize ?? ''}|${route ?? ''}|${bearingKey}|${isPrideVehicle ? 'pride' : ''}|${isHolidayVehicle ? 'holiday' : ''}`
 }
 
 function getVehicleIconSize(feature: VehicleFeature): number {
@@ -413,7 +429,10 @@ function createHeadingIcon(
   isPride?: boolean,
   isHoliday?: boolean
 ): L.DivIcon {
-  const iconSize = Math.max(getVehicleIconSize(feature) + 8, 34)
+  const iconSize = scaleVehicleIconSize(
+    Math.max(getVehicleIconSize(feature) + 8, 34),
+    vehicleIconSizePreference
+  )
   const color = getVehicleLineColor(feature)
   const bearing = quantizeBearing(getVehicleBearing(feature))
   const prideVehicle = isPride ?? isPrideVehicle(feature)
@@ -598,7 +617,10 @@ function createVehicleIcon(
   isPride?: boolean,
   isHoliday?: boolean
 ): L.Icon | L.DivIcon {
-  const icon_size = getVehicleIconSize(feature)
+  const icon_size = scaleVehicleIconSize(
+    getVehicleIconSize(feature),
+    vehicleIconSizePreference
+  )
   let icon = 'bus-yellow'
   icon = getIconName(feature.properties)
 
