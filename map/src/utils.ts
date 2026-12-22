@@ -34,6 +34,26 @@ export function niceStatus(status: string): string {
   return status
 }
 
+export const FERRY_COLOR = '#0066FF'
+
+export function isFerryRoute(route?: string): boolean {
+  return Boolean(route?.startsWith('Boat'))
+}
+
+/**
+ * Resolve a vehicle's display color. Ferry routes always use the app's ferry
+ * color, even when the feed supplies MBTA's official aqua as `marker-color`.
+ */
+export function getVehicleColor(properties: {
+  'marker-color'?: string
+  route?: string
+}): string {
+  const route = properties.route || ''
+  return isFerryRoute(route)
+    ? FERRY_COLOR
+    : properties['marker-color'] || return_colors(route)
+}
+
 export function return_colors(route: string): string {
   if (route.startsWith('Green')) {
     return '#008150'
@@ -57,8 +77,8 @@ export function return_colors(route: string): string {
   ) {
     return '#9A9C9D'
   }
-  if (route.startsWith('Boat')) {
-    return '#0066FF'
+  if (isFerryRoute(route)) {
+    return FERRY_COLOR
   }
   return '#3e2426'
 }

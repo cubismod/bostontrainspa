@@ -2702,6 +2702,10 @@ body:has(.app-policy-page) {
   background-color: #9a9c9d;
 }
 
+.marker-cluster-boat {
+  background-color: #0066ff;
+}
+
 .marker-cluster-commuter {
   background-color: #7b388c;
 }

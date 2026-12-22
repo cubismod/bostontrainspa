@@ -62,6 +62,10 @@ describe('layer-control helpers', () => {
       'vehicles-commuter',
       'vehicles-amtrak'
     ])
+    const ferryLabel = Object.keys(overlays).find(
+      (label) => getLayerKeyFromDisplayName(label) === 'vehicles-boat'
+    )
+    expect(ferryLabel).toContain('background-color: #0066FF')
   })
 
   it('maps vehicle keys to their shapes keys', () => {

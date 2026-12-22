@@ -243,6 +243,23 @@ describe('createIconForFeature caching', () => {
     )
   })
 
+  it('uses #0066FF for ferry heading icons despite feed marker-color', () => {
+    const ferry = createTestFeature({
+      route: 'Boat-F2H',
+      'marker-color': '#008EAA',
+      'marker-symbol': 'ferry',
+      bearing: 90
+    })
+
+    for (const mode of ['triangle', 'rounded'] as const) {
+      setVehicleIconMode(mode)
+      const icon = createIconForFeature(ferry) as L.DivIcon
+      expect(String(icon.options.html)).toContain(
+        '--vehicle-icon-color: #0066FF'
+      )
+    }
+  })
+
   it('scales standard and heading markers by the selected vehicle size', () => {
     const feature = createTestFeature()
 

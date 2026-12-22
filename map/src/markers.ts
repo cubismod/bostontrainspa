@@ -41,8 +41,8 @@ import { getVehicleTypeIcon, isCommuterRailRoute } from './route-classification'
 import {
   getRouteBadgeHtml,
   getRouteDisplayName,
-  niceStatus,
-  return_colors
+  getVehicleColor,
+  niceStatus
 } from './utils'
 
 const vehicles_url = getConfig().vehiclesUrl
@@ -154,9 +154,7 @@ function getVehicleIconSize(feature: VehicleFeature): number {
 }
 
 function getVehicleLineColor(feature: VehicleFeature): string {
-  const color =
-    feature.properties['marker-color'] ||
-    return_colors(feature.properties.route || '')
+  const color = getVehicleColor(feature.properties)
   return /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3e2426'
 }
 
