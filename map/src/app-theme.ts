@@ -1,3 +1,5 @@
+import { FERRY_COLOR } from './utils'
+
 interface AppThemePreset {
   readonly key: string
   readonly label: string
@@ -19,7 +21,7 @@ export const APP_THEME_PRESET_GROUPS: readonly AppThemePresetGroup[] = [
       { key: 'orange', label: 'Orange', color: '#FD8A03' },
       { key: 'red', label: 'Red', color: '#FA2D27' },
       { key: 'silver', label: 'Silver', color: '#9A9C9D' },
-      { key: 'boat', label: 'Boat', color: '#0066FF' },
+      { key: 'boat', label: 'Boat', color: FERRY_COLOR },
       { key: 'capeflyer', label: 'CapeFLYER', color: '#78BC42' },
       { key: 'bus', label: 'Bus', color: '#FFFF00' },
       { key: 'commuter_rail', label: 'Commuter Rail', color: '#7B388C' }

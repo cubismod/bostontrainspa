@@ -8,7 +8,7 @@ import {
 import type { VehicleFeature } from './types'
 import { formatStopName } from './vehicle-stop'
 import { formatHeadsign } from './headsign'
-import { getRouteDisplayName, return_colors } from './utils'
+import { getRouteDisplayName, getVehicleColor } from './utils'
 import { mapMotionOptions } from './accessibility'
 
 type GetFeaturesFn = () => VehicleFeature[]
@@ -258,11 +258,9 @@ export function updateTrackedOverlays(
   const centerLatLng = map.layerPointToLatLng(centerPoint)
 
   let hexColor = '#ef4444'
-  if (feature?.properties?.['marker-color']) {
-    hexColor = feature.properties['marker-color']
-  } else if (feature?.properties?.route) {
+  if (feature?.properties?.['marker-color'] || feature?.properties?.route) {
     try {
-      hexColor = return_colors(feature.properties.route)
+      hexColor = getVehicleColor(feature.properties)
     } catch {}
   }
   const rgb = hexToRgb(hexColor) || { r: 239, g: 68, b: 68 }

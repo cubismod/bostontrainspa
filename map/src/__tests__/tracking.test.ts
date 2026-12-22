@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import * as L from 'leaflet'
 
 import {
   buildTrackedVehicleDisplay,
@@ -10,7 +11,8 @@ import {
   isRandomTrackableTrain,
   isTrackedVehiclePresent,
   setTrackedDisplayFromFeature,
-  speedTierFromMph
+  speedTierFromMph,
+  updateTrackedOverlays
 } from '../tracking'
 import type { VehicleFeature } from '../types'
 
@@ -174,5 +176,29 @@ describe('isTrackedVehiclePresent', () => {
   it('returns false when nothing is tracked', () => {
     expect(isTrackedVehiclePresent(features, null)).toBe(false)
     expect(isTrackedVehiclePresent([], 'red-1')).toBe(false)
+  })
+})
+
+describe('updateTrackedOverlays', () => {
+  it('uses #0066FF for a ferry halo even when the feed supplies marker-color', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const map = L.map(container).setView([42.36, -71.05], 13)
+    const marker = L.marker([42.36, -71.05]).addTo(map)
+    const ferry = {
+      geometry: { type: 'Point', coordinates: [-71.05, 42.36] },
+      properties: { route: 'Boat-F2H', 'marker-color': '#008EAA' }
+    } as VehicleFeature
+
+    updateTrackedOverlays(map, marker, ferry)
+
+    const halos = Object.values(
+      (map as unknown as { _layers: Record<string, L.Layer> })._layers
+    ).filter(
+      (layer): layer is L.CircleMarker => layer instanceof L.CircleMarker
+    )
+    expect(halos).toHaveLength(1)
+    expect(halos[0].options.color).toBe('#0066FF')
+    map.remove()
   })
 })

@@ -7,7 +7,8 @@ import {
   return_colors,
   getRouteDisplayName,
   getRouteBadgeHtml,
-  getRouteBadgesHtml
+  getRouteBadgesHtml,
+  getVehicleColor
 } from '../utils'
 
 describe('Cookie utilities', () => {
@@ -143,6 +144,25 @@ describe('return_colors', () => {
       expect(return_colors('Boat-F4')).toBe('#0066FF')
       expect(return_colors('Boat-EastBoston')).toBe('#0066FF')
     })
+  })
+})
+
+describe('getVehicleColor', () => {
+  it('uses #0066FF for ferry routes even when the feed supplies marker-color', () => {
+    expect(
+      getVehicleColor({ route: 'Boat-F2H', 'marker-color': '#008EAA' })
+    ).toBe('#0066FF')
+    expect(
+      getVehicleColor({ route: 'Boat-F4', 'marker-color': '#008EAA' })
+    ).toBe('#0066FF')
+    expect(getVehicleColor({ route: 'Boat-Lynn' })).toBe('#0066FF')
+  })
+
+  it('preserves the feed marker-color for non-ferry vehicles', () => {
+    expect(getVehicleColor({ route: 'Red', 'marker-color': '#FA2D27' })).toBe(
+      '#FA2D27'
+    )
+    expect(getVehicleColor({ route: 'Red' })).toBe('#FA2D27')
   })
 })
 

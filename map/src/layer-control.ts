@@ -1,4 +1,5 @@
 import type * as L from 'leaflet'
+import { FERRY_COLOR } from './utils'
 
 const overlayDefinitions = [
   {
@@ -40,7 +41,7 @@ const overlayDefinitions = [
     group: 'boat',
     name: 'Ferry',
     legacy: '⛴️ Ferry',
-    color: '#38bdf8',
+    color: FERRY_COLOR,
     icon: 'directions_boat'
   },
   {
