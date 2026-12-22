@@ -50,8 +50,10 @@ import {
   getSavedBeta,
   getSavedVehicleIconMode,
   getSavedVehicleIconSize,
+  getSavedDynamicZoomSizing,
   saveBeta,
   saveClustering,
+  saveDynamicZoomSizing,
   saveVehicleIconMode,
   saveVehicleIconSize
 } from './map-preferences'
@@ -66,10 +68,13 @@ import {
 import {
   getVehicleIconMode,
   getVehicleIconSizePreference,
+  getDynamicZoomIconSizing,
   onEachFeature,
   pointToLayer,
+  setDynamicZoomIconSizing,
   setVehicleIconMode,
   setVehicleIconSizePreference,
+  setVehicleIconZoom,
   updateVehicleFeatures
 } from './markers'
 import { initPopupActions } from './popup-actions'
@@ -121,6 +126,7 @@ import {
   setBetaActive,
   setBetaToggleLabel,
   setClusteringToggleLabel,
+  setDynamicZoomSizingSelection,
   setModeConflictText,
   setCountsHolidayVehicles,
   setCountsPrideVehicles,
@@ -168,6 +174,10 @@ setVehicleIconMode(getSavedVehicleIconMode() || DEFAULT_VEHICLE_ICON_MODE)
 setVehicleIconSizePreference(
   getSavedVehicleIconSize() || DEFAULT_VEHICLE_ICON_SIZE
 )
+const initialDynamicZoomSizing = getSavedDynamicZoomSizing()
+setDynamicZoomIconSizing(initialDynamicZoomSizing)
+setVehicleIconZoom(initialMapPosition.zoom)
+setDynamicZoomSizingSelection(getUiStoreState(), initialDynamicZoomSizing)
 
 setMarkerManagerMap(map)
 
@@ -920,6 +930,14 @@ function rebuildOverlayControl() {
 
 rebuildOverlayControl()
 
+// Refresh vehicle icons before tracked-overlay zoom handlers read icon dimensions.
+map.on('zoomend', () => {
+  const zoomChanged = setVehicleIconZoom(map.getZoom())
+  if (getDynamicZoomIconSizing() && zoomChanged) {
+    updateMarkers(latestFeatures, popupOpen ? openPopupMarkerId : null)
+  }
+})
+
 hookZoom(map, () => latestFeatures)
 
 if (!sse.start()) {
@@ -1118,6 +1136,17 @@ setVehicleIconSizeSelection(getUiStoreState(), getVehicleIconSizePreference())
 for (const style of VEHICLE_ICON_SIZE_STYLES) {
   vehicleSizeButtons[style.size]?.addEventListener('click', () => {
     selectVehicleSize(style.size)
+  })
+}
+
+const toggleVehicleZoomSizingButton = getDomRefs().toggleVehicleZoomSizing
+if (toggleVehicleZoomSizingButton) {
+  toggleVehicleZoomSizingButton.addEventListener('click', () => {
+    const enabled = !getDynamicZoomIconSizing()
+    setDynamicZoomIconSizing(enabled)
+    saveDynamicZoomSizing(enabled)
+    setDynamicZoomSizingSelection(getUiStoreState(), enabled)
+    updateMarkers(latestFeatures, popupOpen ? openPopupMarkerId : null)
   })
 }
 

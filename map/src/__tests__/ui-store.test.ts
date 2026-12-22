@@ -6,6 +6,7 @@ import {
   initUiStore,
   setAppThemeDisplayState,
   setClusteringToggleLabel,
+  setDynamicZoomSizingSelection,
   setMapStyleToggleLabel,
   setMapLoadingLabel,
   setMapLoadingOverlayVisible,
@@ -150,5 +151,16 @@ describe('ui store update guards', () => {
     expect(setVehicleIconSizeSelection(state, 'large')).toBe(true)
     expect(state.vehicleIconSize).toBe('large')
     expect(setVehicleIconSizeSelection(state, 'large')).toBe(false)
+  })
+
+  it('defaults dynamic zoom sizing to off and tracks toggles', () => {
+    const state = createUiStoreState()
+
+    expect(state.dynamicZoomSizing).toBe(false)
+    expect(setDynamicZoomSizingSelection(state, true)).toBe(true)
+    expect(state.dynamicZoomSizing).toBe(true)
+    expect(setDynamicZoomSizingSelection(state, true)).toBe(false)
+    expect(setDynamicZoomSizingSelection(state, false)).toBe(true)
+    expect(state.dynamicZoomSizing).toBe(false)
   })
 })

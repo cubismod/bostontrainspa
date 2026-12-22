@@ -7,6 +7,7 @@ import Alpine from 'alpinejs'
 
 import {
   createUiStoreState,
+  setDynamicZoomSizingSelection,
   setVehicleIconSelection,
   setVehicleIconSizeSelection
 } from '../ui-store'
@@ -308,6 +309,9 @@ describe('app chrome bindings', () => {
     expect(html).toContain('id="use-medium-vehicles"')
     expect(html).toContain('id="use-large-vehicles"')
     expect(html).toContain('$store.ui.vehicleIconSize')
+    expect(html).toContain('id="toggle-vehicle-zoom-sizing"')
+    expect(html).toContain('id="vehicle-zoom-sizing-label"')
+    expect(html).toContain('$store.ui.dynamicZoomSizing')
     expect(html).not.toContain('Appearance and behavior')
     expect(html).not.toContain('Choose between standard icons')
     expect(html).not.toContain('Switch between the base map')
@@ -401,6 +405,46 @@ describe('app chrome bindings', () => {
       }
     })
   }
+
+  it('defaults dynamic zoom sizing to off and toggles its Alpine control', async () => {
+    const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
+    const root = document.createElement('div')
+    root.setAttribute('x-data', '')
+    root.append(
+      document.importNode(
+        parsed.querySelector('#vehicle-zoom-sizing-label')!.parentElement!
+          .parentElement!,
+        true
+      )
+    )
+    const state = createUiStoreState()
+    Alpine.store('ui', state)
+    document.body.append(root)
+
+    try {
+      Alpine.initTree(root)
+      await Alpine.nextTick()
+
+      const button = root.querySelector<HTMLButtonElement>(
+        '#toggle-vehicle-zoom-sizing'
+      )!
+      expect(button.getAttribute('aria-pressed')).toBe('false')
+      expect(button.textContent?.trim()).toBe('Off')
+
+      setDynamicZoomSizingSelection(Alpine.store<typeof state>('ui'), true)
+      await Alpine.nextTick()
+      expect(button.getAttribute('aria-pressed')).toBe('true')
+      expect(button.textContent?.trim()).toBe('On')
+
+      setDynamicZoomSizingSelection(Alpine.store<typeof state>('ui'), false)
+      await Alpine.nextTick()
+      expect(button.getAttribute('aria-pressed')).toBe('false')
+      expect(button.textContent?.trim()).toBe('Off')
+    } finally {
+      Alpine.destroyTree(root)
+      root.remove()
+    }
+  })
 
   it('uses the map style heading for every Display section and keeps the size section header-only', () => {
     const parsed = new DOMParser().parseFromString(readTemplate(), 'text/html')
