@@ -1495,6 +1495,10 @@ body:has(dialog[open]) {
   border-bottom: 0;
 }
 
+.app-setting-row.app-vehicle-icons-label {
+  border-bottom: 0;
+}
+
 .app-accessibility .app-checkbox-row {
   display: grid;
   grid-template-columns: 1.125rem minmax(0, 1fr);

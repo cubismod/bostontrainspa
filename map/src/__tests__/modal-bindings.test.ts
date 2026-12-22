@@ -292,6 +292,7 @@ describe('app chrome bindings', () => {
     expect(html).toContain('id="display-modal-close"')
     expect(html).toContain('id="toggle-map-style"')
     expect(html).toContain('class="app-map-styles app-vehicle-icon-styles"')
+    expect(html).toContain('class="app-setting-row app-vehicle-icons-label"')
     expect(html).toContain('id="use-vehicle-icons"')
     expect(html).toContain('id="use-direction-arrows"')
     expect(html).toContain('id="use-rounded-rectangles"')

@@ -26,6 +26,12 @@ describe('vehicle icon selection tiles', () => {
       'grid-template-columns: repeat(3, minmax(0, 1fr))'
     )
   })
+
+  it('does not draw a settings-row divider above the tiles', () => {
+    expect(declarations('.app-setting-row.app-vehicle-icons-label')).toContain(
+      'border-bottom: 0'
+    )
+  })
 })
 
 describe('rounded rectangle vehicle markers', () => {
