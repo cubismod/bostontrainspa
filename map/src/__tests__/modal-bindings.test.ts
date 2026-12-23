@@ -240,7 +240,9 @@ describe('app chrome bindings', () => {
       button?.querySelector('.app-bottom-label')?.textContent?.trim()
     ).toBe('Holiday trains')
     expect(
-      button?.compareDocumentPosition(actions.querySelector('#alerts-button')!)
+      button?.compareDocumentPosition(
+        actions.querySelector('#timelapse-button')!
+      )
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
@@ -261,22 +263,61 @@ describe('app chrome bindings', () => {
       button?.querySelector('.app-bottom-label')?.textContent?.trim()
     ).toBe('Pride trains')
     expect(
-      button?.compareDocumentPosition(actions.querySelector('#alerts-button')!)
+      button?.compareDocumentPosition(
+        actions.querySelector('#timelapse-button')!
+      )
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('puts Timelapse in the primary actions and Alerts in the More sheet', () => {
+    const html = readTemplate()
+    const page = new DOMParser().parseFromString(html, 'text/html')
+    const actions = page.querySelector('.app-bottom-actions')!
+    const sheet = page.querySelector('#more-sheet')!
+    const timelapse =
+      actions.querySelector<HTMLAnchorElement>('#timelapse-button')
+    const alerts = sheet.querySelector<HTMLButtonElement>('#alerts-button')
+
+    expect(actions.querySelector(':scope > #alerts-button')).toBeNull()
+    expect(actions.querySelector(':scope > #timelapse-button')).not.toBeNull()
+    expect(alerts?.closest('#more-sheet')).toBe(sheet)
+    expect(sheet.querySelector('#timelapse-button')).toBeNull()
+    expect(html).not.toContain('timelapse_enabled')
+
+    expect(timelapse?.getAttribute('href')).toBe('/timelapse/')
+    expect(timelapse?.getAttribute('aria-label')).toBe('Timelapse')
+    expect(timelapse?.getAttribute('title')).toBe('Vehicle timelapse')
+    expect(
+      timelapse?.querySelector('.material-symbols-rounded')?.textContent?.trim()
+    ).toBe('history')
+    expect(
+      timelapse?.querySelector('.app-bottom-label')?.textContent?.trim()
+    ).toBe('Timelapse')
+    expect(
+      timelapse?.compareDocumentPosition(actions.querySelector('#more-button')!)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    expect(alerts).not.toBeNull()
+    expect(alerts?.classList.contains('app-more-row')).toBe(true)
+    expect(alerts?.getAttribute('aria-label')).toBe('Alerts')
+    expect(alerts?.getAttribute('title')).toBe('Service alerts')
+    expect(
+      alerts?.querySelector('.app-bottom-label')?.textContent?.trim()
+    ).toBe('Alerts')
+    expect(
+      alerts?.querySelector('.app-theme-badge')?.getAttribute('x-show')
+    ).toBe('$store.ui.alerts.items.length > 0')
+    expect(
+      alerts?.querySelector('.app-theme-badge')?.getAttribute('x-text')
+    ).toBe('$store.ui.alerts.items.length')
   })
 
   it('keeps primary actions labeled with a More sheet for secondaries', () => {
     const html = readTemplate()
-    const page = new DOMParser().parseFromString(html, 'text/html')
-    expect(
-      page
-        .querySelector('.app-bottom-actions #timelapse-button')
-        ?.getAttribute('href')
-    ).toBe('/timelapse/')
-    expect(page.querySelector('#more-sheet a[href="/timelapse/"]')).toBeNull()
 
     expect(html).toContain('id="follow-location"')
     expect(html).toContain('id="nearby-button"')
+    expect(html).toContain('id="timelapse-button"')
     expect(html).toContain('id="alerts-button"')
     expect(html).toContain('id="more-button"')
     expect(html).toContain('id="more-sheet"')
