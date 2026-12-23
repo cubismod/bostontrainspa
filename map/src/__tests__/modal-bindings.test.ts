@@ -240,7 +240,9 @@ describe('app chrome bindings', () => {
       button?.querySelector('.app-bottom-label')?.textContent?.trim()
     ).toBe('Holiday trains')
     expect(
-      button?.compareDocumentPosition(actions.querySelector('#alerts-button')!)
+      button?.compareDocumentPosition(
+        actions.querySelector('#timelapse-button')!
+      )
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
@@ -261,19 +263,42 @@ describe('app chrome bindings', () => {
       button?.querySelector('.app-bottom-label')?.textContent?.trim()
     ).toBe('Pride trains')
     expect(
-      button?.compareDocumentPosition(actions.querySelector('#alerts-button')!)
+      button?.compareDocumentPosition(
+        actions.querySelector('#timelapse-button')!
+      )
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
-  it('keeps primary actions labeled with a More sheet for secondaries', () => {
+  it('keeps Timelapse in the primary actions and Alerts in the More sheet', () => {
     const html = readTemplate()
     const page = new DOMParser().parseFromString(html, 'text/html')
+    const actions = page.querySelector('.app-bottom-actions')!
+    const timelapse =
+      actions.querySelector<HTMLAnchorElement>('#timelapse-button')
+    const alerts = page.querySelector<HTMLButtonElement>(
+      '#more-sheet #alerts-button'
+    )
+
+    expect(timelapse?.getAttribute('href')).toBe('/timelapse/')
     expect(
-      page
-        .querySelector('.app-bottom-actions #timelapse-button')
-        ?.getAttribute('href')
-    ).toBe('/timelapse/')
+      timelapse?.querySelector('.app-bottom-label')?.textContent?.trim()
+    ).toBe('Timelapse')
+    expect(actions.querySelector(':scope > #alerts-button')).toBeNull()
     expect(page.querySelector('#more-sheet a[href="/timelapse/"]')).toBeNull()
+
+    expect(alerts).not.toBeNull()
+    expect(alerts?.classList.contains('app-more-row')).toBe(true)
+    expect(alerts?.getAttribute('aria-label')).toBe('Alerts')
+    expect(alerts?.getAttribute('title')).toBe('Service alerts')
+    expect(
+      alerts?.querySelector('.app-bottom-label')?.textContent?.trim()
+    ).toBe('Alerts')
+    expect(
+      alerts?.querySelector('.material-symbols-rounded')?.textContent
+    ).toBe('warning')
+    expect(
+      alerts?.querySelector('.app-theme-badge')?.getAttribute('x-text')
+    ).toBe('$store.ui.alerts.items.length')
 
     expect(html).toContain('id="follow-location"')
     expect(html).toContain('id="nearby-button"')
