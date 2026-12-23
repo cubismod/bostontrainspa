@@ -13,7 +13,6 @@ enableRobotsTXT = true
   mt_key = ""
   pride_vehicle_ids = "3706"
   compression_enabled = true
-  timelapse_enabled = false
 
 [build]
   [build.buildStats]
