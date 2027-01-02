@@ -42,11 +42,13 @@ describe('map preferences cookie helpers', () => {
     document.cookie = 'map-style=openstreetmap'
     expect(getSavedMapStyle()).toBe('openstreetmap')
 
-    document.cookie = 'map-style=hybrid'
-    expect(getSavedMapStyle()).toBe('hybrid')
-
     document.cookie = 'map-style=outdoor'
     expect(getSavedMapStyle()).toBe('outdoor')
+  })
+
+  it('ignores the retired satellite hybrid style', () => {
+    document.cookie = 'map-style=hybrid'
+    expect(getSavedMapStyle()).toBeNull()
   })
 
   it('returns null when color mode cookie is missing or invalid', () => {
@@ -69,9 +71,6 @@ describe('map preferences cookie helpers', () => {
 
     saveMapStyle('openstreetmap')
     expect(document.cookie).toContain('map-style=openstreetmap')
-
-    saveMapStyle('hybrid')
-    expect(document.cookie).toContain('map-style=hybrid')
 
     saveMapStyle('outdoor')
     expect(document.cookie).toContain('map-style=outdoor')

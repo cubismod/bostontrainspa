@@ -73,7 +73,7 @@ API endpoints are configured in `hugo.toml` and injected into the page as `windo
 [params]
   vehicles_url = "https://api.bostontraintracker.com"
   bos_url = "https://bos.ryanwallace.cloud"
-  mt_key = ""  # MapTiler API key (optional, falls back to OSM tiles)
+  stadia_key = ""  # Stadia Maps API key (optional; register the site domain for production auth)
 ```
 
 The main menu includes a Timelapse link to `/timelapse/`; service alerts live

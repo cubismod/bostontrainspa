@@ -33,6 +33,7 @@
     <meta name="twitter:image" content="{{ $image }}" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://tiles.stadiamaps.com" crossorigin />
     <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin />
     <link rel="preconnect" href="{{ site.Params.vehicles_url }}" crossorigin />
     <link rel="preconnect" href="{{ site.Params.bos_url }}" crossorigin />
@@ -57,7 +58,7 @@
         vehiclesUrl: "{{ site.Params.vehicles_url }}",
         timelapseUrl: "{{ site.Params.timelapse_url | default "" }}",
         bosUrl: "{{ site.Params.bos_url }}",
-        mtKey: "{{ site.Params.mt_key }}",
+        stadiaKey: "{{ site.Params.stadia_key }}",
         prideVehicleIds: "{{ site.Params.pride_vehicle_ids }}",
         compressionEnabled: {{ site.Params.compression_enabled | default "false" }},
       };

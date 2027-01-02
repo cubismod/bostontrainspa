@@ -1,6 +1,5 @@
 import type * as L from 'leaflet'
-import { createOpenStreetMapLayer, mapTilerStyle } from './base-map'
-import { balanceMapTilerAttribution } from './map-attribution'
+import { createOpenStreetMapLayer, createStadiaLayer } from './base-map'
 import {
   getSavedMapStyle,
   getSavedColorMode,
@@ -13,23 +12,18 @@ import { getUiStoreState, setMapStyleToggleLabel } from './ui-store'
 /** Shared basemap lifecycle and controls for the live map and historical replay. */
 export function initMapSettings(
   map: L.Map,
-  apiKey: string,
   options: {
-    canUseMapTiler?: boolean
+    stadiaKey?: string
+    canUseStadia?: boolean
     onLoad?: () => void
     signal?: AbortSignal
   } = {}
 ): () => void {
-  let disposed = false
-  const canUseMapTiler = !!apiKey.trim() && options.canUseMapTiler !== false
-  let selected =
-    getSavedMapStyle() || (canUseMapTiler ? 'basic' : 'openstreetmap')
-  type StyledLayer = L.Layer & { setStyle(style: string): void }
-  let styled: StyledLayer | null = null
-  let loading: Promise<StyledLayer | null> | null = null
-  let loadTimer: ReturnType<typeof setTimeout> | undefined
-  const raster = createOpenStreetMapLayer()
-  if (options.onLoad) raster.on('load', options.onLoad)
+  const canUseStadia = options.canUseStadia !== false
+  let selected: MapStylePreference =
+    getSavedMapStyle() || (canUseStadia ? 'basic' : 'openstreetmap')
+  let active: L.TileLayer | null = null
+  let loadNotified = false
   const lifetime = new AbortController()
   const signal = options.signal
     ? AbortSignal.any([lifetime.signal, options.signal])
@@ -41,30 +35,33 @@ export function initMapSettings(
     useOpenStreetMap: document.getElementById(
       'use-openstreetmap'
     ) as HTMLButtonElement | null,
-    useHybrid: document.getElementById(
-      'use-hybrid'
-    ) as HTMLButtonElement | null,
     useOutdoor: document.getElementById(
       'use-outdoor'
     ) as HTMLButtonElement | null
   }
-  const currentStyle = () => {
+  const isDark = () => {
     const color = getSavedColorMode()
-    return mapTilerStyle(
-      selected,
+    return (
       color === 'dark' ||
-        (color !== 'light' &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches)
+      (color !== 'light' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches)
     )
   }
-  function showRaster(): void {
-    styled?.remove()
-    if (!map.hasLayer(raster)) raster.addTo(map)
+  const notifyLoad = () => {
+    if (loadNotified) return
+    loadNotified = true
+    options.onLoad?.()
   }
-  async function apply(
-    style: MapStylePreference,
-    persist = true
-  ): Promise<void> {
+  function createLayer(style: MapStylePreference): L.TileLayer {
+    if (style === 'openstreetmap' || !canUseStadia) {
+      return createOpenStreetMapLayer()
+    }
+    return createStadiaLayer(style, {
+      dark: isDark(),
+      apiKey: options.stadiaKey
+    })
+  }
+  function apply(style: MapStylePreference, persist = true): void {
     selected = style
     setMapStyleToggleLabel(
       getUiStoreState(),
@@ -72,65 +69,37 @@ export function initMapSettings(
     )
     syncMapStyleControls(selected, refs)
     if (persist) saveMapStyle(style)
-    if (style === 'openstreetmap' || !canUseMapTiler) {
-      showRaster()
-      return
-    }
-    if (!loading) {
-      loading = import('@maptiler/leaflet-maptilersdk')
-        .then(({ MaptilerLayer }) => {
-          if (disposed || signal.aborted) return null
-          styled = new MaptilerLayer({ apiKey, style: currentStyle() })
-          balanceMapTilerAttribution(styled, map)
-          loadTimer = setTimeout(() => options.onLoad?.(), 800)
-          return styled
-        })
-        .catch(() => null)
-    }
-    const layer = await loading
-    if (disposed || signal.aborted || selected !== style) return
-    if (!layer) {
-      showRaster()
-      return
-    }
-    if (!map.hasLayer(layer)) layer.addTo(map)
-    layer.setStyle(currentStyle())
-    raster.remove()
+    const layer = createLayer(style)
+    active?.remove()
+    active = layer
+    layer.on('load', notifyLoad)
+    layer.addTo(map)
   }
   refs.toggleMapStyle?.addEventListener(
     'click',
     () => {
-      void apply(selected === 'streets' ? 'basic' : 'streets')
+      apply(selected === 'streets' ? 'basic' : 'streets')
     },
     { signal }
   )
   refs.useOpenStreetMap?.addEventListener(
     'click',
     () => {
-      void apply('openstreetmap')
-    },
-    { signal }
-  )
-  refs.useHybrid?.addEventListener(
-    'click',
-    () => {
-      void apply('hybrid')
+      apply('openstreetmap')
     },
     { signal }
   )
   refs.useOutdoor?.addEventListener(
     'click',
     () => {
-      void apply('outdoor')
+      apply('outdoor')
     },
     { signal }
   )
-  void apply(selected, false)
+  apply(selected, false)
   return () => {
-    disposed = true
     lifetime.abort()
-    clearTimeout(loadTimer)
-    styled?.remove()
-    raster.remove()
+    active?.remove()
+    active = null
   }
 }

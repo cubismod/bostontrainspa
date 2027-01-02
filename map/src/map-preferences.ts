@@ -8,7 +8,7 @@ import {
 } from './app-theme'
 
 export type MapStylePreference =
-  'basic' | 'streets' | 'hybrid' | 'outdoor' | 'openstreetmap'
+  'basic' | 'streets' | 'outdoor' | 'openstreetmap'
 type ColorModePreference = 'light' | 'dark'
 type VehicleIconPreference = VehicleIconMode
 type VehicleIconSizePreference = VehicleIconSize
@@ -33,7 +33,6 @@ export function getSavedMapStyle(): MapStylePreference | null {
   if (
     value === 'basic' ||
     value === 'streets' ||
-    value === 'hybrid' ||
     value === 'outdoor' ||
     value === 'openstreetmap'
   ) {

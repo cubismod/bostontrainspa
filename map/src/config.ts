@@ -4,7 +4,7 @@ interface AppConfig {
   vehiclesUrl: string
   timelapseUrl: string
   bosUrl: string
-  mtKey: string
+  stadiaKey: string
   prideVehicleIds: string[]
   compressionEnabled: boolean
 }
@@ -46,7 +46,7 @@ export function getConfig(): AppConfig {
       window.__CONFIG__?.bosUrl ||
       import.meta.env.BOS_URL ||
       'https://bos.ryanwallace.cloud',
-    mtKey: window.__CONFIG__?.mtKey || import.meta.env.MT_KEY || '',
+    stadiaKey: window.__CONFIG__?.stadiaKey || import.meta.env.STADIA_KEY || '',
     prideVehicleIds:
       configuredPrideVehicleIds.length > 0
         ? configuredPrideVehicleIds

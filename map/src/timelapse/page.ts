@@ -169,7 +169,8 @@ export function initTimelapsePage(): () => void {
     bindDialogTrigger('theme-button', 'themeOpen')
     bindDialogTrigger('display-button', 'displayOpen')
   }
-  const disposeMapSettings = initMapSettings(map, config.mtKey, {
+  const disposeMapSettings = initMapSettings(map, {
+    stadiaKey: config.stadiaKey,
     signal: lifetime.signal
   })
   const vehicleLayer = L.layerGroup().addTo(map)
