@@ -6,7 +6,6 @@
   "author": "Ryan Wallace",
   "license": "Apache-2.0",
   "dependencies": {
-    "@maptiler/leaflet-maptilersdk": "^4.0.2",
     "@petoc/leaflet-double-touch-drag-zoom": "^1.0.3",
     "@turf/bearing": "^7.3.5",
     "@turf/distance": "^7.2.0",

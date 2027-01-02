@@ -215,7 +215,7 @@ map.on('popupclose', () => {
 const {
   vehiclesUrl: vehicles_url,
   bosUrl: bos_url,
-  mtKey,
+  stadiaKey,
   compressionEnabled
 } = getConfig()
 
@@ -721,7 +721,7 @@ const loadingSequence = createLoadingSequence({
 // Loading state management
 let mapLoading = true
 
-// Check if MapTiler key is available and use MapTiler if possible, otherwise fall back to OpenStreetMap
+// Prefer Stadia Maps tiles and fall back to OpenStreetMap on slow connections.
 const connection =
   'connection' in navigator
     ? (navigator as Navigator & { connection?: { effectiveType?: string } })
@@ -729,10 +729,9 @@ const connection =
     : undefined
 const effectiveType = connection?.effectiveType || ''
 const slowConnection = ['slow-2g', '2g', '3g'].includes(effectiveType)
-const hasMapTilerKey = !!mtKey && mtKey.trim() !== ''
-const canUseMapTiler = hasMapTilerKey && !slowConnection
+const canUseStadia = !slowConnection
 
-initMapSettings(map, mtKey, { canUseMapTiler, onLoad: hideMapLoading })
+initMapSettings(map, { stadiaKey, canUseStadia, onLoad: hideMapLoading })
 
 // Loading overlay functions
 function hideMapLoading(): void {

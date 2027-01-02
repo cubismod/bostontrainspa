@@ -86,7 +86,7 @@ declare module 'alpinejs' {
 
 interface ImportMetaEnv {
   readonly MODE: string
-  readonly MT_KEY: string
+  readonly STADIA_KEY: string
   readonly VEHICLES_URL: string
   readonly TIMELAPSE_URL: string
   readonly BOS_URL: string
@@ -102,7 +102,7 @@ interface Window {
     vehiclesUrl: string
     timelapseUrl?: string
     bosUrl: string
-    mtKey: string
+    stadiaKey: string
     prideVehicleIds?: string | string[]
     compressionEnabled?: boolean
   }

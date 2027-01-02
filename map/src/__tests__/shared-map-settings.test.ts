@@ -19,21 +19,6 @@ vi.mock('../utils', async (original) => ({
   }
 }))
 
-vi.mock('@maptiler/leaflet-maptilersdk', async () => {
-  const L = await import('leaflet')
-  return {
-    MaptilerLayer: class extends L.Layer {
-      setStyle = vi.fn()
-      onAdd() {
-        return this
-      }
-      onRemove() {
-        return this
-      }
-    }
-  }
-})
-
 let dispose: (() => void) | undefined
 let map: L.Map | undefined
 afterEach(() => {
@@ -50,33 +35,93 @@ const settle = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve()
 }
 
-it('preserves the newest basemap choice while the SDK loads, and saves subsequent choices', async () => {
+const baseMapHtml =
+  '<div id="map"></div><button id="toggle-map-style"></button><button id="use-openstreetmap"></button><button id="use-outdoor"></button>'
+
+function layers(target: L.Map): L.Layer[] {
+  const result: L.Layer[] = []
+  target.eachLayer((layer) => result.push(layer))
+  return result
+}
+
+function tileUrl(layer: L.Layer): string {
+  return (layer as L.TileLayer).getTileUrl({ x: 1, y: 2, z: 12 } as L.Coords)
+}
+
+it('switches Stadia basemap styles and OSM while keeping one tile layer', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
-  document.body.innerHTML =
-    '<div id="map"></div><button id="toggle-map-style"></button><button id="use-openstreetmap"></button><button id="use-hybrid"></button><button id="use-outdoor"></button>'
+  document.body.innerHTML = baseMapHtml
   map = L.map('map').setView([42.36, -71.05], 12)
-  dispose = initMapSettings(map, 'test-key')
+  const onLoad = vi.fn()
+  dispose = initMapSettings(map, { stadiaKey: 'test-key', onLoad })
+
+  expect(layers(map)).toHaveLength(1)
+  const initial = layers(map)[0]
+  expect(initial).toBeInstanceOf(L.TileLayer)
+  expect(tileUrl(initial)).toContain(
+    'https://tiles.stadiamaps.com/tiles/alidade_smooth/'
+  )
+  expect(tileUrl(initial)).toContain('?api_key=test-key')
+  ;(initial as L.TileLayer).fire('load')
+  expect(onLoad).toHaveBeenCalledTimes(1)
+
   document.getElementById('use-openstreetmap')!.click()
   await settle()
   expect(getSavedMapStyle()).toBe('openstreetmap')
-  const rasterLayers: L.Layer[] = []
-  map.eachLayer((layer) => rasterLayers.push(layer))
-  expect(rasterLayers).toHaveLength(1)
-  expect(rasterLayers[0]).toBeInstanceOf(L.TileLayer)
-  document.getElementById('use-hybrid')!.click()
-  await settle()
-  expect(getSavedMapStyle()).toBe('hybrid')
   expect(
-    document.getElementById('use-hybrid')!.getAttribute('aria-pressed')
+    document.getElementById('use-openstreetmap')!.getAttribute('aria-pressed')
   ).toBe('true')
-  expect(map.hasLayer(rasterLayers[0])).toBe(false)
-  const styledLayers: L.Layer[] = []
-  map.eachLayer((layer) => styledLayers.push(layer))
-  expect(styledLayers).toHaveLength(1)
   expect(
-    (styledLayers[0] as L.Layer & { setStyle: ReturnType<typeof vi.fn> })
-      .setStyle
-  ).toHaveBeenLastCalledWith('hybrid-v4')
+    document.getElementById('toggle-map-style')!.getAttribute('aria-pressed')
+  ).toBe('false')
+  expect(layers(map)).toHaveLength(1)
+  expect(tileUrl(layers(map)[0])).toContain('tile.openstreetmap.org')
+
+  document.getElementById('use-outdoor')!.click()
+  await settle()
+  expect(getSavedMapStyle()).toBe('outdoor')
+  expect(
+    document.getElementById('use-outdoor')!.getAttribute('aria-pressed')
+  ).toBe('true')
+  expect(layers(map)).toHaveLength(1)
+  expect(tileUrl(layers(map)[0])).toContain('/tiles/outdoors/')
+
+  document.getElementById('toggle-map-style')!.click()
+  await settle()
+  expect(getSavedMapStyle()).toBe('streets')
+  expect(getUiStoreState().mapStyleToggleLabel).toBe('Switch to Basic')
+  expect(tileUrl(layers(map)[0])).toContain('/tiles/osm_bright/')
+
+  document.getElementById('toggle-map-style')!.click()
+  await settle()
+  expect(getSavedMapStyle()).toBe('basic')
+  expect(getUiStoreState().mapStyleToggleLabel).toBe('Switch to Streets')
+  expect(tileUrl(layers(map)[0])).toContain('/tiles/alidade_smooth/')
+  expect(layers(map)).toHaveLength(1)
+
+  ;(layers(map)[0] as L.TileLayer).fire('load')
+  expect(onLoad).toHaveBeenCalledTimes(1)
+})
+
+it('uses the dark Alidade style when the system prefers dark', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  document.body.innerHTML = baseMapHtml
+  map = L.map('map').setView([42.36, -71.05], 12)
+  dispose = initMapSettings(map)
+
+  expect(tileUrl(layers(map)[0])).toContain('alidade_smooth_dark')
+  expect(tileUrl(layers(map)[0])).not.toContain('api_key')
+})
+
+it('falls back to OpenStreetMap when Stadia is unavailable', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  cookies.set('map-style', 'basic')
+  document.body.innerHTML = baseMapHtml
+  map = L.map('map').setView([42.36, -71.05], 12)
+  dispose = initMapSettings(map, { canUseStadia: false })
+
+  expect(layers(map)).toHaveLength(1)
+  expect(tileUrl(layers(map)[0])).toContain('tile.openstreetmap.org')
 })
 
 it('reuses theme presets and custom color validation, and restores the saved color', () => {

@@ -6,7 +6,7 @@ export function syncMapStyleControls(
   style: MapStylePreference,
   refs: Pick<
     ReturnType<typeof getDomRefs>,
-    'toggleMapStyle' | 'useOpenStreetMap' | 'useHybrid' | 'useOutdoor'
+    'toggleMapStyle' | 'useOpenStreetMap' | 'useOutdoor'
   >
 ): void {
   refs.toggleMapStyle?.setAttribute(
@@ -17,6 +17,5 @@ export function syncMapStyleControls(
     'aria-pressed',
     String(style === 'openstreetmap')
   )
-  refs.useHybrid?.setAttribute('aria-pressed', String(style === 'hybrid'))
   refs.useOutdoor?.setAttribute('aria-pressed', String(style === 'outdoor'))
 }

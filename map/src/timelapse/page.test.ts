@@ -23,7 +23,7 @@ vi.mock('./stream', async (original) => ({
   })
 }))
 vi.mock('../config', () => ({
-  getConfig: () => ({ timelapseUrl: 'http://localhost:8000', mtKey: '' })
+  getConfig: () => ({ timelapseUrl: 'http://localhost:8000', stadiaKey: '' })
 }))
 
 const first = Date.parse('2026-11-25T12:00:00Z')
